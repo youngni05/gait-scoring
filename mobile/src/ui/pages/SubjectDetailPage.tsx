@@ -2,6 +2,7 @@
 import { Avatar, PageError, PageLoading, TopBar } from '../components/layout';
 import { ChevronRightIcon, HistoryIcon, PenIcon, VideoIcon } from '../components/icons';
 import { ageOn, dataSource, fmtBirth, fmtDate } from '../data';
+import { namesakeCodes } from '../data/namesakes';
 import { useNavigate, useParams } from '../router';
 import { useAsync } from '../session';
 import { fmtDay, subjectOverview, type SubjectOverview } from '../data/visit-summary.mjs';
@@ -15,13 +16,18 @@ export function SubjectDetailPage() {
   const { subjectId = '' } = useParams();
   const navigate = useNavigate();
   const { data, loading, error, reload } = useAsync(
-    (signal) => dataSource.getSubjectSummary(subjectId, signal),
+    async (signal) => {
+      const [subject, subjects] = await Promise.all([
+        dataSource.getSubjectSummary(subjectId, signal), dataSource.listSubjects(signal),
+      ]);
+      return { subject, code: namesakeCodes(subjects).get(subjectId) };
+    },
     [subjectId],
   );
   const back = () => navigate('/subjects');
   if (loading) return <PageLoading title="대상자 상세" nav="back" onNav={back} />;
   if (error || !data) return <PageError title="대상자 상세" onNav={back} onRetry={reload} />;
-  const subject = data;
+  const { subject, code } = data;
   if (!subject) return <NotFound />;
 
   const previews = subject.recentVisits ?? [];
@@ -45,6 +51,7 @@ export function SubjectDetailPage() {
           <div><dt>성별</dt><dd>{subject.sex ?? '미확인'}</dd></div>
           <div><dt>키</dt><dd>{subject.heightCm == null ? '미확인' : `${subject.heightCm} cm`}</dd></div>
           <div><dt>생년월일</dt><dd>{fmtBirth(subject.birth) || '미확인'}</dd></div>
+          {code && <div><dt>대상자 코드</dt><dd style={{ overflowWrap: 'anywhere' }}>{code}</dd></div>}
         </dl>
       </section>
 

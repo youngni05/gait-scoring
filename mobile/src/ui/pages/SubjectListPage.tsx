@@ -1,10 +1,11 @@
 /** 02 대상자 목록 · 02-1 빈 상태 · 02-2 로딩 · 검색 결과 없음 */
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Avatar } from '../components/layout';
 import { AccountMenu } from '../components/AccountMenu';
 import { LoadingMark } from '../components/brand';
 import { ChevronRightIcon, ClearIcon, ClockIcon, PlusIcon, RotateIcon, SearchIcon, UserPlusIcon, UsersIcon } from '../components/icons';
-import { ageOn, dataSource, fmtDate } from '../data';
+import { ageOn, dataSource, fmtBirth, fmtDate } from '../data';
+import { namesakeCodes } from '../data/namesakes';
 import { useNavigate } from '../router';
 import { useAsync } from '../session';
 
@@ -14,6 +15,7 @@ export function SubjectListPage() {
   const { data, loading, error, reload } = useAsync((signal) => dataSource.listSubjects(signal), []);
 
   const list = data ?? [];
+  const codes = useMemo(() => namesakeCodes(data ?? []), [data]);
   const empty = !loading && !error && list.length === 0;
   const keyword = q.trim();
   const shown = keyword ? list.filter((s) => s.name.includes(keyword)) : list;
@@ -108,6 +110,12 @@ export function SubjectListPage() {
                 <Avatar name={s.name} size="md" tone={i % 2 === 0 ? 'a' : 'b'} />
                 <span style={{ flex: 1, minWidth: 0 }}>
                   <span style={{ display: 'block', fontSize: '1.125rem', fontWeight: 700 }}>{s.name}</span>
+                  {codes.has(s.id) && (
+                    <span style={{ display: 'block', overflowWrap: 'anywhere' }}>
+                      생년월일 {fmtBirth(s.birth) || '미등록'}
+                      {codes.get(s.id) && ` · 대상자 코드 ${codes.get(s.id)}`}
+                    </span>
+                  )}
                   <span style={{ display: 'block', marginTop: 2, fontSize: 'var(--text-body)', color: 'var(--fg-70)' }}>
                     {[s.sex,s.birth && ageOn(s.birth)+'세',s.heightCm && s.heightCm+'cm'].filter(Boolean).join(' · ') || '등록 정보 미확인'}
                   </span>
