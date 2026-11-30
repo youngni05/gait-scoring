@@ -73,6 +73,15 @@ ol, ul { list-style: none; }
 }
 .screen.has-cta { padding-bottom: 128px; }
 .screen.has-cta-tall { padding-bottom: 200px; }
+.session-status {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 24px;
+  text-align: center;
+}
 
 /* ── 상단 표시줄 ───────────────────────────── */
 .topbar {

@@ -30,7 +30,7 @@ from alembic.config import Config
 from sqlalchemy import create_engine, select, func, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
-from app.models import GaitAnalysisResult, GaitMeasurement, MeasurementRequest, Participant, User
+from app.models import BrowserSession, GaitAnalysisResult, GaitMeasurement, MeasurementRequest, Participant, User
 from app.security import create_access_token, hash_password
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -156,6 +156,61 @@ class MeasurementPostgresTests(unittest.TestCase):
     def count(self):
         with Session(self.engine) as db:
             return db.scalar(select(func.count()).select_from(GaitMeasurement).where(GaitMeasurement.participant_id == self.participant_id))
+
+    def test_browser_session_restores_and_revokes_on_logout(self):
+        account = {"X-HappyWalk-Session": str(self.user_id)}
+        form = urlencode({"username": self.login_id, "password": self.password}).encode()
+        status, payload, headers = self.http("/auth/login", "POST", form, token=None, headers={
+            "Content-Type": "application/x-www-form-urlencoded", "X-HappyWalk-Session": "web",
+        })
+        self.assertEqual((status, payload), (200, {"id": str(self.user_id), "login_id": self.login_id}))
+        cookie = headers["Set-Cookie"]
+        for attribute in ("__Host-happywalk-session=", "Max-Age=2592000", "HttpOnly", "Secure", "SameSite=strict", "Path=/"):
+            self.assertIn(attribute, cookie)
+        cookie = cookie.split(";", 1)[0]
+        raw_token = cookie.split("=", 1)[1]
+        digest = hashlib.sha256(raw_token.encode()).hexdigest()
+        with Session(self.engine) as db:
+            self.assertIsNone(db.get(BrowserSession, raw_token))
+            self.assertEqual(db.get(BrowserSession, digest).user_id, self.user_id)
+        self.assertEqual(self.http("/auth/me", token=None, headers={"Cookie": cookie})[0], 401)
+        self.assertEqual(self.http("/auth/me", token=None, headers={
+            "Cookie": cookie, "X-HappyWalk-Session": "web",
+        })[:2], (200, payload))
+        session = {**account, "Cookie": cookie}
+        wrong_account = {"X-HappyWalk-Session": str(self.other_user_id), "Cookie": cookie}
+        self.assertEqual(self.http("/team/participant-summaries", token=None, headers=wrong_account)[0], 401)
+        self.assertEqual(self.http("/auth/logout", "POST", token=None, headers=wrong_account)[0], 401)
+        self.assertEqual(self.http("/team/participant-summaries", token=None, headers=session)[0], 200)
+        status, _, headers = self.http("/auth/logout", "POST", token=None, headers=session)
+        self.assertEqual(status, 204)
+        self.assertIn("Max-Age=0", headers["Set-Cookie"])
+        self.assertEqual(self.http("/auth/me", token=None, headers=session)[0], 401)
+
+    def test_browser_session_expires_and_password_change_invalidates_it(self):
+        user_id = uuid4()
+        username, password = "browser-" + user_id.hex, secrets.token_urlsafe(20)
+        with Session(self.engine) as db:
+            db.add(User(id=user_id, login_id=username, password_hash=hash_password(password)))
+            db.commit()
+        form = urlencode({"username": username, "password": password}).encode()
+        for condition in ("expired", "password changed"):
+            with self.subTest(condition=condition):
+                status, _, headers = self.http("/auth/login", "POST", form, token=None, headers={
+                    "Content-Type": "application/x-www-form-urlencoded", "X-HappyWalk-Session": "web",
+                })
+                self.assertEqual(status, 200)
+                cookie = headers["Set-Cookie"].split(";", 1)[0]
+                session = {"Cookie": cookie, "X-HappyWalk-Session": "web"}
+                self.assertEqual(self.http("/auth/me", token=None, headers=session)[0], 200)
+                with Session(self.engine) as db:
+                    if condition == "expired":
+                        digest = hashlib.sha256(cookie.split("=", 1)[1].encode()).hexdigest()
+                        db.get(BrowserSession, digest).expires_at = datetime.now(timezone.utc)
+                    else:
+                        db.get(User, user_id).password_hash = hash_password(secrets.token_urlsafe(20))
+                    db.commit()
+                self.assertEqual(self.http("/auth/me", token=None, headers=session)[0], 401)
 
     def test_delete_participant_cascades_only_target_and_preserves_summary(self):
         status, measurement, _ = self.http(self.path, "POST", self.body, self.key)

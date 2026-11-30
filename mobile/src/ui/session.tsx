@@ -2,46 +2,61 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { dataSource, isDemo } from './data';
 import { useRouter } from './router';
-import { teamApi } from './data/teamApi';
+import { ApiError } from '../api/client';
+import { restoreTeamSession, shouldRestoreTeamSession } from './data/teamApi';
+
+type SessionStatus = 'checking' | 'unavailable' | 'signed-out' | 'signed-in';
 
 interface Session {
   loggedIn: boolean;
+  status: SessionStatus;
+  retrySession: () => void;
   username: string;
   login: (username: string, password: string) => Promise<void>;
-  logout: () => void;
+  logout: () => Promise<void>;
 }
 
 const Ctx = createContext<Session | null>(null);
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const { confirmLeave } = useRouter();
-  const [loggedIn, setLoggedIn] = useState(!isDemo && Boolean(sessionStorage.getItem('team-access-token')));
+  const [status, setStatus] = useState<SessionStatus>(() => !isDemo && shouldRestoreTeamSession() ? 'checking' : 'signed-out');
   const [username, setUsername] = useState('');
+  const retrySession = useCallback(() => setStatus('checking'), []);
   useEffect(() => {
-    if (!loggedIn || isDemo) return;
+    if (status !== 'checking') return;
     const abort = new AbortController();
-    teamApi.me(abort.signal)
-      .then(user => { if (!abort.signal.aborted) setUsername(user.login_id); })
-      .catch(() => { /* 인증 만료는 team-session-expired에서 처리한다. */ });
+    restoreTeamSession(abort.signal)
+      .then(user => {
+        if (abort.signal.aborted) return;
+        setUsername(user.login_id);
+        setStatus('signed-in');
+      })
+      .catch(error => {
+        if (abort.signal.aborted) return;
+        setStatus(error instanceof ApiError && error.status === 401 ? 'signed-out' : 'unavailable');
+      });
     return () => abort.abort();
-  }, [loggedIn]);
+  }, [status]);
   const login = useCallback(async (u: string, p: string) => {
     await dataSource.login(u, p);
     setUsername(u);
-    setLoggedIn(true);
+    setStatus('signed-in');
   }, []);
-  const logout = useCallback(() => {
+  const logout = useCallback(async () => {
     if (!confirmLeave()) return;
-    dataSource.logout();
+    await dataSource.logout();
     setUsername('');
-    setLoggedIn(false);
+    setStatus('signed-out');
   }, [confirmLeave]);
   useEffect(() => {
-    const expired = () => { setUsername(''); setLoggedIn(false); };
+    const expired = () => { setUsername(''); setStatus('signed-out'); };
     window.addEventListener('team-session-expired', expired);
     return () => window.removeEventListener('team-session-expired', expired);
   }, []);
-  const value = useMemo(() => ({ loggedIn, username, login, logout }), [loggedIn, username, login, logout]);
+  const value = useMemo(() => ({
+    loggedIn: status === 'signed-in', status, retrySession, username, login, logout,
+  }), [status, retrySession, username, login, logout]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

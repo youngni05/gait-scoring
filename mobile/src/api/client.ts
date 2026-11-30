@@ -7,6 +7,7 @@ export interface Measurement { id: string; participant_id: string; age: number |
 export interface MeasurementItem extends Measurement { has_analysis_result: boolean }
 export interface MeasurementSummary extends MeasurementItem { gdi_score: number | null; cadence_spm: number | null; stride_length_cm: number | null }
 export interface MeasurementPage { items: MeasurementSummary[]; total: number; offset: number; limit: number }
+export interface Account { id: string; login_id: string }
 export interface MeasurementResult {
   status: 'available' | 'not_available'; participant: Participant; measurement: Measurement;
   analysis_result: null | { gdi_score: number | null; stride_length_cm: number | null; cadence_spm: number | null; hip_graph_json?: unknown; knee_graph_json?: unknown; ankle_graph_json?: unknown; model_version: string; analyzed_at: string };
@@ -61,15 +62,28 @@ export class ApiClient {
     const { data } = await this.request('/team' + path, init, signal, true, timeoutMs);
     return data as T;
   }
-  async me(signal?: AbortSignal): Promise<{ id: string; login_id: string }> {
+  async me(signal?: AbortSignal): Promise<Account> {
     const { data } = await this.request('/auth/me', {}, signal);
+    return this.account(data);
+  }
+  private account(data: any): Account {
     if (typeof data?.id !== 'string' || typeof data.login_id !== 'string') throw new ApiError(200, 'INVALID_RESPONSE', 'Invalid account response');
     return data;
   }
+  private requestLogin(username: string, password: string, signal?: AbortSignal) {
+    return this.request('/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ username, password }).toString() }, signal, false);
+  }
   async login(username: string, password: string, signal?: AbortSignal): Promise<string> {
-    const { data } = await this.request('/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ username, password }).toString() }, signal, false);
+    const { data } = await this.requestLogin(username, password, signal);
     if (typeof data?.access_token !== 'string' || !data.access_token || data.token_type?.toLowerCase() !== 'bearer') throw new ApiError(200, 'INVALID_RESPONSE', 'Invalid token response');
     return data.access_token;
+  }
+  async loginBrowserSession(username: string, password: string): Promise<Account> {
+    const { data } = await this.requestLogin(username, password);
+    return this.account(data);
+  }
+  async logoutBrowserSession(): Promise<void> {
+    await this.request('/auth/logout', { method: 'POST' });
   }
   async participants(signal?: AbortSignal): Promise<Participant[]> {
     const { data } = await this.request('/participants', {}, signal);

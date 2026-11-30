@@ -26,7 +26,7 @@ AI 분석 실행은 아직 연결되지 않았습니다. 예시 데이터는 모
 | 로컬 개발 주소 | `http://localhost:8000` |
 | Swagger | `http://localhost:8000/docs` |
 | OpenAPI JSON | `http://localhost:8000/openapi.json` |
-| 인증 | 로그인 외 아래 업무 API는 JWT Bearer 토큰 필수 |
+| 인증 | 업무 API는 JWT Bearer 토큰 또는 같은 주소의 웹앱 인증 쿠키 필요 |
 | 요청 형식 | 로그인은 폼 데이터, 등록·수정 API는 JSON |
 | ID | UUID 문자열 |
 | 생년월일 | `YYYY-MM-DD` |
@@ -51,8 +51,7 @@ CORS_ALLOW_ORIGINS=http://localhost:5173,http://localhost:3000,http://localhost,
 다른 포트, LAN IP, Capacitor live reload 주소를 사용하면 해당 origin을 추가해야 합니다.
 환경변수 변경 후 `docker compose up -d --no-deps --force-recreate api`로 API 컨테이너를 재생성합니다.
 미설정·빈 값은 교차 출처를 허용하지 않으며 `*`는 허용하지 않습니다.
-GET·POST·PATCH 및 Authorization·Content-Type·Idempotency-Key 헤더를 허용합니다. 쿠키 인증을 쓰지 않으므로
-프론트 요청에 `credentials: "include"`를 지정하지 않습니다.
+다른 주소의 API를 호출할 때는 JWT Bearer 토큰을 사용합니다. 웹앱은 화면과 API가 같은 주소일 때 인증 쿠키를 사용합니다.
 브라우저에서 재시도 간격을 읽을 수 있도록 `Retry-After` 응답 헤더를 노출합니다.
 
 ## 2. API 목록
@@ -61,6 +60,7 @@ GET·POST·PATCH 및 Authorization·Content-Type·Idempotency-Key 헤더를 허�
 | --- | --- | --- | --- |
 | POST | `/auth/login` | 로그인 | 200 |
 | GET | `/auth/me` | 로그인 사용자 조회 | 200 |
+| POST | `/auth/logout` | 웹앱 로그인 종료 | 204 |
 | POST | `/participants` | 어르신 등록 | 201 |
 | GET | `/participants` | 어르신 전체 목록 | 200 |
 | GET | `/participants/{participant_id}` | 어르신 상세 | 200 |
@@ -120,6 +120,8 @@ const { access_token } = await response.json();
 ```
 
 토큰 유효기간은 현재 **8시간**입니다. 토큰 갱신 API는 없으며 만료되면 다시 로그인합니다.
+
+HTTPS 웹앱은 같은 주소의 API에 `X-HappyWalk-Session: web` 헤더를 보내 로그인한다. 응답 본문의 `id`와 `login_id`는 계정 정보이며, 30일짜리 인증값은 브라우저가 `HttpOnly` 쿠키로 보관한다. 재실행 시 `GET /auth/me`에 같은 헤더를 보내 계정을 확인한다. 이후 업무 API와 `POST /auth/logout`에는 헤더 값으로 계정 ID를 보낸다.
 
 로그인 실패 `401`:
 

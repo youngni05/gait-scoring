@@ -120,7 +120,7 @@ API 서버 주소가 아니라 요청을 보내는 프론트 주소를 설정합
 
 미설정 또는 빈 값이면 교차 출처를 허용하지 않습니다. `*`는 허용하지 않습니다.
 현재 GET·POST·PATCH와 Authorization·Content-Type·Idempotency-Key 헤더를 허용하고 OPTIONS 사전 요청은
-CORS 미들웨어가 처리합니다. JWT Bearer 인증이므로 쿠키 credentials는 활성화하지 않습니다.
+CORS 미들웨어가 처리합니다. 다른 주소에서 호출하는 클라이언트는 JWT Bearer 인증을 사용합니다. 웹앱의 인증 쿠키는 화면과 API가 같은 주소일 때 사용합니다.
 프론트에서 `credentials: "include"`를 지정할 필요가 없습니다.
 
 `.env` 변경 후에는 환경변수를 다시 읽도록 API 컨테이너를 재생성합니다.
@@ -183,9 +183,8 @@ docker compose down
 생년월일 수정도 기존 촬영의 `age`를 변경하지 않습니다. 결과지의 키는 현재 키를 반영합니다.
 전체 요청·응답 예시는 [API 명세](../docs/API_SPEC.md)를 참고하세요.
 
-아래 업무 API에는 `Authorization: Bearer <access_token>` 헤더가 필요합니다.
 `POST /auth/login`은 인증 없이 폼 데이터(`username`, `password`)로 호출합니다.
-토큰은 8시간 유효하며 갱신 API는 없습니다. `/health`, `/db-health`도 인증이 필요하지 않습니다.
+웹앱은 `X-HappyWalk-Session: web`을 함께 보내 30일짜리 인증 쿠키를 받습니다. 앱을 열 때 `GET /auth/me`로 계정을 확인하고, 이후 업무 API와 `POST /auth/logout`에는 같은 헤더에 계정 ID를 보냅니다. 기존 클라이언트는 8시간짜리 토큰을 받아 `Authorization: Bearer <access_token>` 헤더로 업무 API를 호출합니다. `/health`와 `/db-health`는 인증 없이 조회할 수 있습니다.
 로그인한 복지사는 등록자와 관계없이 모든 어르신의 기록에 접근할 수 있습니다.
 
 | 메서드 | 경로 | 설명 |

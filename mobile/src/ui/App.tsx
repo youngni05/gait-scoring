@@ -15,6 +15,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { isDemo } from './data';
 import { DemoPanel } from './components/DemoPanel';
+import { LoadingMark } from './components/brand';
 import { AnalyzePage } from './pages/AnalyzePage';
 import { ChartZoomPage } from './pages/ChartZoomPage';
 import { LoginPage } from './pages/LoginPage';
@@ -42,14 +43,24 @@ const ROUTES: [string, () => ReactNode][] = [
 
 function Screens() {
   const { path, navigate } = useRouter();
-  const { loggedIn } = useSession();
+  const { loggedIn, status, retrySession } = useSession();
 
   // 로그인 전에는 로그인 화면만, 로그인 후에는 로그인 화면 대신 대상자 목록을 보여준다.
-  const target = !loggedIn ? (path === '/login' ? null : '/login') : path === '/login' || path === '/' ? '/subjects' : null;
+  let target: string | null = null;
+  if (status === 'signed-out' && path !== '/login') target = '/login';
+  if (loggedIn && (path === '/login' || path === '/')) target = '/subjects';
   useEffect(() => {
     if (target) navigate(target, { replace: true });
   }, [target, navigate]);
   if (target) return null;
+  if (status === 'checking' || status === 'unavailable') return <main className="screen session-status">
+    {status === 'checking' ? <>
+      <LoadingMark size={40} /><p role="status">로그인 상태 확인 중…</p>
+    </> : <>
+      <p role="alert">로그인 상태를 확인할 수 없습니다. 인터넷 연결을 확인해 주세요.</p>
+      <button className="btn btn-primary" type="button" onClick={retrySession}>다시 확인</button>
+    </>}
+  </main>;
   if (!loggedIn) return <LoginPage />;
 
   for (const [pattern, render] of ROUTES) {

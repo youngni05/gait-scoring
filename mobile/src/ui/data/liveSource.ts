@@ -1,6 +1,6 @@
 import { ApiError, errorMessage, type Participant } from '../../api/client';
 import { extractCapture } from './analysis';
-import { teamApi } from './teamApi';
+import { loginTeamSession, logoutTeamSession, teamAccountId, teamApi } from './teamApi';
 import { readPending, keepPending, clearPending, markDelivery, withPendingLock, checkLease } from './pending-capture';
 import type { Subject, ResultRecord } from './mock';
 import { LoginFailedError, type GaitDataSource, type SubjectInput, type SubjectSummary, type ResultPage } from './source';
@@ -38,20 +38,15 @@ function checkPendingBody(body: string, id: string, subjectId: string) {
 
 // Partition retries by API and account; never save credentials in the outbox.
 function pendingKey(id: string): string {
-  const token = sessionStorage.getItem('team-access-token');
-  if (!token) throw Error('다시 로그인한 뒤 저장 요청을 복구해 주세요.');
-  const part = token.split('.')[1]!;
-  const user = JSON.parse(atob(part.replace(/-/g, '+').replace(/_/g, '/'))).sub;
-  if (typeof user !== 'string' || !user) throw Error('로그인 정보를 확인할 수 없습니다.');
-  return JSON.stringify([teamApi.base, user, id]);
+  return JSON.stringify([teamApi.base, teamAccountId(), id]);
 }
 
 export const liveSource:GaitDataSource = {
   async login(username,password) {
-    try { sessionStorage.setItem('team-access-token',await teamApi.login(username,password)); }
+    try { await loginTeamSession(username,password); }
     catch (error) { if (error instanceof ApiError && error.status === 401) throw new LoginFailedError(); throw error; }
   },
-  logout() { sessionStorage.removeItem('team-access-token'); },
+  logout: logoutTeamSession,
   async pendingCapture(id) { const p = await readPending(pendingKey(id)); return p ? {id:p.id, fileName:p.fileName, canDiscard: p.delivery === 'rejected', rejectionStatus:p.rejectionStatus} : null; },
   async discardRejectedCapture(id, requestId, signal) {
     const key = pendingKey(id);

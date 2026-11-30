@@ -36,7 +36,7 @@ export interface ResultPage {
 
 export interface GaitDataSource {
   login(username: string, password: string): Promise<void>;
-  logout(): void;
+  logout(): void | Promise<void>;
   pendingCapture(subjectId: string): Promise<{id: string; fileName: string; canDiscard: boolean; rejectionStatus?: number | undefined} | null>;
 
   discardRejectedCapture(subjectId: string, requestId: string, signal?: AbortSignal): Promise<ResultRecord | null>;
