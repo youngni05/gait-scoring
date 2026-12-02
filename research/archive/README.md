@@ -16,9 +16,9 @@
 | [20261028-rhythm-versus-missing-pooling](gdi-research-harness/studies/20261028-rhythm-versus-missing-pooling/) | 14 | [계획](gdi-research-harness/studies/20261028-rhythm-versus-missing-pooling/plan.md) · [결과 보고서](gdi-research-harness/studies/20261028-rhythm-versus-missing-pooling/report.md) |
 | [20261028-sppb-tug-scope](gdi-research-harness/studies/20261028-sppb-tug-scope/) | 0 | [기록](gdi-research-harness/studies/20261028-sppb-tug-scope/README.md) |
 | [20261028-window-cause-controls](gdi-research-harness/studies/20261028-window-cause-controls/) | 11 | [계획](gdi-research-harness/studies/20261028-window-cause-controls/plan.md) · [결과 보고서](gdi-research-harness/studies/20261028-window-cause-controls/report.md) |
-| [20261030-cpu-head-study](gdi-research-harness/studies/20261030-cpu-head-study/) | 76 | [기록](gdi-research-harness/studies/20261030-cpu-head-study/STATUS.md) |
+| [20261030-cpu-head-study](gdi-research-harness/studies/20261030-cpu-head-study/) | 76 | [결과 보고서](gdi-research-harness/studies/20261030-cpu-head-study/report.md) · [당시 진행 기록](gdi-research-harness/studies/20261030-cpu-head-study/STATUS.md) |
 | [20261030-gdi-fusion695](gdi-research-harness/studies/20261030-gdi-fusion695/) | 16 | 별도 설명 없음; 코드·설정 확인 |
-| [20261030-gpu-motionbert-study](gdi-research-harness/studies/20261030-gpu-motionbert-study/) | 560 | [기록](gdi-research-harness/studies/20261030-gpu-motionbert-study/bundle-py38/README.md) |
+| [20261030-gpu-motionbert-study](gdi-research-harness/studies/20261030-gpu-motionbert-study/) | 560 | [결과 보고서](gdi-research-harness/studies/20261030-gpu-motionbert-study/report.md) · [실행 환경 안내](gdi-research-harness/studies/20261030-gpu-motionbert-study/bundle-py38/README.md) |
 | [20261030-mobilise-bout-regression](gdi-research-harness/studies/20261030-mobilise-bout-regression/) | 8 | 별도 설명 없음; 코드·설정 확인 |
 | [20261030-mobilise-deep-sets](gdi-research-harness/studies/20261030-mobilise-deep-sets/) | 5 | 별도 설명 없음; 코드·설정 확인 |
 | [20261030-mobilise-deep-sets-constrained](gdi-research-harness/studies/20261030-mobilise-deep-sets-constrained/) | 5 | 별도 설명 없음; 코드·설정 확인 |
@@ -31,7 +31,7 @@
 | [20261030-opencap-tug-pilot](gdi-research-harness/studies/20261030-opencap-tug-pilot/) | 5 | [기록](gdi-research-harness/studies/20261030-opencap-tug-pilot/STATUS.md) |
 | [20261030-opencap415-speed-stability](gdi-research-harness/studies/20261030-opencap415-speed-stability/) | 73 | [기록](gdi-research-harness/studies/20261030-opencap415-speed-stability/STATUS.md) |
 | [20261030-opencap415-tug-timeseries](gdi-research-harness/studies/20261030-opencap415-tug-timeseries/) | 40 | [기록](gdi-research-harness/studies/20261030-opencap415-tug-timeseries/STATUS.md) |
-| [20261030-score-analysis](gdi-research-harness/studies/20261030-score-analysis/) | 5 | [기록](gdi-research-harness/studies/20261030-score-analysis/STATUS.md) |
+| [20261030-score-analysis](gdi-research-harness/studies/20261030-score-analysis/) | 5 | [결과 보고서](gdi-research-harness/studies/20261030-score-analysis/report.md) · [당시 진행 기록](gdi-research-harness/studies/20261030-score-analysis/STATUS.md) |
 | [20261030-sppb-timeseries](gdi-research-harness/studies/20261030-sppb-timeseries/) | 10 | [기록](gdi-research-harness/studies/20261030-sppb-timeseries/STATUS.md) |
 | [20261030-toronto-poma-tug](gdi-research-harness/studies/20261030-toronto-poma-tug/) | 6 | 별도 설명 없음; 코드·설정 확인 |
 | [20261030-tug-toronto-timeseries](gdi-research-harness/studies/20261030-tug-toronto-timeseries/) | 9 | [기록](gdi-research-harness/studies/20261030-tug-toronto-timeseries/STATUS.md) |
@@ -80,7 +80,7 @@
 | [20261101-camera-scale-transfer](gdi-research-harness/studies/20261101-camera-scale-transfer/) | 8 | [기록](gdi-research-harness/studies/20261101-camera-scale-transfer/README.md) |
 | [20261101-camera-straight-gate](gdi-research-harness/studies/20261101-camera-straight-gate/) | 8 | [기록](gdi-research-harness/studies/20261101-camera-straight-gate/README.md) |
 | [20261101-clemson-step-reference](gdi-research-harness/studies/20261101-clemson-step-reference/) | 2 | 별도 설명 없음; 코드·설정 확인 |
-| [20261101-cnn-stt-input-gate](gdi-research-harness/studies/20261101-cnn-stt-input-gate/) | 10 | [기록](gdi-research-harness/studies/20261101-cnn-stt-input-gate/mamba-sources/README.md) |
+| [20261101-cnn-stt-input-gate](gdi-research-harness/studies/20261101-cnn-stt-input-gate/) | 10 | [결과 보고서](gdi-research-harness/studies/20261101-cnn-stt-input-gate/report.md) · [Mamba 출처 안내](gdi-research-harness/studies/20261101-cnn-stt-input-gate/mamba-sources/README.md) |
 | [20261101-gdi-cnn-multiseed](gdi-research-harness/studies/20261101-gdi-cnn-multiseed/) | 20 | [기록](gdi-research-harness/studies/20261101-gdi-cnn-multiseed/README.md) |
 | [20261101-gdi-longitudinal-audit](gdi-research-harness/studies/20261101-gdi-longitudinal-audit/) | 13 | [기록](gdi-research-harness/studies/20261101-gdi-longitudinal-audit/STATUS.md) |
 | [20261101-gdi-pairloss-cnn](gdi-research-harness/studies/20261101-gdi-pairloss-cnn/) | 57 | [기록](gdi-research-harness/studies/20261101-gdi-pairloss-cnn/README.md) |
