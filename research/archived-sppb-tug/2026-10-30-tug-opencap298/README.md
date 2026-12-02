@@ -12,7 +12,7 @@
 
 몸통·골반·다리 각도 17개와 골반 수평 속도·수직 속도, 총 19채널을 30Hz·91시점으로 만들었다. 시간순 입력 → 움직임 요약을 사용하는 Ridge·RF 또는 작은 CNN·TCN → 실제 TUG 초 예측의 흐름이다. 나이·진단·다른 임상점수는 회귀 입력에 넣지 않았다. 채널 순서·선택 조건은 [protocol.json](protocol.json)에 있다.
 
-사람 단위 5분할로 평가하고 각 학습 집단 안의 사람 3분할로만 설정·학습 종료 시점을 선택했다. 정규화도 학습 사람으로만 계산했다.
+사람 단위 5분할로 평가하고 각 학습 집단 안의 사람 3분할로만 설정·학습 종료 시점을 선택했다. 정규화도 학습 집단의 기록으로만 계산했다.
 
 | 방법 | 298명·3초 입력 MAE(초)↓ |
 |---|---:|
@@ -38,7 +38,7 @@ python -m pip install -r research/archived-sppb-tug/2026-10-30-tug-opencap298/re
 python research/archived-sppb-tug/2026-10-30-tug-opencap298/predict.py --weights /path/to/tug/RF-fold0.joblib --input /path/to/prepared_walks.npy --output /path/to/tug_predictions.npy
 ```
 
-CNN·TCN은 `CNN-fold0.pt`·`TCN-fold0.pt`, Ridge는 `Ridge-fold0.joblib`을 같은 명령에 넣는다. 출력은 기록별 예측 시간(초)이며 범위를 임의로 자르지 않는다. 연구의 평가값을 재현할 때는 해당 사람을 학습하지 않은 분할 모델을 사용한다.
+CNN·TCN은 `CNN-fold0.pt`·`TCN-fold0.pt`, Ridge는 `Ridge-fold0.joblib`을 같은 명령에 넣는다. 출력은 기록별 예측 시간(초)이며 범위를 임의로 자르지 않는다. 연구의 평가값을 재현할 때는 해당 사람의 기록을 학습에 쓰지 않은 분할 모델을 사용한다.
 
 [당시 검산](results/verification.json)에서는 원본 CRC·SHA, 입력 재구성, 사람 분리, 저장 모델 재추론과 정규화를 확인했다. 이번 배포도 298기록을 네 방법 모두에서 재추론했으며 [공개 검증 기록](../publication-verification.json)에 별도로 남겼다. 새 학습은 없었다.
 

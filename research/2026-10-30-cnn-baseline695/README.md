@@ -2,7 +2,7 @@
 
 **배포 목적은 대학 과목 제출용 비상업적 연구 결과 공유다.** 모델 압축의 `RESEARCH_USE.md`, `SOURCES.md`, `MODIFICATIONS.md`, `NOTICE.md`, `LICENSES/`에 출처와 조건을 동봉했다. [CNN 묶음의 출처·라이선스](../licenses/bundles/cnn/SOURCES.md)와 [수정 내역](../licenses/bundles/cnn/MODIFICATIONS.md)을 함께 확인한다.
 
-2026-10-30에 수행한 실험이다. 관절 움직임을 작은 CNN이 직접 학습하면 기존 MotionBERT 특징 기반 예측보다 오차가 줄어드는지 확인했다. **사람별 MAE는 8.683496점으로, 같은 조건의 고정 MotionBERT+Ridge 8.526630점을 개선하지 못했다.**
+2026-10-30에 수행한 실험이다. 관절 움직임을 입력으로 작은 CNN을 학습했을 때 기존 MotionBERT 특징 기반 예측보다 오차가 줄어드는지 확인했다. **사람별 MAE는 8.683496점으로, 같은 조건의 고정 MotionBERT+Ridge 8.526630점을 개선하지 못했다.**
 
 ## 입력부터 평가까지
 
@@ -10,7 +10,7 @@
 
 같은 695명을 5묶음으로 나눴다. 바깥 평가 139명을 제외한 556명 안에서 내부 학습 417명·검증 139명을 네 번 바꿔 학습했다. 내부 검증 오차로 epoch를 선택한 뒤 556명으로 새로 학습하고 남겨 둔 139명을 평가했다. 내부 학습 20개와 재학습 5개, 총 25개 학습·52,125회 갱신을 완료했다. 선택 epoch는 97·66·93·89·71이었다.
 
-57,824개 파라미터, 채널 32·커널 8의 합성곱 6층, Pool 2·2·3, Dropout 0.5, Dense 10→2 구조다. RMSprop 시작 학습률 0.001, 배치 32, 최대 100epoch를 사용했다. 정답의 최솟값·범위는 해당 학습 사람에서만 구했다. 전체 설정은 [protocol.json](protocol.json)에 있다.
+57,824개 파라미터, 채널 32·커널 8의 합성곱 6층, Pool 2·2·3, Dropout 0.5, Dense 10→2 구조다. RMSprop 시작 학습률 0.001, 배치 32, 최대 100epoch를 사용했다. 정답의 최솟값·범위는 해당 학습 집단의 기록으로만 구했다. 전체 설정은 [protocol.json](protocol.json)에 있다.
 
 [Stanford 공개 CNN](https://github.com/stanfordnmbl/mobile-gaitlab/tree/4167ee6213ac81fb9168f4e20c6538d42a41a5a6/training)의 구조를 참고해 PyTorch로 구현했다. 원 구현의 한쪽 12특징·여러 구간 평균 대신 17관절·한 구간·좌우 동시 출력을 사용했으므로 원 논문 성능 재현으로 해석하지 않는다. [출처와 지문](sources/provenance.json), [원 코드 라이선스](sources/LICENSE)를 보존한다.
 
@@ -35,4 +35,4 @@ python -m pip install -r research/2026-10-30-cnn-baseline695/requirements.txt
 python research/2026-10-30-cnn-baseline695/predict.py --weights /path/to/cnn/fold0.pt --input /path/to/prepared_windows.npy --output /path/to/gdi_predictions.npy
 ```
 
-출력은 `[기록 수,2]`, 순서는 왼쪽·오른쪽이다. 0~100으로 자르지 않는다. 연구의 평가값을 재현할 때는 각 사람을 학습하지 않은 해당 분할 모델을 사용해야 한다. 이 명령은 원본 영상의 관절 추출·전처리까지 수행하지 않는다.
+출력은 `[기록 수,2]`, 순서는 왼쪽·오른쪽이다. 0~100으로 자르지 않는다. 연구의 평가값을 재현할 때는 각 사람의 기록을 학습에 쓰지 않은 해당 분할 모델을 사용해야 한다. 이 명령은 원본 영상의 관절 추출·전처리까지 수행하지 않는다.

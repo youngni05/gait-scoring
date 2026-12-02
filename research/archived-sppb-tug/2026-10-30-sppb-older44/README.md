@@ -12,7 +12,7 @@
 
 44명에게 보행 기록이 5개씩 있어 총 220개 입력이지만, 서로 다른 임상 정답은 44명분이다. 사람 단위 5분할로 평가하고 학습 집단 안의 사람 3분할로 설정과 학습 종료 시점을 선택했다. 같은 사람의 5회 예측을 평균해 실제 점수와 비교한 것이 주결과다. **주결과는 3초 구간 5개, 총 15초 보행을 합친 값이며 단일 3초 결과와 다르다.**
 
-Ridge·RF는 각 채널의 평균·표준편차·평균 절대 시간 변화량을, CNN·TCN은 시간순 시계열을 입력받는다. 정규화와 정답 변환은 해당 학습 사람에서만 계산했다. 상세 조건은 [protocol.json](protocol.json)에 있다.
+Ridge·RF는 각 채널의 평균·표준편차·평균 절대 시간 변화량을, CNN·TCN은 시간순 시계열을 입력받는다. 정규화와 정답 변환은 해당 학습 집단의 기록으로만 계산했다. 상세 조건은 [protocol.json](protocol.json)에 있다.
 
 | 방법 | 사람별 MAE(점)↓ |
 |---|---:|
@@ -36,7 +36,7 @@ python -m pip install -r research/archived-sppb-tug/2026-10-30-sppb-older44/requ
 python research/archived-sppb-tug/2026-10-30-sppb-older44/predict.py --weights /path/to/sppb/RF-fold0.joblib --input /path/to/prepared_walks.npy --output /path/to/sppb_predictions.npy
 ```
 
-CNN·TCN은 `CNN-fold0.pt`·`TCN-fold0.pt`, Ridge는 `Ridge-fold0.joblib`을 같은 명령에 넣는다. 출력은 기록별 실수 점수이며 반올림하거나 0~12로 자르지 않는다. 주평가를 재현할 때는 사람을 학습하지 않은 해당 분할 모델로 예측하고 같은 사람의 5개 출력을 평균해야 한다.
+CNN·TCN은 `CNN-fold0.pt`·`TCN-fold0.pt`, Ridge는 `Ridge-fold0.joblib`을 같은 명령에 넣는다. 출력은 기록별 실수 점수이며 반올림하거나 0~12로 자르지 않는다. 주평가를 재현할 때는 해당 사람의 기록을 학습에 쓰지 않은 분할 모델로 예측하고 같은 사람의 5개 출력을 평균해야 한다.
 
 [당시 검산](results/verification.json)은 원본 입력 재구성·사람 분리·저장 모델 재추론·지표 재계산을 확인했다. 이번 공개용 모델도 220기록을 네 방법 모두에서 다시 예측했다. [이번 배포 검산](../publication-verification.json)을 별도로 확인한다. 새 학습은 없었다.
 

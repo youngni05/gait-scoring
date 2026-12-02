@@ -11,7 +11,7 @@
 1. 기존 175명·203기록과 추가 520명·861기록, 총 695명·1,064기록을 준비했다. 기존 사람 분할을 유지하고 추가 사람은 seed 20261030으로 배정했다.
 2. 매회 평가 139명을 제외한 556명에서만 표준화와 Ridge(alpha=1)를 적합했다. 이 계수로 각 분할의 출력부를 초기화했다.
 3. 동일 초기값에서 `head_only`(출력부), `tail`(출력부·마지막 특징 변환부), `last_stage`(마지막 Transformer 단계까지)의 세 범위를 비교했다. 마지막 범위에서도 본체 전체를 학습한 것은 아니다.
-4. 방법별 5개 분할에서 200회씩, 총 15개 학습·3,000회 갱신을 완료했다. 각 사람은 자신이 학습에 포함되지 않은 모델로 평가했다.
+4. 방법별 5개 분할에서 200회씩, 총 15개 학습·3,000회 갱신을 완료했다. 각 사람은 그 사람의 기록을 학습에 쓰지 않은 모델로 평가했다.
 
 배치 32, AdamW, 출력부 학습률 1e-4, 본체 학습률 1e-5, weight decay 0, dropout 비활성화, seed 20261028을 고정했다. 평가 결과로 갱신 횟수나 학습률을 고르지 않았다. 설정은 [protocol.ready.json](protocol.ready.json), 학습 범위는 `run.py`의 `selected()`에 있다.
 
@@ -37,6 +37,6 @@ python -m pip install -r research/2026-10-30-motionbert695/requirements.txt
 python research/2026-10-30-motionbert695/predict.py --weights /path/to/motionbert/fold0.pt --input /path/to/prepared_windows.npy --output /path/to/gdi_predictions.npy
 ```
 
-입력은 원 실험과 같은 전처리를 마친 float32 `[기록 수,124,17,3]` `.npy` 배열이며, 관절 순서는 [공통 입력 설명](../2026-10-30-cnn-baseline695/input_contract.json)에 있다. 출력은 `[기록 수,2]` 왼쪽·오른쪽 GDI이며 범위를 자르지 않는다. 평가값을 재현할 때는 해당 사람을 학습하지 않은 분할 모델을 사용한다. 5개 모델을 평균하는 별도 앙상블을 평가한 결과는 아니다.
+입력은 원 실험과 같은 전처리를 마친 float32 `[기록 수,124,17,3]` `.npy` 배열이며, 관절 순서는 [공통 입력 설명](../2026-10-30-cnn-baseline695/input_contract.json)에 있다. 출력은 `[기록 수,2]` 왼쪽·오른쪽 GDI이며 범위를 자르지 않는다. 평가값을 재현할 때는 해당 사람의 기록을 학습에 쓰지 않은 분할 모델을 사용한다. 5개 모델을 평균하는 별도 앙상블을 평가한 결과는 아니다.
 
 MotionBERT 코드와 사전학습 모델의 출처는 [공식 MotionBERT 저장소](https://github.com/Walter0807/MotionBERT)이며, 포함한 `lib/`는 원 실행 묶음의 사본이다. [MOTIONBERT_LICENSE](MOTIONBERT_LICENSE)를 보존한다. 원본 데이터 이용 조건과 코드 라이선스는 별도로 확인해야 한다.
