@@ -73,6 +73,69 @@ class MobileResultMetricTests(unittest.TestCase):
         self.page = self.browser.new_page(viewport=dict(width=390, height=844))
         self.addCleanup(self.page.close)
 
+    def test_namesakes_keep_their_identity_through_search_and_detail(self):
+        examples = [
+            ('abcdef10', ' 김민수 ', '1954-03-12'),
+            ('abcdef20', '김민수', '1954-03-12'),
+            ('11111111', '김민지', '1954-03-12'),
+            ('22222222', '박영수', ''),
+            ('33333333', '박영수', '1952-11-03'),
+            ('44444444', '이정희', '1958-06-21'),
+            ('55555555', '이정희', '1958-06-22'),
+        ]
+        rows = [dict(id=prefix+'-0000-4000-8000-000000000001', name=name, birth=birth,
+                     sex=None, heightCm=None, latestMeasuredAt=None, resultCount=0)
+                for prefix, name, birth in examples]
+        self.page.route('**/api/team/participant-summaries', lambda route: route.fulfill(json=rows))
+        self.page.route('**/api/team/participant-summaries/'+rows[1]['id'],
+                        lambda route: route.fulfill(json=rows[1]))
+        self.page.add_init_script("sessionStorage.setItem('team-access-token','synthetic-test')")
+        self.page.goto(self.ui+'/#/subjects')
+        cards = self.page.locator('.subject-cards button')
+        expect(cards).to_have_count(7)
+        expect(cards.nth(0)).to_contain_text('대상자 코드 ABCDEF1')
+        expect(cards.nth(1)).to_contain_text('대상자 코드 ABCDEF2')
+        expect(cards.nth(2)).not_to_contain_text('생년월일')
+        expect(cards.nth(3)).to_contain_text('생년월일 미등록 · 대상자 코드 222222')
+        expect(cards.nth(4)).to_contain_text('대상자 코드 333333')
+        for index, day in [(5, '1958.06.21'), (6, '1958.06.22')]:
+            expect(cards.nth(index)).to_contain_text('생년월일 '+day)
+            expect(cards.nth(index)).not_to_contain_text('대상자 코드')
+        self.page.get_by_role('searchbox').fill('김')
+        expect(cards).to_have_count(3)
+        expect(self.page.get_by_text('총 7명', exact=True)).to_be_visible()
+        self.page.get_by_role('button', name='검색어 지우기').click()
+        expect(cards).to_have_count(7)
+        cards.filter(has_text='ABCDEF2').click()
+        self.page.wait_for_url('**#/subjects/'+rows[1]['id'])
+        self.page.reload()
+        expect(self.page.locator('.subject-facts dd', has_text='ABCDEF2')).to_be_visible()
+
+    def test_detail_stays_visible_when_namesake_lookup_fails(self):
+        subject = dict(id='abcdef10-0000-4000-8000-000000000001', name='김민수', birth='',
+                       sex=None, heightCm=None, latestMeasuredAt=None, resultCount=0)
+        namesake = dict(subject, id='12345678-0000-4000-8000-000000000002')
+        details = []
+
+        def detail(route):
+            details.append(route.request.url)
+            route.fulfill(json=subject)
+
+        listing = '**/api/team/participant-summaries'
+        self.page.route(listing+'/'+subject['id'], detail)
+        self.page.route(listing, lambda route: route.fulfill(status=503, json={}))
+        self.page.add_init_script("sessionStorage.setItem('team-access-token','synthetic-test')")
+        self.page.goto(self.ui+'/#/subjects/'+subject['id'])
+        expect(self.page.get_by_role('heading', name=subject['name'])).to_be_visible()
+        expect(self.page.get_by_text('동명이인 구분 정보를 불러오지 못했어요.')).to_be_visible()
+        request_count = len(details)
+        self.page.unroute(listing)
+        self.page.route(listing, lambda route: route.fulfill(json=[subject, namesake]))
+        self.page.get_by_role('button', name='구분 정보 다시 불러오기').click()
+        expect(self.page.get_by_text('ABCDEF', exact=True)).to_be_visible()
+        expect(self.page.get_by_text('동명이인 구분 정보를 불러오지 못했어요.')).to_have_count(0)
+        self.assertEqual(len(details), request_count)
+
     def test_recording_list_and_detail_agree_on_unsigned_seconds_zero_and_missing(self):
         samples = [
             ('negative', [('left', 350), ('right', 500)]*2, '0.15'),
