@@ -15,20 +15,16 @@ import { SubjectDeleteMenu } from '../components/SubjectDeleteMenu';
 export function SubjectDetailPage() {
   const { subjectId = '' } = useParams();
   const navigate = useNavigate();
-  const { data, loading, error, reload } = useAsync(
-    async (signal) => {
-      const [subject, subjects] = await Promise.all([
-        dataSource.getSubjectSummary(subjectId, signal), dataSource.listSubjects(signal),
-      ]);
-      return { subject, code: namesakeCodes(subjects).get(subjectId) };
-    },
+  const { data: subject, loading, error, reload } = useAsync(
+    (signal) => dataSource.getSubjectSummary(subjectId, signal),
     [subjectId],
   );
+  const namesakes = useAsync(async (signal) => namesakeCodes(await dataSource.listSubjects(signal)), [subjectId]);
   const back = () => navigate('/subjects');
   if (loading) return <PageLoading title="대상자 상세" nav="back" onNav={back} />;
-  if (error || !data) return <PageError title="대상자 상세" onNav={back} onRetry={reload} />;
-  const { subject, code } = data;
+  if (error) return <PageError title="대상자 상세" onNav={back} onRetry={reload} />;
   if (!subject) return <NotFound />;
+  const code = namesakes.data?.get(subject.id);
 
   const previews = subject.recentVisits ?? [];
   const overview = previews.length ? subjectOverview(previews) : null;
@@ -51,8 +47,15 @@ export function SubjectDetailPage() {
           <div><dt>성별</dt><dd>{subject.sex ?? '미확인'}</dd></div>
           <div><dt>키</dt><dd>{subject.heightCm == null ? '미확인' : `${subject.heightCm} cm`}</dd></div>
           <div><dt>생년월일</dt><dd>{fmtBirth(subject.birth) || '미확인'}</dd></div>
-          {code && <div><dt>대상자 코드</dt><dd style={{ overflowWrap: 'anywhere' }}>{code}</dd></div>}
+          {!namesakes.loading && !namesakes.error && code && <div><dt>대상자 코드</dt><dd style={{ overflowWrap: 'anywhere' }}>{code}</dd></div>}
         </dl>
+        {namesakes.loading && <p role="status">동명이인 구분 정보를 확인하고 있어요.</p>}
+        {Boolean(namesakes.error) && (
+          <div>
+            <p role="status">동명이인 구분 정보를 불러오지 못했어요.</p>
+            <button className="btn btn-outline" onClick={namesakes.reload}>구분 정보 다시 불러오기</button>
+          </div>
+        )}
       </section>
 
       {overview?.latest && (

@@ -111,6 +111,31 @@ class MobileResultMetricTests(unittest.TestCase):
         self.page.reload()
         expect(self.page.locator('.subject-facts dd', has_text='ABCDEF2')).to_be_visible()
 
+    def test_detail_stays_visible_when_namesake_lookup_fails(self):
+        subject = dict(id='abcdef10-0000-4000-8000-000000000001', name='김민수', birth='',
+                       sex=None, heightCm=None, latestMeasuredAt=None, resultCount=0)
+        namesake = dict(subject, id='12345678-0000-4000-8000-000000000002')
+        details = []
+
+        def detail(route):
+            details.append(route.request.url)
+            route.fulfill(json=subject)
+
+        listing = '**/api/team/participant-summaries'
+        self.page.route(listing+'/'+subject['id'], detail)
+        self.page.route(listing, lambda route: route.fulfill(status=503, json={}))
+        self.page.add_init_script("sessionStorage.setItem('team-access-token','synthetic-test')")
+        self.page.goto(self.ui+'/#/subjects/'+subject['id'])
+        expect(self.page.get_by_role('heading', name=subject['name'])).to_be_visible()
+        expect(self.page.get_by_text('동명이인 구분 정보를 불러오지 못했어요.')).to_be_visible()
+        request_count = len(details)
+        self.page.unroute(listing)
+        self.page.route(listing, lambda route: route.fulfill(json=[subject, namesake]))
+        self.page.get_by_role('button', name='구분 정보 다시 불러오기').click()
+        expect(self.page.get_by_text('ABCDEF', exact=True)).to_be_visible()
+        expect(self.page.get_by_text('동명이인 구분 정보를 불러오지 못했어요.')).to_have_count(0)
+        self.assertEqual(len(details), request_count)
+
     def test_recording_list_and_detail_agree_on_unsigned_seconds_zero_and_missing(self):
         samples = [
             ('negative', [('left', 350), ('right', 500)]*2, '0.15'),
