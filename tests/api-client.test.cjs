@@ -1,6 +1,9 @@
 const {test} = require('node:test');
 const assert = require('node:assert/strict');
 const {ApiClient, ApiError, normalizeBase, errorMessage} = require('../.stage1-build/mobile/src/api/client.js');
+const { extractOnServer } = require('../.stage1-build/mobile/src/api/server-video-pose.js');
+const fullPose = require('../ai-module/pose-asset.json');
+const heavyPose = require('../ai-module/pose-asset-heavy.json');
 const fixture = require('../contracts/measurement-1/synthetic.request.json');
 const participant = fixture.body.keypoints_json.subject.id;
 const request = {method:'POST',path:`/participants/${participant}/measurements`,headers:{'Content-Type':'application/json','Idempotency-Key':'12345678-1234-1234-1234-123456789abc'},body:JSON.stringify(fixture.body)};
@@ -8,6 +11,67 @@ const receipt = {id:'measurement-1',participant_id:participant};
 const {validateParticipant, participantChanges, koreaToday} = require('../.stage1-build/mobile/src/api/participant-input.js');
 const personInput = {name:'  테스트 대상자  ',gender:'F',birth_date:'1950-01-01',height_cm:'170.5'};
 const response = (data,status=200,headers={}) => new Response(JSON.stringify(data),{status,headers});
+
+function poseServer(capabilities, result) {
+  const calls = [];
+  const api = new ApiClient('https://example.com', () => 'test-token', async (url, init) => {
+    calls.push({url, init});
+    return init.method === 'POST' ? response(result) : response({
+      transport:'tls-stream-v1', max_bytes:64*1024*1024, ...capabilities,
+    });
+  });
+  const file = new File(['synthetic video bytes'], 'synthetic.mp4', {type:'video/mp4'});
+  const signal = new AbortController().signal;
+  return { calls, run: variant => extractOnServer(api, 'https:', file, signal, variant) };
+}
+
+const poseResponse = {width:128, height:128, rotation:0, source_sha256:'0'.repeat(64),
+  engine_version:'1.2.3', frames:[{t:0, lm:null}]};
+
+test('server pose sends Heavy on both requests and preserves the verified model in the capture', async () => {
+  const identity = {model:'heavy', model_sha256:heavyPose.sha256};
+  const { calls, run } = poseServer(identity, {...poseResponse, ...identity});
+  const result = await run('heavy');
+  assert.equal(calls.length, 2);
+  assert.equal(calls[0].init.method ?? 'GET', 'GET');
+  assert.equal(calls[1].init.method, 'POST');
+  for (const call of calls) assert.equal(call.url, 'https://example.com/team/video-pose?model=heavy');
+  assert.equal(await calls[1].init.body.text(), 'synthetic video bytes');
+  assert.equal(result.configuration.model, 'pose_landmarker_heavy');
+  assert.equal(result.profile, 'team-server-heavy-cpu-video/1');
+  assert.equal(result.modelHash, heavyPose.sha256);
+});
+
+test('server pose keeps query-free Full compatible with a legacy Full server', async () => {
+  const { calls, run } = poseServer({model_sha256:fullPose.sha256}, poseResponse);
+  const result = await run('full');
+  assert.equal(calls.length, 2);
+  for (const call of calls) assert.equal(call.url, 'https://example.com/team/video-pose');
+  assert.equal(result.configuration.model, 'pose_landmarker_full');
+  assert.equal(result.profile, 'team-server-full-cpu-video/1');
+  assert.equal(result.modelHash, fullPose.sha256);
+});
+
+test('server pose refuses to send Heavy video when capabilities cannot confirm the pinned Heavy model', async () => {
+  for (const identity of [{model_sha256:fullPose.sha256}, {model:'full',model_sha256:heavyPose.sha256},
+    {model:'heavy',model_sha256:fullPose.sha256}]) {
+    const { calls, run } = poseServer(identity, poseResponse);
+    await assert.rejects(run('heavy'));
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].init.body, undefined);
+  }
+});
+
+test('server pose refuses successful Heavy responses with missing or mismatched model identity', async () => {
+  const identity = {model:'heavy', model_sha256:heavyPose.sha256};
+  for (const result of [poseResponse, {...poseResponse, model:'full', model_sha256:fullPose.sha256},
+    {...poseResponse, model:'heavy', model_sha256:fullPose.sha256}]) {
+    const { calls, run } = poseServer(identity, result);
+    await assert.rejects(run('heavy'));
+    assert.equal(calls.length, 2);
+    assert.equal(calls[1].init.method, 'POST');
+  }
+});
 
 test('participant deletion uses authenticated participant route and requires confirmation', async()=>{
   const api=new ApiClient('https://example.com',()=> 'test-token',async(url,init)=>{

@@ -5,6 +5,7 @@
  * 기본 앱은 팀 API를 사용하며, UI 데모는 메모리의 예시 데이터를 사용한다.
  */
 import type { ResultRecord, Subject } from './mock';
+import type { PoseModel } from '../../pose/mediapipe-model';
 
 export type SubjectInput = Omit<Subject, 'id'>;
 export type CaptureDaySource = 'metadata' | 'user_entered' | 'unknown';
@@ -64,7 +65,7 @@ export interface GaitDataSource {
     video: File | null,
     onProgress: AnalysisProgress,
     signal?: AbortSignal,
-    capture?: {day:string; daySource?:CaptureDaySource; mode:"guided"|"fixed"; height:number|null; extractor?:"mediapipe"|"openpose"; serverPose?:boolean},
+    capture?: {day:string; daySource?:CaptureDaySource; mode:"guided"|"fixed"; height:number|null; extractor?:"mediapipe"|"openpose"; serverPose?:boolean; poseModel?:PoseModel},
   ): Promise<ResultRecord>;
 
   /** 결과지를 파일로 내려받는다. 파일 형식은 추후 확정. */

@@ -24,6 +24,7 @@ import {
 import { LoadingMark } from '../components/brand';
 import { AnalysisFailedError, isDemo, dataSource, fmtDate, type ResultRecord } from '../data';
 import { readCaptureDay } from '../../pose/browser-video-source';
+import { poseModels, type PoseModel } from '../../pose/mediapipe-model';
 import { useLeaveGuard, useNavigate, useParams } from '../router';
 import { useAsync } from '../session';
 import { NotFound } from './NotFound';
@@ -68,6 +69,7 @@ function AnalyzeContent({subjectId}: {subjectId: string}) {
   const [editedHeight, setEditedHeight] = useState<string | null>(null);
   const [phase, setPhase] = useState<Phase>('pick');
   const [serverPose, setServerPose] = useState(false);
+  const [poseModel, setPoseModel] = useState<PoseModel>('full');
   const [picked, setPicked] = useState<Picked | null>(null);
   const [progressText,setProgressText]=useState('');
   const [pct, setPct] = useState(0);
@@ -109,7 +111,7 @@ function AnalyzeContent({subjectId}: {subjectId: string}) {
     if (phase !== 'running') return;
     const abort = new AbortController();
     dataSource
-      .analyzeVideo(subjectId, picked?.file ?? null, (p,detail,asset) => {if(!abort.signal.aborted){setPct(p);setAssetPercent(asset);setProgressText(detail??'');}}, abort.signal, {day,daySource,mode:'guided',height:height ? Number(height) : null,serverPose})
+      .analyzeVideo(subjectId, picked?.file ?? null, (p,detail,asset) => {if(!abort.signal.aborted){setPct(p);setAssetPercent(asset);setProgressText(detail??'');}}, abort.signal, {day,daySource,mode:'guided',height:height ? Number(height) : null,serverPose,poseModel})
       .then((rec) => {
         if (abort.signal.aborted) return;
         showRecord(rec);
@@ -192,6 +194,7 @@ function AnalyzeContent({subjectId}: {subjectId: string}) {
     if (!file) return;
     const url = URL.createObjectURL(file);
     setServerPose(false);
+    setPoseModel('full');
     setEditedDay(null);
     setEditedHeight(null);
     setPicked({ file, name: file.name, url, durationSec: null, fileDate: new Date(file.lastModified), metadataDay: isDemo ? null : undefined });
@@ -304,6 +307,16 @@ function AnalyzeContent({subjectId}: {subjectId: string}) {
               </select>
               <p className="muted">{serverPose ? 'MP4·MOV(64 MiB 이하)를 팀 서버에 전송합니다. 관절 추출 완료·실패·취소 시 서버의 영상 사본을 삭제합니다.' : '원본 영상은 이 기기에 두고 분석 데이터만 전송합니다.'}</p>
             </div>}
+            {!isDemo && <div className="field">
+              <label htmlFor="analysis-model">관절 분석 모델</label>
+              <select className="input" id="analysis-model" value={poseModel}
+                onChange={e => setPoseModel(e.target.value === 'heavy' ? 'heavy' : 'full')}
+                aria-describedby={poseModel === 'heavy' ? 'heavy-model-note' : undefined}>
+                <option value="full">{poseModels.full.label} (기본)</option>
+                <option value="heavy">{poseModels.heavy.label}</option>
+              </select>
+              {poseModel === 'heavy' && <p className="muted" id="heavy-model-note">{serverPose ? '분석에 시간이 더 걸릴 수 있습니다.' : '모델 파일이 더 크고 분석에 시간이 더 걸릴 수 있습니다.'}</p>}
+            </div>}
             <CaptureDateField value={day} min={subject.birth} onChange={setEditedDay} />
             {invalidDay && <p className="field-error" role="alert">생년월일부터 오늘까지의 날짜를 선택해 주세요.</p>}
             <div className="field">
@@ -334,7 +347,7 @@ function AnalyzeContent({subjectId}: {subjectId: string}) {
       )}
 
       {/* 06-2 분석 진행 중 · 완료 */}
-      {(showingProgress || phase === 'done') && picked && <FileCard picked={picked} />}
+      {(showingProgress || phase === 'done') && picked && <FileCard picked={picked} modelLabel={isDemo || recovery.data ? undefined : poseModels[poseModel].label} />}
       {showingProgress && (
         <section style={{ margin: '24px 20px 0' }} role="status" aria-live="polite">
           <p style={{ fontSize: 'var(--text-body)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 6 }} className="primary">
@@ -411,7 +424,7 @@ function AnalyzeContent({subjectId}: {subjectId: string}) {
               ))}
             </ul>
           </section>
-          {picked && <FileCard picked={picked} errorCode={failure?.code ?? 'GA-000'} dim />}
+          {picked && <FileCard picked={picked} errorCode={failure?.code ?? 'GA-000'} dim modelLabel={isDemo || recovery.data ? undefined : poseModels[poseModel].label} />}
         </>
       )}
 
@@ -458,7 +471,7 @@ function AnalyzeContent({subjectId}: {subjectId: string}) {
   );
 }
 
-function FileCard({ picked, errorCode, dim }: { picked: Picked; errorCode?: string | undefined; dim?: boolean | undefined }) {
+function FileCard({ picked, errorCode, dim, modelLabel }: { picked: Picked; errorCode?: string | undefined; dim?: boolean | undefined; modelLabel?: string | undefined }) {
   return (
     <section className="card" style={{ margin: errorCode ? '16px 20px 0' : '20px 20px 0', padding: 12, display: 'flex', alignItems: 'center', gap: 12 }}>
       <Thumb picked={picked} size={56} dim={dim} />
@@ -467,6 +480,7 @@ function FileCard({ picked, errorCode, dim }: { picked: Picked; errorCode?: stri
         <p style={{ fontSize: 'var(--text-caption)' }} className="muted">
           {fmtLength(picked.durationSec)} · {errorCode ? `오류 코드 ${errorCode}` : `파일 날짜 ${fmtDate(picked.fileDate.toISOString())}`}
         </p>
+        {modelLabel && <p style={{ fontSize: 'var(--text-caption)' }} className="muted">{modelLabel}</p>}
       </div>
     </section>
   );

@@ -1,4 +1,4 @@
-import model from '../../../../ai-module/pose-asset.json';
+import { poseModels, type PoseModel } from '../../pose/mediapipe-model';
 
 interface Asset { path:string; bytes:number; sha256:string }
 declare const __POSE_RUNTIME__: {loader:Asset; wasm:Asset};
@@ -48,10 +48,11 @@ async function loadAsset(asset:Asset, cache:Cache | undefined, signal:AbortSigna
   return bytes.buffer;
 }
 
-export async function preparePoseAssets(apiBase:string, signal:AbortSignal, progress:(detail:string, percent:number)=>void) {
+export async function preparePoseAssets(apiBase:string, signal:AbortSignal, progress:(detail:string, percent:number)=>void, variant:PoseModel = 'full') {
   let cache: Cache | undefined;
   try { cache = await caches.open(cacheName); } catch { /* Private browsing can restrict persistent storage. */ }
-  const task = {path:apiBase + '/assets/pose-full.task', ...model};
+  const model = poseModels[variant];
+  const task = {path:apiBase + `/assets/pose-${variant}.task`, ...model};
   async function get(asset:Asset,label:string) {
     let last = -Infinity;
     return loadAsset(asset,cache,signal,count=>{
@@ -61,7 +62,7 @@ export async function preparePoseAssets(apiBase:string, signal:AbortSignal, prog
       progress(label+' 받는 중 · '+(count/1000000).toFixed(1)+' / '+(asset.bytes/1000000).toFixed(1)+' MB', Math.floor(100*count/asset.bytes));
     });
   }
-  const modelBytes = await get(task,'관절 모델');
+  const modelBytes = await get(task,model.label + ' 모델');
   const loader = await get(__POSE_RUNTIME__.loader,'실행 스크립트');
   const wasm = await get(__POSE_RUNTIME__.wasm,'실행 파일');
   signal.throwIfAborted();

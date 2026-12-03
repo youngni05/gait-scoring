@@ -9,6 +9,7 @@
  *   지난 기록 비교: 공통 걷기 방향으로 다시 계산한 최종값끼리의 변화·추이와 해석
  */
 import { useState, type ReactNode } from 'react';
+import { poseModels } from '../../pose/mediapipe-model';
 import { JointChart } from '../components/JointChart';
 import { LegendLR } from '../components/layout';
 import { LoadingMark } from '../components/brand';
@@ -341,6 +342,12 @@ export function LiveMetrics({ record, selected, select, zoom, openHistory }: {
   const [gdiInfo, setGdiInfo] = useState(false);
 
   const visit = record.live!;
+  const extractor = visit.analysis.provenance?.extractor;
+  const variant: unknown = extractor?.variant;
+  let modelLabel = null;
+  if (extractor?.name === 'OpenPose') modelLabel = 'OpenPose BODY_25';
+  if (extractor?.name === 'MediaPipe Pose Landmarker' && (variant === 'full' || variant === 'heavy'))
+    modelLabel = poseModels[variant].label;
   const segments = visit.analysis.segments;
   const index = segments[selected] ? selected : 0;
   const segment = segments[index];
@@ -348,6 +355,7 @@ export function LiveMetrics({ record, selected, select, zoom, openHistory }: {
     return (
       <div className="rs">
         <div className="alert alert-warn compact"><TriangleAlertIcon size={18} /><p>분석 구간이 없습니다.</p></div>
+        {modelLabel && <p className="muted">관절 추출 · {modelLabel}</p>}
       </div>
     );
   }
@@ -380,7 +388,6 @@ export function LiveMetrics({ record, selected, select, zoom, openHistory }: {
   });
   const gdi = segment.gdi?.models?.normal100;
   const baselineGdi = segment.gdi?.models?.baseline;
-  const extractor = visit.analysis.provenance?.extractor;
 
   return (
     <>
@@ -514,7 +521,7 @@ export function LiveMetrics({ record, selected, select, zoom, openHistory }: {
             <div>
               <dt>관절 추출</dt>
               <dd>
-                {extractor?.name === 'OpenPose' ? 'OpenPose BODY_25' : 'MediaPipe Full'} · {extractor?.delegate ?? '실행 장치 미확인'}
+                {modelLabel ?? '관절 모델 미확인'} · {extractor?.delegate ?? '실행 장치 미확인'}
               </dd>
             </div>
             <div>

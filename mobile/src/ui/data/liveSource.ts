@@ -126,7 +126,7 @@ export const liveSource:GaitDataSource = {
       if (!pending) {
         if (!file) throw Error('복구할 요청이 없습니다. 영상을 선택해 주세요.');
         const packet = await extractCapture(file,id,capture?.day ?? '',capture?.mode ?? 'guided',
-          signal ?? new AbortController().signal,progress,capture?.height ?? null,capture?.daySource,capture?.serverPose);
+          signal ?? new AbortController().signal,progress,capture?.height ?? null,capture?.daySource,capture?.serverPose,capture?.poseModel);
         await check();
         const body = JSON.stringify({fileName:'촬영-'+packet.requestId,packet});
         if (new TextEncoder().encode(body).byteLength > 8000000) throw Error('분석 데이터가 너무 큽니다. 더 짧은 영상을 선택해 주세요. 서버에는 전송하지 않았습니다.');

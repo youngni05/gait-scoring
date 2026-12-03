@@ -1,15 +1,17 @@
 import type { PoseLandmarker } from '@mediapipe/tasks-vision' with { 'resolution-mode': 'import' };
 import type { DecodedFrame, PoseExtractor } from './ports';
 import { toPoseFrame } from './pose-values';
+import { poseModels, type PoseModel } from './mediapipe-model';
 const abortError = () => new DOMException('작업을 취소했습니다.', 'AbortError');
 export class PoseInferenceError extends Error {}
 export class MediaPipePoseExtractor implements PoseExtractor {
-  get configuration() { return { model: 'pose_landmarker_full', engine_version: '1.2.3', delegate: this.delegate } as const; }
+  get configuration() { return { model: poseModels[this.model].name, engine_version: '1.2.3', delegate: this.delegate } as const; }
   private previous = -1;
   private disposed = false;
-  private constructor(private engine: PoseLandmarker, readonly maxPoses: 1 | 2, readonly inputObject: 'HTMLCanvasElement' | 'ImageData', readonly delegate: 'CPU' | 'GPU') {}
-  static async create(signal: AbortSignal, maxPoses: 1 | 2 = 1, inputObject: 'HTMLCanvasElement' | 'ImageData' = 'HTMLCanvasElement', modelBytes?: Uint8Array, delegate: 'CPU' | 'GPU' = 'CPU', preparedFiles?: {wasmLoaderPath:string; wasmBinaryPath:string}) {
+  private constructor(private engine: PoseLandmarker, readonly maxPoses: 1 | 2, readonly inputObject: 'HTMLCanvasElement' | 'ImageData', readonly delegate: 'CPU' | 'GPU', readonly model: PoseModel) {}
+  static async create(signal: AbortSignal, maxPoses: 1 | 2 = 1, inputObject: 'HTMLCanvasElement' | 'ImageData' = 'HTMLCanvasElement', modelBytes?: Uint8Array, delegate: 'CPU' | 'GPU' = 'CPU', preparedFiles?: {wasmLoaderPath:string; wasmBinaryPath:string}, model: PoseModel = 'full') {
     if (signal.aborted) throw abortError();
+    if (model === 'heavy' && !modelBytes) throw new Error('MediaPipe Heavy 모델 파일이 필요합니다.');
     const { FilesetResolver, PoseLandmarker } = await import('@mediapipe/tasks-vision');
     const files = preparedFiles ?? await FilesetResolver.forVisionTasks('/vendor/mediapipe');
     if (signal.aborted) throw abortError();
@@ -19,7 +21,7 @@ export class MediaPipePoseExtractor implements PoseExtractor {
       minPoseDetectionConfidence: 0.5, minPosePresenceConfidence: 0.5, minTrackingConfidence: 0.5,
     });
     if (signal.aborted) { engine.close(); throw abortError(); }
-    return new MediaPipePoseExtractor(engine, maxPoses, inputObject, delegate);
+    return new MediaPipePoseExtractor(engine, maxPoses, inputObject, delegate, model);
   }
   private detect(frame: DecodedFrame, signal: AbortSignal) {
     if (signal.aborted || this.disposed) throw abortError();
