@@ -13,6 +13,10 @@ import tempfile
 import time
 
 
+ROOT = Path(__file__).resolve().parents[1]
+MODEL_MANIFESTS = {"full": "pose-asset.json", "heavy": "pose-asset-heavy.json"}
+
+
 def docker(*args, stdin=None):
     return subprocess.run(["docker", *args], input=stdin, stdout=subprocess.PIPE, check=True).stdout
 
@@ -32,7 +36,7 @@ def verify(image, models, root):
     subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1",
                     "-subj", "/CN=localhost", "-addext", "subjectAltName=DNS:localhost",
                     "-keyout", str(root/"key"), "-out", str(root/"cert")], capture_output=True, check=True)
-    snippet = Path(__file__).resolve().parents[1] / "deploy/video-pose-tls.conf"
+    snippet = ROOT / "deploy/video-pose-tls.conf"
     (root/"test.conf").write_text("server { listen 443 ssl; ssl_certificate /test/cert; "
                                   "ssl_certificate_key /test/key; " + snippet.read_text() + "}")
     try:
@@ -54,18 +58,27 @@ with SessionLocal() as db:
     db.add(user); db.commit(); print(create_access_token(user.id))
 """).decode().strip()
         auth = {"Authorization": "Bearer "+token, "Content-Type": "application/octet-stream"}
-        def request(method, data=None, headers=auth):
+        def request(method, data=None, headers=auth, query=""):
             c = http.client.HTTPSConnection("localhost", port, context=ctx, timeout=90)
             try:
-                c.request(method, path, body=data, headers=headers)
+                c.request(method, path + query, body=data, headers=headers)
                 r = c.getresponse()
                 return r.status, r.read()
             finally:
                 c.close()
 
         assert request("GET", headers={})[0] == 401
-        assert request("GET")[0] == 200
         assert request("POST", b"invalid", headers={})[0] == 401
+        assert request("GET", query="?model=lite")[0] == 422
+        variants = {}
+        for model, manifest in MODEL_MANIFESTS.items():
+            query = "?model=heavy" if model == "heavy" else ""
+            expected_hash = json.loads((ROOT / "ai-module" / manifest).read_text())["sha256"]
+            status, body = request("GET", query=query)
+            assert status == 200, (status, model)
+            result = json.loads(body)
+            assert (result["model"], result["model_sha256"]) == (model, expected_hash)
+            variants[query] = (model, expected_hash)
         clip = docker("exec", "-i", name, "/opt/video-pose/bin/python", "-", stdin=b"""
 import av, io, numpy as np, sys
 b = io.BytesIO()
@@ -81,9 +94,9 @@ sys.stdout.buffer.write(b.getvalue())
             return int(docker("exec", name, "sh", "-c",
                               "ls -l /proc/[0-9]*/fd/ 2>/dev/null | grep -c '/memfd:happywalk-video' || :").strip())
 
-        for data, expected in [(clip, 200), (b"not-a-video", 422)]:
+        for data, expected, query in [(clip, 200, ""), (clip, 200, "?model=heavy"), (b"not-a-video", 422, "")]:
             with ThreadPoolExecutor(1) as pool:
-                job = pool.submit(request, "POST", data)
+                job = pool.submit(request, "POST", data, query=query)
                 eventually(lambda: handles() > 0)
                 status, body = job.result()
             assert status == expected, (status, body[:120])
@@ -91,6 +104,7 @@ sys.stdout.buffer.write(b.getvalue())
             if status == 200:
                 result = json.loads(body)
                 assert len(result["frames"]) == 90 and result["source_sha256"] == hashlib.sha256(data).hexdigest()
+                assert (result["model"], result["model_sha256"]) == variants[query]
             print(f"HTTP {status}: observed live video, zero handles at response", flush=True)
 
         for stage in ("upload", "analysis"):

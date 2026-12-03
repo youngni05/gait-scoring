@@ -17,7 +17,9 @@ $teamAssets = Join-Path $env:USERPROFILE 'gait-scoring-models'
 & $teamPython ai-module/prepare_assets.py --assets $teamAssets
 ```
 
-설치 도구는 MediaPipe 모델, 기존·정상100 GDI의 공개 가중치, 고정된 Stanford 전처리 원본을 내려받고 파일별 SHA-256을 확인한다. 가중치 압축에 출처와 이용 조건이 함께 들어 있다. [모델 릴리스](https://github.com/youngni05/gait-scoring/releases/tag/research-snapshot-20261106)
+설치 도구는 MediaPipe Full·Heavy 모델, 기존·정상100 GDI의 공개 가중치, 고정된 Stanford 전처리 원본을 내려받고 파일별 SHA-256을 확인한다. 가중치 압축에 출처와 이용 조건이 함께 들어 있다. [모델 릴리스](https://github.com/youngni05/gait-scoring/releases/tag/research-snapshot-20261106)
+
+기존 서버에 관절 모델만 준비하려면 `--pose-only`를 붙여 실행한다. `GAIT_MODEL_DIR`에 `pose_landmarker_full.task`와 `pose_landmarker_heavy.task`가 준비된다.
 
 두 GDI의 결합 모델에는 원 제공자의 STT 코드가 필요하다. 이용 조건을 확인하고 아래 커밋을 별도로 받아 사용한다. [STT 원본](https://github.com/vinuni-vishc/transformer-gait-analysis/tree/549d58bc32449b24a0eae0c37ca573f9aa58a1dd)
 

@@ -3,12 +3,12 @@ import ctypes
 import hashlib
 import json
 import os
-import resource
 import sys
 from importlib.metadata import version
+from pathlib import Path
 
 
-def extract(video, model):
+def extract(video, model_path, model, expected_hash):
     import av
     import mediapipe as mp
     import numpy as np
@@ -16,8 +16,12 @@ def extract(video, model):
 
     source_hash = hashlib.file_digest(video, "sha256").hexdigest()
     video.seek(0)
+    model_bytes = Path(model_path).read_bytes()
+    model_hash = hashlib.sha256(model_bytes).hexdigest()
+    if model_hash != expected_hash:
+        raise ValueError("model checksum mismatch")
     options = vision.PoseLandmarkerOptions(
-        base_options=BaseOptions(model_asset_path=model, delegate=BaseOptions.Delegate.CPU),
+        base_options=BaseOptions(model_asset_buffer=model_bytes, delegate=BaseOptions.Delegate.CPU),
         running_mode=vision.RunningMode.VIDEO, num_poses=1,
     )
     frames = []
@@ -58,10 +62,13 @@ def extract(video, model):
             raise ValueError("incomplete video")
     width, height, rotation = geometry
     return dict(width=width, height=height, rotation=rotation, source_sha256=source_hash,
-                engine_version=version("mediapipe"), frames=frames)
+                model=model, model_sha256=model_hash, engine_version=version("mediapipe"), frames=frames)
 
 
 if __name__ == "__main__":
+    import resource
+
+    model_path, parent_pid, model, expected_hash = sys.argv[1:]
     os.umask(0o077)
     if os.geteuid() == 0:
         os.setgroups([])
@@ -69,9 +76,10 @@ if __name__ == "__main__":
         os.setuid(65534)
     # End the tracker even if the API process dies while holding the request.
     ctypes.CDLL(None).prctl(1, 9, 0, 0, 0)
-    if os.getppid() != int(sys.argv[2]):
+    if os.getppid() != int(parent_pid):
         sys.exit(1)
     resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
     resource.setrlimit(resource.RLIMIT_CPU, (130, 135))
     with os.fdopen(0, "rb", closefd=False) as video:
-        json.dump(extract(video, sys.argv[1]), sys.stdout, separators=(",", ":"), allow_nan=False)
+        json.dump(extract(video, model_path, model, expected_hash), sys.stdout,
+                  separators=(",", ":"), allow_nan=False)

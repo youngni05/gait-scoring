@@ -6,7 +6,7 @@ from pathlib import Path
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from starlette.requests import ClientDisconnect
 
-from app.ai_module import POSE_MODEL_SHA256
+from app.ai_module import POSE_MODELS, PoseVariant
 from app.deps import get_current_user
 from app.routers.health import verified_pose_model
 
@@ -17,25 +17,27 @@ PYTHON = "/opt/video-pose/bin/python"
 slot = asyncio.Lock()
 
 
-def ready(request: Request):
+def ready(request: Request, variant: PoseVariant):
     if request.headers.get("x-happywalk-video-transport") != "tls-stream-v1":
         raise HTTPException(403, "Streaming HTTPS ingress required")
     try:
-        return verified_pose_model()
+        return verified_pose_model(variant)
     except (ValueError, OSError):
         raise HTTPException(503, "Pose model unavailable") from None
 
 
 @router.get("/video-pose")
-def capabilities(request: Request):
-    ready(request)
-    return {"transport": "tls-stream-v1", "max_bytes": MAX_BYTES, "model_sha256": POSE_MODEL_SHA256}
+def capabilities(request: Request, model: PoseVariant = "full"):
+    ready(request, model)
+    return {"transport": "tls-stream-v1", "max_bytes": MAX_BYTES,
+            "model": model, "model_sha256": POSE_MODELS[model].sha256}
 
 
-async def extract(request, video, model):
+async def extract(request, video, model_path, model: PoseVariant):
     # ffmpeg and the tracker run without database credentials or application tokens.
     proc = await asyncio.create_subprocess_exec(
-        PYTHON, "-B", str(EXTRACTOR), str(model), str(os.getpid()), stdin=video,
+        PYTHON, "-B", str(EXTRACTOR), str(model_path), str(os.getpid()), model, POSE_MODELS[model].sha256,
+        stdin=video,
         stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL,
         env={"HOME": "/nonexistent", "OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1",
              "MPLCONFIGDIR": "/dev/shm/happywalk-mpl"},
@@ -60,8 +62,8 @@ async def extract(request, video, model):
 
 
 @router.post("/video-pose")
-async def video_pose(request: Request):
-    model = ready(request)
+async def video_pose(request: Request, model: PoseVariant = "full"):
+    model_path = ready(request, model)
     if request.headers.get("content-type") != "application/octet-stream":
         raise HTTPException(415, "Expected raw video")
     if slot.locked():
@@ -78,7 +80,7 @@ async def video_pose(request: Request):
                     if not video.tell():
                         raise HTTPException(422, "Empty video")
                     video.seek(0)
-                    return await extract(request, video, model)
+                    return await extract(request, video, model_path, model)
         except TimeoutError:
             raise HTTPException(408, "Video processing timed out") from None
         except ClientDisconnect:

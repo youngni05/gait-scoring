@@ -18,7 +18,7 @@
     },
     "extractor": {
       "name": ["MediaPipe Pose Landmarker", "OpenPose"],
-      "variant": ["full", "lite", "BODY_25"],
+      "variant": ["full", "lite", "heavy", "BODY_25"],
       "runtime": "platform/binding identity",
       "runtime_version": "exact installed version or null if historical evidence unavailable",
       "model_sha256": "64 lowercase hex digits of the actual model bytes",

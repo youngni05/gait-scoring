@@ -5,9 +5,10 @@ from pathlib import Path
 from statistics import median
 from uuid import UUID
 from schema import fields,finite,require,text,strict_value,LIMITS
-from prepare_assets import POSE_MODEL_SHA256
+from prepare_assets import POSE_MODELS
 
 SAMPLING='native-video-pts-no-resampling/1'
+POSE_VARIANTS={asset.filename.removesuffix('.task'):variant for variant,asset in POSE_MODELS.items()}
 SETTINGS=dict(runningMode='VIDEO',numPoses=1,minPoseDetectionConfidence=.5,minPosePresenceConfidence=.5,
               minTrackingConfidence=.5,outputSegmentationMasks=False)
 HASH=re.compile(r'[0-9a-f]{64}')
@@ -49,12 +50,18 @@ def to_request(body):
         except ValueError:valid=False
         require(valid,'Invalid capture date','$.coords.capture.recorded_at')
     pose=c['pose'];fields(pose,('model','engine_version'),'$.coords.pose',('delegate',))
+    text(pose['model'],'$.coords.pose.model')
+    variant=POSE_VARIANTS.get(pose['model'])
     delegate=pose.get('delegate')
-    require(delegate in ('CPU','GPU') and pose['model']=='pose_landmarker_full' and pose['engine_version']=='1.2.3',
-            'Expected Full 1.2.3 and actual CPU/GPU delegate','$.coords.pose')
+    require(variant is not None and delegate in ('CPU','GPU') and pose['engine_version']=='1.2.3',
+            'Expected a supported pose model, runtime version and CPU/GPU delegate','$.coords.pose')
     context=body['bridge_context']
     fields(context,('profile','source_sha256','model_sha256','input_object','image_geometry','clock_basis','frame_audit_complete','fresh_tracker'),'$.bridge_context')
-    native=context['profile']=='team-server-full-cpu-video/1'
+    native=context['profile']==f'team-server-{variant}-cpu-video/1'
+    require((native and local and delegate=='CPU') or context['profile']==f'team-browser-{variant}-{delegate.lower()}-video/1',
+            'Extractor profile differs from model and delegate','$.bridge_context.profile')
+    require(context['model_sha256']==POSE_MODELS[variant].sha256,
+            'Task checksum differs from the checked pose model','$.bridge_context.model_sha256')
     frames=c['frames'];require(isinstance(frames,list) and (1 if local else 60)<=len(frames)<=LIMITS['max_frames'],'Invalid frame count','$.coords.frames')
     previous=-1;output=[]
     for i,f in enumerate(frames):
@@ -82,10 +89,8 @@ def to_request(body):
         require(d['marks']==c['marks'],'Standing metadata and coords marks differ','$.metadata.detection.marks')
         require((d['status']=='not_detected')==(c['marks']['stand_start'] is None),'Standing status differs from marks','$.metadata.detection')
         if d['status']=='not_detected':text(d.get('reason'),'$.metadata.detection.reason')
-    require((native and local and delegate=='CPU') or context['profile']==f'team-browser-full-{delegate.lower()}-video/1','Extractor profile differs from delegate','$.bridge_context.profile')
     require(context['source_sha256']=='unknown' or isinstance(context['source_sha256'],str) and HASH.fullmatch(context['source_sha256']) is not None,
             'Expected original File SHA256 or unknown','$.bridge_context.source_sha256')
-    require(context['model_sha256']==POSE_MODEL_SHA256,'Task model differs from checked full model','$.bridge_context.model_sha256')
     require(context['input_object'] in (('mp.Image',) if native else ('ImageData','HTMLVideoElement','unknown')),'Unexpected extractor input','$.bridge_context.input_object')
     require(context['image_geometry']=='upright_unmirrored','Analysis coordinates must be upright and unmirrored','$.bridge_context.image_geometry')
     require(context['clock_basis']=='video_pts','Native PTS required','$.bridge_context.clock_basis')
@@ -94,7 +99,7 @@ def to_request(body):
     low=output[0]['source_time_ms'];high=math.nextafter(output[-1]['source_time_ms'],math.inf)
     result=dict(schema='ai-analyze-request/2',request_id=body['requestId'],pose=dict(schema='measurement-pose/1',source_id=source_id,
         image=dict(width=capture['width'],height=capture['height'],orientation='upright_unmirrored',preview_mirrored=None),
-        clock=dict(unit='ms',basis='video_pts'),extractor=dict(name='MediaPipe Pose Landmarker',variant='full',
+        clock=dict(unit='ms',basis='video_pts'),extractor=dict(name='MediaPipe Pose Landmarker',variant=variant,
             runtime='mediapipe-python' if native else 'mediapipe-tasks-vision-web',runtime_version=pose['engine_version'],model_sha256=context['model_sha256'],delegate=delegate,settings=dict(SETTINGS)),frames=output),
         provenance=dict(input_object=context['input_object'],tracking=dict(session_id=('team-server:' if native else 'team-browser:')+c['recording_id'],
             start_time_ms=low,input_start_ms=low,input_stop_ms=high,prior_frame_count=0,fresh_tracker=True)))
@@ -113,9 +118,8 @@ def analyze_coords(body):
     request=to_request(body);c=body['coords']
     record=dict(subject_id=c['subject']['id'],recording_id=c['recording_id'],captured_at=c['capture']['recorded_at'],
                 height_cm=c['subject']['height_cm'],recorded_at_source=body['metadata']['recordedAtSource'])
-    delegate=c['pose']['delegate'].lower()
     profile=body['bridge_context']['profile']
-    tracking='team-server-full-cpu-fresh-native-allframes/1' if profile=='team-server-full-cpu-video/1' else f'team-browser-full-{delegate}-fresh-native-allframes/1'
+    tracking=profile.removesuffix('-video/1')+'-fresh-native-allframes/1'
     return finish(request,record,body['bridge_context']['source_sha256'],c,profile,tracking)
 
 def finish(request,record,source,coords,profile,tracking):
