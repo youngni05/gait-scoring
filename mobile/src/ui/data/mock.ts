@@ -31,6 +31,7 @@ export interface ResultRecord {
   subjectId: string;
   /** ISO 날짜·시각 */
   measuredAt: string;
+  analysisStartedAt?: string;
   captureDay?: string | null;
   dateBasis?: 'analysis_start' | 'legacy_capture' | 'capture';
   /** 촬영 당시 나이와 키. 대상자 정보를 나중에 고쳐도 이 값은 바뀌지 않는다. */
@@ -145,6 +146,7 @@ function record(id: string, s: Seed): ResultRecord {
   return {
     ...rest,
     id,
+    analysisStartedAt: s.measuredAt,
     ageAtCapture: ageOn(subject.birth, new Date(s.measuredAt)),
     curves: makeCurves(asym, skip),
     fileName: `walk_${fmtCompact(s.measuredAt)}.mp4`,

@@ -46,8 +46,10 @@ export const mockSource: GaitDataSource = {
     if (demo === 'loading') await wait(1e9, signal);
     if (demo === 'empty') return [];
     return subjects.map<SubjectSummary>((s) => {
-      const mine = records.filter((r) => r.subjectId === s.id).sort(byLatest);
-      return { ...s, latestMeasuredAt: mine[0]?.measuredAt ?? null, resultCount: mine.length };
+      const mine = records.filter(r => r.subjectId === s.id);
+      const starts = mine.flatMap(r => r.analysisStartedAt ? [r.analysisStartedAt] : []);
+      const resultCount = mine.filter(r => r.serverState !== 'pending' && r.serverState !== 'failed').length;
+      return { ...s, latestMeasuredAt: starts.sort((a,b) => Date.parse(b) - Date.parse(a))[0] ?? null, resultCount };
     });
   },
 
@@ -127,6 +129,7 @@ export const mockSource: GaitDataSource = {
       id: `GA-${fmtCompact(now.toISOString())}-${String(Math.floor(Math.random() * 9000) + 1000)}`,
       subjectId,
       measuredAt: capture?.day || now.toISOString(),
+      analysisStartedAt: new Date(start).toISOString(),
       captureDay: capture?.day || null,
       ageAtCapture: capture?.day ? ageOn(subject.birth, new Date(capture.day + 'T12:00:00')) : null,
       heightAtCapture: capture ? capture.height : subject.heightCm,

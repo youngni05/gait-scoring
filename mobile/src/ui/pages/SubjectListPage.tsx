@@ -141,7 +141,7 @@ export function SubjectListPage() {
                     </span>
                   ) : (
                     <span style={{ display: 'block', marginTop: 4, fontSize: 'var(--text-caption)', color: 'var(--fg-50)' }}>
-                      {s.resultCount ? `촬영일 미확인 · 기록 ${s.resultCount}건` : '분석 기록 없음'}
+                      {s.resultCount ? `분석 시작일 미확인 · 결과 ${s.resultCount}건` : '분석 기록 없음'}
                     </span>
                   )}
                 </span>

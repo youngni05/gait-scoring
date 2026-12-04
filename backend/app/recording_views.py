@@ -52,9 +52,9 @@ _VISIT_PREVIEW = _PREVIEW % dict(
 SUMMARY_SQL = """
 SELECT m.id, m.participant_id, CAST(m.corrected_capture_at AT TIME ZONE 'Asia/Seoul' AS date) AS corrected_day,
        CASE WHEN m.corrected_capture_at IS NOT NULL THEN m.corrected_capture_age ELSE m.age END AS age, m.analysis_status,
-       coalesce(m.corrected_capture_at, m.analysis_started_at, m.measured_at) AS measured_at,
+       coalesce(m.corrected_capture_at, CASE WHEN m.analysis_status IS NULL THEN m.analysis_started_at END, m.measured_at) AS measured_at,
        CASE WHEN m.corrected_capture_at IS NOT NULL THEN 'capture'
-            WHEN m.analysis_started_at IS NOT NULL THEN 'analysis_start'
+            WHEN m.analysis_status IS NULL AND m.analysis_started_at IS NOT NULL THEN 'analysis_start'
             WHEN m.analysis_status IS NULL THEN 'legacy_capture' ELSE 'capture' END AS date_basis,
        m.processing_metadata->'height_cm' AS height_cm,
        m.processing_metadata->>'file_name' AS file_name,
@@ -63,7 +63,7 @@ SELECT m.id, m.participant_id, CAST(m.corrected_capture_at AT TIME ZONE 'Asia/Se
 FROM gait_measurements m
 LEFT JOIN gait_analysis_results r ON r.measurement_id = m.id
 WHERE m.participant_id = :participant_id
-ORDER BY coalesce(m.corrected_capture_at, m.analysis_started_at, m.measured_at) DESC NULLS LAST, m.received_at DESC NULLS LAST, m.id
+ORDER BY measured_at DESC NULLS LAST, m.received_at DESC NULLS LAST, m.id
 LIMIT :limit OFFSET :offset
 """
 
