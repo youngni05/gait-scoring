@@ -1,4 +1,4 @@
-import { koreanMetadataTime } from './recorded-at';
+import { isCalendarDay, koreanMetadataTime } from './recorded-at';
 import type { DecodedFrame, VideoInfo, VideoSession, VideoSource } from './ports';
 import { FrameAudit } from './frame-audit';
 import { CompleteFrameAudit } from './complete-frame-audit';
@@ -11,11 +11,13 @@ const inputFor = async (file: File) => {
 async function captureTime(input: Awaited<ReturnType<typeof inputFor>>) {
   const tags = await input.getMetadataTags();
   const recorded = tags.raw?.['com.apple.quicktime.creationdate'];
-  if (typeof recorded === 'string' && /^\d{4}-\d{2}-\d{2}(?:$|[T ])/.test(recorded)) {
-    const timestamp = recorded.replace(/([+-]\d{2})(\d{2})$/, '$1:$2');
+  const parts = typeof recorded === 'string' && /^(\d{4}-\d{2}-\d{2})(?:[T ](.+))?$/.exec(recorded);
+  if (parts && isCalendarDay(parts[1]!)) {
+    // Expand the time before normalizing offsets so a date-only tag's day stays intact.
+    const local = parts[1] + 'T' + (parts[2] ?? '00:00:00');
+    const timestamp = local.replace(/([+-]\d{2})$/, '$1:00').replace(/([+-]\d{2})(\d{2})$/, '$1:$2');
     const hasZone = /(?:Z|[+-]\d{2}:\d{2})$/i.test(timestamp);
-    const local = timestamp.length === 10 ? timestamp + 'T00:00:00' : timestamp.replace(' ', 'T');
-    const time = koreanMetadataTime(new Date(hasZone ? local : local + '+09:00'));
+    const time = koreanMetadataTime(new Date(hasZone ? timestamp : timestamp + '+09:00'));
     if (time) return time;
   }
   return koreanMetadataTime(tags.creationTime);

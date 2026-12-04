@@ -4,7 +4,7 @@ const {FrameAudit}=require('../.stage1-build/mobile/src/pose/frame-audit.js');
 const {CompleteFrameAudit}=require('../.stage1-build/mobile/src/pose/complete-frame-audit.js');
 const {readCaptureDay} = require('../.stage1-build/mobile/src/pose/browser-video-source.js');
 
-test('preview reads the recording tag before the movie header and leaves undated videos blank', async () => {
+test('preview reads the recording tag before the movie header and leaves undated videos blank', async t => {
   const uint32 = value => {
     const bytes = Buffer.alloc(4);
     bytes.writeUInt32BE(value);
@@ -29,6 +29,15 @@ test('preview reads the recording tag before the movie header and leaves undated
   assert.equal(await readCaptureDay(movie('qt  ', created, '2024-04-03T00:20:00+0900')), '2024-04-03');
   assert.equal(await readCaptureDay(movie('isom', created)), '2025-05-02');
   assert.equal(await readCaptureDay(movie('isom', 0)), null);
+  await t.test('hour-only offsets preserve the recording instant across Korean midnight', async () => {
+    assert.equal(await readCaptureDay(movie('qt  ', created, '2024-04-03T00:20:00+09')), '2024-04-03');
+    assert.equal(await readCaptureDay(movie('qt  ', created, '2024-04-03T23:20:00-05')), '2024-04-04');
+  });
+  await t.test('impossible calendar days fall back to the header or remain unknown', async () => {
+    assert.equal(await readCaptureDay(movie('qt  ', created, '2025-02-30T12:00:00+09:00')), '2025-05-02');
+    assert.equal(await readCaptureDay(movie('qt  ', 0, '2025-02-29')), null);
+    assert.equal(await readCaptureDay(movie('qt  ', 0, '2024-02-29')), '2024-02-29');
+  });
 });
 test('frame audit preserves VFR media times and only counts gaps in presented numbers',()=>{
  const a=new FrameAudit();a.add(0.03,5);a.add(0.097,6);a.add(0.131,9);
