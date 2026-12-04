@@ -35,11 +35,18 @@ async function legacyLatestCapture(id: string, signal?: AbortSignal): Promise<st
   const deleted = new Set<string>();
   let latest: string | null = null;
   let offset = 0;
+  let previousTotal = 0;
   pages: for (;;) {
     const page = await teamApi.shared<ResultPage>(
       '/participants/'+encodeURIComponent(id)+'/recording-summaries?limit=20&offset='+offset, {}, signal);
     if (!Array.isArray(page.items) || page.offset !== offset || !Number.isInteger(page.total))
       throw Error('촬영 기록 목록을 확인하지 못했습니다.');
+    if (offset > 0 && page.total < previousTotal) {
+      offset = 0;
+      latest = null;
+      continue;
+    }
+    previousTotal = page.total;
     for (const row of page.items) {
       if (deleted.has(row.id)) continue;
       let stamp = captureStamp(row);
