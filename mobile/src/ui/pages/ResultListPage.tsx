@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { PageError, PageLoading, TopBar } from '../components/layout';
 import { ChevronRightIcon, SortIcon, TrashIcon, TriangleAlertIcon, UserIcon, VideoIcon } from '../components/icons';
-import { dataSource, fmtDate, fmtTime, fmtWeekday, type ResultRecord, type ResultSort } from '../data';
+import { dataSource, fmtDate, fmtWeekday, type ResultRecord, type ResultSort } from '../data';
 import { useNavigate, useParams } from '../router';
 import { useAsync } from '../session';
 import { NotFound } from './NotFound';
@@ -90,10 +90,10 @@ export function ResultListPage() {
                 <div className="record-heading">
                   <div className="record-identity">
                     <p style={{ fontSize: 'var(--text-heading)', fontWeight: 800 }}>
-                      {fmtDate(r.measuredAt)}{' '}
+                      {r.measuredAt && (r.dateBasis === 'analysis_start' ? '분석 시작일 ' : r.dateBasis ? '촬영일 ' : '')}{fmtDate(r.measuredAt)}{' '}
                       <span style={{ fontSize: 'var(--text-body)', fontWeight: 600 }} className="muted">{fmtWeekday(r.measuredAt)}</span>
                     </p>
-                    <p style={{ fontSize: 'var(--text-caption)', marginTop: 2 }} className="muted">{r.serverState === 'pending' ? '팀 서버 분석 대기·진행 중' : r.serverState === 'failed' ? '서버 분석 실패' : r.live || !r.measuredAt.includes('T') ? r.fileName : fmtTime(r.measuredAt)+' 측정'}</p>
+                    <p style={{ fontSize: 'var(--text-caption)', marginTop: 2 }} className="muted">{r.serverState === 'pending' ? '팀 서버 분석 대기·진행 중' : r.serverState === 'failed' ? '서버 분석 실패' : r.fileName}</p>
                   </div>
                   <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
                     {isLatest && <span className="pill pill-primary">최신</span>}

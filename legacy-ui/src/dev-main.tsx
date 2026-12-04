@@ -45,7 +45,7 @@ function App() {
         <label>촬영 당시 키 <span className="unit">cm</span><input type="number" min="100" max="220" step="0.1" value={height} onChange={e => { setHeight(e.target.value); setMessage('입력 변경됨 · 다시 확인하세요.'); }} /></label>
         <label>촬영일 (년·월·일, 선택 입력)<input type="text" placeholder="YYYY-MM-DD (예: 2026-11-01)" aria-label="촬영일" value={day} onChange={e => { setDate(e.target.value); setMessage('입력 변경됨 · 다시 확인하세요.'); }} /></label>
         <small>직접 입력한 날짜를 우선 사용합니다. 날짜만 입력하므로 한국 시간 00:00으로 저장합니다. 비워 두면 영상 메타데이터를 사용합니다.</small>
-        <p role="status">{recordedAt ? `적용 촬영일: ${recordedAt.slice(0,10).replaceAll('-', '.')} ${recordedAt.slice(11,19)} (한국 시간) · 출처: ${source === 'user_entered' ? '사용자 입력' : '영상 메타데이터'}` : '촬영일 메타데이터가 없거나 날짜가 유효하지 않습니다. 년·월·일을 입력하세요.'}</p>
+        <p role="status">{recordedAt ? `적용 촬영일: ${recordedAt.slice(0,10).replaceAll('-', '.')} · 출처: ${source === 'user_entered' ? '사용자 입력' : '영상 메타데이터'}` : '촬영일 메타데이터가 없거나 날짜가 유효하지 않습니다. 년·월·일을 입력하세요.'}</p>
         <small>영상 메타데이터는 편집·전달 과정에서 바뀔 수 있습니다. 실제 촬영일과 다르면 직접 입력하세요.</small>
         <button type="submit">입력 형식 확인 <span>→</span></button>
       </form><p className="status" role="status">{message}</p>

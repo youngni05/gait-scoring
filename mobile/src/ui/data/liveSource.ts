@@ -2,7 +2,7 @@ import { ApiError, errorMessage, type Participant } from '../../api/client';
 import { extractCapture } from './analysis';
 import { teamApi } from './teamApi';
 import { readPending, keepPending, clearPending, markDelivery, withPendingLock, checkLease } from './pending-capture';
-import type { Subject, ResultRecord } from './mock';
+import { displayDay, type Subject, type ResultRecord } from './mock';
 import { LoginFailedError, type GaitDataSource, type SubjectInput, type SubjectSummary, type ResultPage } from './source';
 import { visitKneeSummary } from './report-values.mjs';
 import { stepGap, visitGdi } from './visit-summary.mjs';
@@ -18,6 +18,33 @@ function profile(input: SubjectInput) {
     birth_date:input.birth, height_cm:String(input.heightCm)};
 }
 const capturePath = (id:string) => '/participants/' + encodeURIComponent(id) + '/recordings';
+async function legacyLatestCaptureDay(id: string, signal?: AbortSignal) {
+  let latest: string | null = null;
+  let offset = 0;
+  for (;;) {
+    const page = await teamApi.shared<ResultPage>(
+      '/participants/'+encodeURIComponent(id)+'/recording-summaries?limit=20&offset='+offset, {}, signal);
+    if (!Array.isArray(page.items) || page.offset !== offset || !Number.isInteger(page.total))
+      throw Error('촬영 기록 목록을 확인하지 못했습니다.');
+    for (const row of page.items) {
+      let stamp = row.captureDay;
+      if (stamp === undefined) {
+        if (row.dateBasis === 'capture' || row.dateBasis === 'legacy_capture') stamp = row.measuredAt;
+        else {
+          // Older summaries may expose only an analysis date. Read the original capture evidence.
+          const record = await getRecord(row.id, signal);
+          stamp = record.captureDay !== undefined ? record.captureDay :
+            record.live?.record?.captured_at ?? record.live?.captured_at ??
+            (record.dateBasis === 'capture' || record.dateBasis === 'legacy_capture' ? record.measuredAt : null);
+        }
+      }
+      const day = stamp ? displayDay(stamp) : '';
+      if (day && (!latest || day > latest)) latest = day;
+    }
+    offset += page.items.length;
+    if (!page.items.length || offset >= page.total) return latest;
+  }
+}
 const getRecord = async (id:string, signal?:AbortSignal): Promise<ResultRecord> => {
   const row = await teamApi.shared<ResultRecord>('/recordings/'+encodeURIComponent(id), {}, signal);
   if (!row || row.id !== id || typeof row.subjectId !== 'string' || !['pending','failed','ready','legacy'].includes(row.serverState ?? '') || !row.curves || !row.missing)
@@ -70,7 +97,16 @@ export const liveSource:GaitDataSource = {
       return row;
     });
   },
-  listSubjects(signal) { return teamApi.shared<SubjectSummary[]>('/participant-summaries',{},signal); },
+  async listSubjects(signal) {
+    const rows = await teamApi.shared<SubjectSummary[]>('/participant-summaries',{},signal);
+    const missing = rows.filter(row => row.latestCapturedAt === undefined);
+    for (let i = 0; i < missing.length; i += 4) {
+      await Promise.all(missing.slice(i, i + 4).map(async row => {
+        row.latestCapturedAt = await legacyLatestCaptureDay(row.id, signal);
+      }));
+    }
+    return rows;
+  },
   async getSubjectSummary(id,signal) {
     try { return await teamApi.shared<SubjectSummary>('/participant-summaries/'+encodeURIComponent(id),{},signal); }
     catch (error) { if (error instanceof ApiError && error.status === 404) return null; throw error; }

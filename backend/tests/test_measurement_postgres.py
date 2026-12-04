@@ -264,8 +264,7 @@ class MeasurementPostgresTests(unittest.TestCase):
             code, rows, _ = self.http("/team/participant-summaries")
             self.assertEqual(code, 200)
             stamp = next(row["latestCapturedAt"] for row in rows if row["id"] == str(self.participant_id))
-            return datetime.fromisoformat(stamp.replace("Z", "+00:00")).astimezone(
-                timezone(timedelta(hours=9))).date().isoformat() if stamp else None
+            return stamp
 
         def add_record(captured):
             with Session(self.engine) as db:

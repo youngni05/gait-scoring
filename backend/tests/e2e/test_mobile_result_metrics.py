@@ -74,11 +74,11 @@ class MobileResultMetricTests(unittest.TestCase):
         self.page = self.browser.new_page(viewport=dict(width=390, height=844))
         self.addCleanup(self.page.close)
 
-    def test_capture_sort_uses_time_and_keeps_unknown_last(self):
+    def test_capture_sort_uses_korean_day_and_keeps_unknown_last(self):
         rows = [dict(id=name, name=name, birth='', sex=None, heightCm=None,
                      latestCapturedAt=stamp, latestMeasuredAt="2026-12-01T00:00:00Z", resultCount=1) for name, stamp in [
                          ('김오전', '2026-12-04T09:00:00+09:00'),
-                         ('이오후', '2026-12-04T07:00:00Z'),  # 16:00 in Korea
+                         ('이오후', '2026-12-04T16:00:00Z'),  # December 5 in Korea
                          ('강미상', None)]]
         self.page.route('**/api/team/participant-summaries', lambda route: route.fulfill(json=rows))
         self.page.add_init_script("sessionStorage.setItem('team-access-token','synthetic-test')")
@@ -95,7 +95,7 @@ class MobileResultMetricTests(unittest.TestCase):
         dialog = self.page.get_by_role('dialog')
         dialog.get_by_text('직접 지정', exact=True).click()
         dialog.get_by_label('시작일').fill('2026-12-04')
-        dialog.get_by_label('종료일').fill('2026-12-04')
+        dialog.get_by_label('종료일').fill('2026-12-05')
         dialog.get_by_role('button', name='2명 보기').click()
         expect(cards).to_have_count(2)
         expect(cards).to_contain_text(['김오전', '이오후'])
@@ -105,7 +105,7 @@ class MobileResultMetricTests(unittest.TestCase):
         self.addCleanup(page.close)
         page.clock.set_fixed_time('2026-12-04T16:00:00Z')
         rows = [dict(id=name, name=name, birth=birth, sex=None, heightCm=None,
-                     latestMeasuredAt=None, resultCount=0) for name, birth in [
+                     latestMeasuredAt=None, latestCapturedAt=None, resultCount=0) for name, birth in [
                          ('오늘생일', '1956-12-05'), ('내일생일', '1956-12-06')]]
         page.route('**/api/team/participant-summaries', lambda route: route.fulfill(json=rows))
         page.add_init_script("sessionStorage.setItem('team-access-token','synthetic-test')")
@@ -122,6 +122,29 @@ class MobileResultMetricTests(unittest.TestCase):
             expect(cards).to_have_count(1)
             expect(cards).to_contain_text(name)
             expect(cards).to_contain_text(age)
+
+    def test_old_server_capture_summary_reads_all_pages_and_never_uses_analysis_time(self):
+        rows = [dict(id=name, name=name, birth='', sex=None, heightCm=None, resultCount=1,
+                     latestMeasuredAt='2026-12-04T09:00:00Z') for name in ['p1', 'p2']]
+        self.page.route('**/api/team/participant-summaries', lambda r: r.fulfill(json=rows))
+        records = [dict(id=str(i), dateBasis='legacy_capture', measuredAt='2026-04-01T00:00:00+09:00')
+                   for i in range(20)]
+        records.append(dict(id='corrected', dateBasis='capture', measuredAt='2026-04-07'))
+        def summaries(route):
+            offset = int(parse_qs(urlsplit(route.request.url).query)['offset'][0])
+            items = records if '/p1/' in route.request.url else [
+                dict(id='analysis-only', dateBasis='analysis_start', measuredAt=rows[1]['latestMeasuredAt'])]
+            route.fulfill(json=dict(offset=offset, limit=20, total=len(items), items=items[offset:offset+20]))
+        self.page.route('**/recording-summaries?*', summaries)
+        self.page.route('**/recordings/analysis-only', lambda r: r.fulfill(json=dict(
+            id='analysis-only', subjectId='p2', serverState='legacy', captureDay=None, curves={}, missing={})))
+        self.page.add_init_script("sessionStorage.setItem('team-access-token','synthetic-test')")
+        self.page.goto(self.ui+'/#/subjects')
+        cards = self.page.locator('.subject-cards .list-btn')
+        expect(cards.filter(has_text='p1')).to_contain_text('최근 촬영일 2026.04.07')
+        expect(cards.filter(has_text='p2')).to_contain_text('촬영일 미확인')
+        self.page.get_by_role('combobox', name='목록 정렬').select_option('old')
+        expect(cards.last).to_contain_text('p2')
 
     def open_sort_list(self, supported):
         rows = []
@@ -164,6 +187,8 @@ class MobileResultMetricTests(unittest.TestCase):
         sort.press('ArrowDown')
         expect(sort).to_have_value('newest')
         expect(cards.first).to_contain_text('2026.01.02')
+        expect(cards.first).not_to_contain_text('오후')
+        expect(cards.last).not_to_contain_text('측정', use_inner_text=True)
         expect(cards.last).to_contain_text('2026.01.01')
         expect(cards.first.get_by_text('최신', exact=True)).to_be_visible()
         expect(cards.last.get_by_text('최신', exact=True)).to_have_count(0)
@@ -201,7 +226,7 @@ class MobileResultMetricTests(unittest.TestCase):
             ('66666666', '김민수', '1954-03-13'),
         ]
         rows = [dict(id=prefix+'-0000-4000-8000-000000000001', name=name, birth=birth,
-                     sex=None, heightCm=None, latestMeasuredAt=None, resultCount=0)
+                     sex=None, heightCm=None, latestMeasuredAt=None, latestCapturedAt=None, resultCount=0)
                 for prefix, name, birth in examples]
         self.page.route('**/api/team/participant-summaries', lambda route: route.fulfill(json=rows))
         self.page.route('**/api/team/participant-summaries/'+rows[1]['id'],
@@ -232,7 +257,7 @@ class MobileResultMetricTests(unittest.TestCase):
 
     def test_detail_stays_visible_when_namesake_lookup_fails(self):
         subject = dict(id='abcdef10-0000-4000-8000-000000000001', name='김민수', birth='',
-                       sex=None, heightCm=None, latestMeasuredAt=None, resultCount=0)
+                       sex=None, heightCm=None, latestMeasuredAt=None, latestCapturedAt=None, resultCount=0)
         namesake = dict(subject, id='12345678-0000-4000-8000-000000000002')
         details = []
 

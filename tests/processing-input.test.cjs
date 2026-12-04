@@ -14,7 +14,7 @@ test('Korean metadata time preserves instant across calendar boundary',()=>{
 test('date override wins; clearing restores metadata, independent of host timezone',()=>{
  const meta='2026-11-01T14:31:08.000+09:00';
  assert.deepEqual(resolveRecordedAt('2026-11-03',meta),{recordedAt:'2026-11-03T00:00:00+09:00',recordedAtSource:'user_entered'});
- assert.deepEqual(resolveRecordedAt('',meta),{recordedAt:meta,recordedAtSource:'metadata'});
+ assert.deepEqual(resolveRecordedAt('',meta),{recordedAt:'2026-11-01T00:00:00+09:00',recordedAtSource:'metadata'});
  assert.equal(resolveRecordedAt('',null).recordedAt,'');
 });
 test('invalid manual dates never silently fall back; leap days validated',()=>{

@@ -14,7 +14,7 @@ export type AnalysisProgress = (percent:number, detail?:string, assetPercent?:nu
 export interface SubjectSummary extends Subject {
   /** 가장 최근 분석 시작 시각(ISO). 미확인이면 null */
   latestMeasuredAt: string | null;
-  /** 정정 내용을 반영한 최근 촬영 시각 또는 날짜. 촬영일 미확인이면 null */
+  /** 정정 내용을 반영한 최근 촬영일. 촬영일 미확인이면 null */
   latestCapturedAt: string | null;
   resultCount: number;
   recentVisits?: unknown[];
