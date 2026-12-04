@@ -82,6 +82,7 @@ class MobileResultMetricTests(unittest.TestCase):
             ('33333333', '박영수', '1952-11-03'),
             ('44444444', '이정희', '1958-06-21'),
             ('55555555', '이정희', '1958-06-22'),
+            ('66666666', '김민수', '1954-03-13'),
         ]
         rows = [dict(id=prefix+'-0000-4000-8000-000000000001', name=name, birth=birth,
                      sex=None, heightCm=None, latestMeasuredAt=None, resultCount=0)
@@ -92,20 +93,19 @@ class MobileResultMetricTests(unittest.TestCase):
         self.page.add_init_script("sessionStorage.setItem('team-access-token','synthetic-test')")
         self.page.goto(self.ui+'/#/subjects')
         cards = self.page.locator('.subject-cards button')
-        expect(cards).to_have_count(7)
+        expect(cards).to_have_count(8)
         expect(cards.nth(0)).to_contain_text('대상자 코드 ABCDEF1')
         expect(cards.nth(1)).to_contain_text('대상자 코드 ABCDEF2')
         expect(cards.nth(2)).not_to_contain_text('생년월일')
         expect(cards.nth(3)).to_contain_text('생년월일 미등록 · 대상자 코드 222222')
-        expect(cards.nth(4)).to_contain_text('대상자 코드 333333')
-        for index, day in [(5, '1958.06.21'), (6, '1958.06.22')]:
+        for index, day in [(4, '1952.11.03'), (5, '1958.06.21'), (6, '1958.06.22'), (7, '1954.03.13')]:
             expect(cards.nth(index)).to_contain_text('생년월일 '+day)
             expect(cards.nth(index)).not_to_contain_text('대상자 코드')
         self.page.get_by_role('searchbox').fill('김')
-        expect(cards).to_have_count(3)
-        expect(self.page.get_by_text('총 7명', exact=True)).to_be_visible()
+        expect(cards).to_have_count(4)
+        expect(self.page.get_by_text('총 8명', exact=True)).to_be_visible()
         self.page.get_by_role('button', name='검색어 지우기').click()
-        expect(cards).to_have_count(7)
+        expect(cards).to_have_count(8)
         cards.filter(has_text='ABCDEF2').click()
         self.page.wait_for_url('**#/subjects/'+rows[1]['id'])
         self.page.reload()
