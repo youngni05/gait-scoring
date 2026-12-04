@@ -39,6 +39,13 @@ class User(Base):
     )
 
 
+class ParticipantFavorite(Base):
+    __tablename__ = "participant_favorites"
+
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    participant_id: Mapped[UUID] = mapped_column(ForeignKey("participants.id", ondelete="CASCADE"), primary_key=True)
+
+
 class Participant(Base):
     __tablename__ = "participants"
     __table_args__ = (

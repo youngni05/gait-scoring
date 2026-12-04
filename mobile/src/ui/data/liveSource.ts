@@ -70,6 +70,9 @@ export const liveSource:GaitDataSource = {
       return row;
     });
   },
+  async setFavorite(id, favorite) {
+    await teamApi.shared('/participants/' + encodeURIComponent(id) + '/favorite', { method: favorite ? 'PUT' : 'DELETE' });
+  },
   listSubjects(signal) { return teamApi.shared<SubjectSummary[]>('/participant-summaries',{},signal); },
   async getSubjectSummary(id,signal) {
     try { return await teamApi.shared<SubjectSummary>('/participant-summaries/'+encodeURIComponent(id),{},signal); }

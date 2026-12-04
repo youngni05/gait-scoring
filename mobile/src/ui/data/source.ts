@@ -15,6 +15,7 @@ export interface SubjectSummary extends Subject {
   /** 가장 최근 측정 시각(ISO). 기록이 없으면 null */
   latestMeasuredAt: string | null;
   resultCount: number;
+  isFavorite?: boolean;
   recentVisits?: unknown[];
 }
 
@@ -47,6 +48,7 @@ export interface GaitDataSource {
 
   listSubjects(signal?: AbortSignal): Promise<SubjectSummary[]>;
   getSubjectSummary(id: string, signal?: AbortSignal): Promise<SubjectSummary | null>;
+  setFavorite(id: string, favorite: boolean): Promise<void>;
   listResultPage(subjectId: string, offset: number, signal?: AbortSignal, sort?: ResultSort): Promise<ResultPage>;
   getSubject(id: string, signal?: AbortSignal): Promise<Subject | null>;
   createSubject(input: SubjectInput): Promise<Subject>;

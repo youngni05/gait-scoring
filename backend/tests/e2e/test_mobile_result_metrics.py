@@ -180,6 +180,31 @@ class MobileResultMetricTests(unittest.TestCase):
         expect(sort).to_have_value('oldest')
         expect(sort).to_be_focused()
 
+    def test_favorite_moves_within_search_and_survives_reload(self):
+        rows = [dict(id=name, name=name, birth='', latestMeasuredAt=None, resultCount=0, isFavorite=False)
+                for name in ('김민수', '김영수', '박지수')]
+        self.page.route('**/api/team/participant-summaries', lambda route: route.fulfill(json=rows))
+
+        def save(route):
+            rows[1]['isFavorite'] = route.request.method == 'PUT'
+            route.fulfill(status=204)
+
+        self.page.route('**/favorite', save)
+        self.page.add_init_script("sessionStorage.setItem('team-access-token','synthetic-test')")
+        self.page.goto(self.ui+'/#/subjects')
+        cards = self.page.locator('.subject-cards .list-btn')
+        self.page.get_by_role('searchbox').fill('김')
+        expect(cards).to_have_count(2)
+        star = self.page.get_by_role('button', name='김영수 즐겨찾기')
+        star.click()
+        expect(cards.first).to_contain_text('김영수')
+        self.page.reload()
+        expect(cards).to_have_count(3)
+        expect(cards.first).to_contain_text('김영수')
+        expect(star).to_have_attribute('aria-pressed', 'true')
+        star.click()
+        expect(cards.first).to_contain_text('김민수')
+
     def test_namesakes_keep_their_identity_through_search_and_detail(self):
         examples = [
             ('abcdef10', ' 김민수 ', '1954-03-12'),
@@ -199,7 +224,7 @@ class MobileResultMetricTests(unittest.TestCase):
                         lambda route: route.fulfill(json=rows[1]))
         self.page.add_init_script("sessionStorage.setItem('team-access-token','synthetic-test')")
         self.page.goto(self.ui+'/#/subjects')
-        cards = self.page.locator('.subject-cards button')
+        cards = self.page.locator('.subject-cards .list-btn')
         expect(cards).to_have_count(8)
         expect(cards.filter(has_text='대상자 코드 ABCDEF1')).to_contain_text('생년월일 1954.03.12')
         expect(cards.filter(has_text='대상자 코드 ABCDEF2')).to_contain_text('생년월일 1954.03.12')
