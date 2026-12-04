@@ -324,6 +324,7 @@ class MeasurementPostgresTests(unittest.TestCase):
         code, page, _ = self.http(endpoint)
         self.assertEqual(code, 200)
         self.assertEqual((page["total"], page["offset"], page["limit"]), (25,0,20))
+        self.assertEqual(page["sort"], "newest")
         self.assertEqual([m["id"] for m in page["items"]], [str(mid) for mid in reversed(ids[5:])])
         encoded = json.dumps(page)
         for name in ("private_pose", "heavy_curve", "provenance", "unneeded", "report_json", "hip_graph_json"):
@@ -335,6 +336,7 @@ class MeasurementPostgresTests(unittest.TestCase):
         for offset in (0, 20):
             code, oldest, _ = self.http(endpoint + f"?sort=oldest&offset={offset}")
             self.assertEqual(code, 200)
+            self.assertEqual(oldest["sort"], "oldest")
             self.assertEqual([item["id"] for item in oldest["items"]], [str(mid) for mid in ids[offset:offset+20]])
         self.assertEqual(self.http(endpoint+"?sort=unknown")[0], 422)
         self.assertEqual(self.http(endpoint+"?limit=21")[0],422)

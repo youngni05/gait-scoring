@@ -31,6 +31,7 @@ export class AnalysisFailedError extends Error {
 export type ResultSort = 'newest' | 'oldest';
 
 export interface ResultPage {
+  sort?: ResultSort;
   items: (ResultRecord & { stepTimeGapSeconds?: number | null })[];
   total: number;
   offset: number;

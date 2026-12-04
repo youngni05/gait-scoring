@@ -208,4 +208,4 @@ def recording_summaries(participant_id: UUID, offset: int = Query(0, ge=0),
                   fileName=m["file_name"] or "", serverState=m["analysis_status"] or "legacy",
                   gdi=m["gdi_score"], cadence=m["cadence_spm"], symmetry=None, curves={}, missing={},
                   preview=m["preview"]) for m in rows]
-    return dict(items=items, total=total, offset=offset, limit=limit)
+    return dict(items=items, total=total, offset=offset, limit=limit, sort=sort)
