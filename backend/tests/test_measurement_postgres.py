@@ -248,6 +248,8 @@ class MeasurementPostgresTests(unittest.TestCase):
         self.assertEqual(self.http(endpoint, "PATCH", {**body, "day": "2025-08-16"})[0], 409)
         self.assertEqual(self.subject_analysis_summary(), (started, count))
         row = self.http(f"/team/recordings/{first}")[1]
+        self.assertEqual(datetime.fromisoformat(row["analysisStartedAt"].replace("Z", "+00:00")), stamp)
+        self.assertEqual(self.http(path)[1][0]["analysisStartedAt"], row["analysisStartedAt"])
         self.assertEqual((row["captureDay"], row["heightAtCapture"], row["ageAtCapture"]), ("2025-08-15", 166.5, 75))
         self.assertEqual(row["live"]["record"]["captured_at"], "2025-08-15T00:00:00+09:00")
         self.assertEqual(self.http(path)[1][0]["id"], str(first))
