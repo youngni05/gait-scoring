@@ -75,6 +75,7 @@ class MeasurementResponse(BaseModel):
     extractor_version: str
     measured_at: datetime | None
     analysis_started_at: datetime | None = None
+    analysis_status: str | None = None
     created_by: UUID
 
 

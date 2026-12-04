@@ -1,0 +1,299 @@
+"""Render the actual mobile list and report with deterministic recording API responses."""
+import os
+from pathlib import Path
+import socket
+import subprocess
+import tempfile
+import time
+import unittest
+from urllib.error import URLError
+from urllib.parse import parse_qs, urlsplit
+from urllib.request import urlopen
+
+from playwright.sync_api import expect, sync_playwright
+
+
+ROOT = Path(__file__).resolve().parents[3]
+
+
+def record(name, intervals):
+    steps = []
+    clock = 0
+    for side, duration in intervals:
+        steps.append(dict(landing_side=side, start_ms=clock, stop_ms=clock+duration))
+        clock += duration
+    segment = dict(segment_id='walk', direction='image_right', start_ms=0, stop_ms=clock,
+                   gait=dict(quality_reasons=[], steps=steps))
+    tracking = dict(status='ok', transitions=[], possible_transitions=0, checked_transitions=0,
+                    contact_radius_ms=75)
+    report = dict(segment_id='walk', metrics=[dict(id='rhythm', evidence=dict(tracking=tracking))])
+    visit = dict(id=name, subject_id='p1', captured_at='2026-01-01T00:00:00Z',
+                 bridge=dict(sampling=dict(frame_count=60, missing_pose_frames=0)),
+                 analysis=dict(segments=[segment], current_report=dict(segments=[report])))
+    # An old non-null symmetry field must never be mistaken for a time in seconds.
+    row = dict(id=name, subjectId='p1', fileName=name, measuredAt=visit['captured_at'],
+               serverState='ready', symmetry=8.1, gdi=None, cadence=None, curves={}, missing={},
+               ageAtCapture=None, heightAtCapture=None)
+    return dict(**row, preview=visit), dict(**row, live=visit)
+
+
+class MobileResultMetricTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        with socket.socket() as sock:
+            sock.bind(('127.0.0.1', 0))
+            port = sock.getsockname()[1]
+        cls.ui = f'http://127.0.0.1:{port}'
+        log = tempfile.TemporaryFile()
+        cls.addClassCleanup(log.close)
+        server = subprocess.Popen(
+            ['node', 'node_modules/vite/bin/vite.js', 'mobile', '--host', '127.0.0.1',
+             '--port', str(port), '--strictPort'], cwd=ROOT,
+            env={**os.environ, 'VITE_TEAM_API_BASE': cls.ui+'/api'},
+            stdout=log, stderr=subprocess.STDOUT)
+        cls.addClassCleanup(server.wait, timeout=10)
+        cls.addClassCleanup(server.terminate)
+        deadline = time.monotonic()+30
+        while True:
+            try:
+                with urlopen(cls.ui, timeout=1) as response:
+                    if response.status == 200:
+                        break
+            except (URLError, TimeoutError):
+                pass
+            if server.poll() is not None or time.monotonic() >= deadline:
+                log.seek(0)
+                raise RuntimeError('Vite could not serve the mobile entry point: '+log.read().decode(errors='replace'))
+            time.sleep(.1)
+        pw = sync_playwright().start()
+        cls.addClassCleanup(pw.stop)
+        cls.browser = pw.chromium.launch(channel=os.environ.get('PLAYWRIGHT_CHROMIUM_CHANNEL'))
+        cls.addClassCleanup(cls.browser.close)
+
+    def setUp(self):
+        self.page = self.browser.new_page(viewport=dict(width=390, height=844))
+        self.addCleanup(self.page.close)
+
+    def test_same_day_analysis_sort_uses_time_and_keeps_unknown_last(self):
+        rows = [dict(id=name, name=name, birth='', sex=None, heightCm=None,
+                     latestMeasuredAt=stamp, resultCount=1) for name, stamp in [
+                         ('김오전', '2026-12-04T09:00:00+09:00'),
+                         ('이오후', '2026-12-04T07:00:00Z'),  # 16:00 in Korea
+                         ('강미상', None)]]
+        self.page.route('**/api/team/participant-summaries', lambda route: route.fulfill(json=rows))
+        self.page.add_init_script("sessionStorage.setItem('team-access-token','synthetic-test')")
+        self.page.goto(self.ui+'/#/subjects')
+        sort = self.page.get_by_role('combobox', name='목록 정렬')
+        cards = self.page.locator('.subject-cards .list-btn')
+        expect(cards).to_contain_text(['강미상', '김오전', '이오후'])
+        sort.select_option('recent')
+        expect(cards).to_contain_text(['이오후', '김오전', '강미상'])
+        sort.select_option('old')
+        expect(cards).to_contain_text(['김오전', '이오후', '강미상'])
+
+    def test_age_filter_and_cards_use_korean_birthday_on_a_device_still_on_previous_day(self):
+        page = self.browser.new_page(timezone_id='America/Los_Angeles', viewport=dict(width=390, height=844))
+        self.addCleanup(page.close)
+        page.clock.set_fixed_time('2026-12-04T16:00:00Z')
+        rows = [dict(id=name, name=name, birth=birth, sex=None, heightCm=None,
+                     latestMeasuredAt=None, resultCount=0) for name, birth in [
+                         ('오늘생일', '1956-12-05'), ('내일생일', '1956-12-06')]]
+        page.route('**/api/team/participant-summaries', lambda route: route.fulfill(json=rows))
+        page.add_init_script("sessionStorage.setItem('team-access-token','synthetic-test')")
+        page.goto(self.ui+'/#/subjects')
+        self.assertEqual(page.evaluate('new Date().getDate()'), 4)
+        cards = page.locator('.subject-cards .list-btn')
+        expect(cards.filter(has_text='오늘생일')).to_contain_text('70세')
+        expect(cards.filter(has_text='내일생일')).to_contain_text('69세')
+        for band, name, age in [('70대', '오늘생일', '70세'), ('60대', '내일생일', '69세')]:
+            page.get_by_role('button', name='필터', exact=False).click()
+            dialog = page.get_by_role('dialog')
+            dialog.get_by_label('연령대').select_option(band)
+            dialog.get_by_role('button', name='1명 보기').click()
+            expect(cards).to_have_count(1)
+            expect(cards).to_contain_text(name)
+            expect(cards).to_contain_text(age)
+
+    def open_sort_list(self, supported):
+        rows = []
+        for day in ['02', '01']:
+            summary, _ = record('r'+day, [])
+            summary['measuredAt'] = f'2026-01-{day}T12:00:00Z'
+            rows.append(summary)
+        pending = []
+        requested_sorts = []
+
+        def summaries(route):
+            sort = parse_qs(urlsplit(route.request.url).query)['sort'][0]
+            requested_sorts.append(sort)
+            body = dict(items=rows, total=2, offset=0, limit=20)
+            if supported:
+                body['sort'] = sort
+                if sort == 'oldest':
+                    body['items'] = rows[::-1]
+                    pending.append((route, body))
+                    return
+            route.fulfill(json=body)
+
+        self.page.route('**/api/team/participants/p1/recording-summaries?*', summaries)
+        self.page.route('**/api/participants/p1', lambda route: route.fulfill(
+            json=dict(id='p1', name='합성 대상자', gender='F', birth_date=None, height_cm=None)))
+        self.page.add_init_script("sessionStorage.setItem('team-access-token','synthetic-test')")
+        self.page.goto(self.ui+'/#/subjects/p1/results')
+        return pending, requested_sorts
+
+    def test_legacy_server_only_offers_newest_sort(self):
+        _, requested_sorts = self.open_sort_list(supported=False)
+        sort = self.page.get_by_role('combobox', name='결과 정렬')
+        cards = self.page.locator('.record-btn')
+        expect(sort.get_by_role('option', name='오래된 순')).to_have_js_property('disabled', True)
+        expect(self.page.get_by_text('현재 서버에서는 최신순으로만 조회할 수 있습니다.')).to_be_visible()
+        self.assertTrue(requested_sorts)
+        self.assertEqual(set(requested_sorts), {'newest'})
+        before_keypress = requested_sorts.copy()
+        sort.focus()
+        sort.press('ArrowDown')
+        expect(sort).to_have_value('newest')
+        expect(cards.first).to_contain_text('2026.01.02')
+        expect(cards.last).to_contain_text('2026.01.01')
+        expect(cards.first.get_by_text('최신', exact=True)).to_be_visible()
+        expect(cards.last.get_by_text('최신', exact=True)).to_have_count(0)
+        self.assertEqual(requested_sorts, before_keypress)
+
+    def test_keyboard_sort_keeps_focus_while_loading_and_after_results_arrive(self):
+        pending, _ = self.open_sort_list(supported=True)
+        sort = self.page.get_by_role('combobox', name='결과 정렬')
+        cards = self.page.locator('.record-btn')
+        expect(cards.first).to_contain_text('2026.01.02')
+        sort.focus()
+        with self.page.expect_request('**/recording-summaries?*sort=oldest*'):
+            sort.press('ArrowDown')
+        expect(sort).to_be_focused()
+        expect(sort).to_have_value('newest')
+        expect(cards.first).to_contain_text('2026.01.02')
+        route, body = pending.pop()
+        route.fulfill(json=body)
+        expect(cards.first).to_contain_text('2026.01.01')
+        expect(cards.last).to_contain_text('2026.01.02')
+        expect(cards.first.get_by_text('최신', exact=True)).to_have_count(0)
+        expect(cards.last.get_by_text('최신', exact=True)).to_be_visible()
+        expect(sort).to_have_value('oldest')
+        expect(sort).to_be_focused()
+
+    def test_namesakes_keep_their_identity_through_search_and_detail(self):
+        examples = [
+            ('abcdef10', ' 김민수 ', '1954-03-12'),
+            ('abcdef20', '김민수', '1954-03-12'),
+            ('11111111', '김민지', '1954-03-12'),
+            ('22222222', '박영수', ''),
+            ('33333333', '박영수', '1952-11-03'),
+            ('44444444', '이정희', '1958-06-21'),
+            ('55555555', '이정희', '1958-06-22'),
+            ('66666666', '김민수', '1954-03-13'),
+        ]
+        rows = [dict(id=prefix+'-0000-4000-8000-000000000001', name=name, birth=birth,
+                     sex=None, heightCm=None, latestMeasuredAt=None, resultCount=0)
+                for prefix, name, birth in examples]
+        self.page.route('**/api/team/participant-summaries', lambda route: route.fulfill(json=rows))
+        self.page.route('**/api/team/participant-summaries/'+rows[1]['id'],
+                        lambda route: route.fulfill(json=rows[1]))
+        self.page.add_init_script("sessionStorage.setItem('team-access-token','synthetic-test')")
+        self.page.goto(self.ui+'/#/subjects')
+        cards = self.page.locator('.subject-cards button')
+        expect(cards).to_have_count(8)
+        expect(cards.filter(has_text='대상자 코드 ABCDEF1')).to_contain_text('생년월일 1954.03.12')
+        expect(cards.filter(has_text='대상자 코드 ABCDEF2')).to_contain_text('생년월일 1954.03.12')
+        expect(cards.filter(has_text='김민지')).not_to_contain_text('생년월일')
+        expect(cards.filter(has_text='대상자 코드 222222')).to_contain_text('생년월일 미등록')
+        for name, day in [('박영수', '1952.11.03'), ('이정희', '1958.06.21'),
+                          ('이정희', '1958.06.22'), ('김민수', '1954.03.13')]:
+            card = cards.filter(has_text='생년월일 '+day)
+            expect(card).to_contain_text(name)
+            expect(card).not_to_contain_text('대상자 코드')
+        self.page.get_by_role('searchbox').fill('김')
+        expect(cards).to_have_count(4)
+        expect(self.page.get_by_text('총 4명', exact=True)).to_be_visible()
+        expect(cards.last).to_contain_text('김민지')
+        self.page.get_by_role('button', name='검색어 지우기').click()
+        expect(cards).to_have_count(8)
+        cards.filter(has_text='ABCDEF2').click()
+        self.page.wait_for_url('**#/subjects/'+rows[1]['id'])
+        self.page.reload()
+        expect(self.page.locator('.subject-facts dd', has_text='ABCDEF2')).to_be_visible()
+
+    def test_detail_stays_visible_when_namesake_lookup_fails(self):
+        subject = dict(id='abcdef10-0000-4000-8000-000000000001', name='김민수', birth='',
+                       sex=None, heightCm=None, latestMeasuredAt=None, resultCount=0)
+        namesake = dict(subject, id='12345678-0000-4000-8000-000000000002')
+        details = []
+
+        def detail(route):
+            details.append(route.request.url)
+            route.fulfill(json=subject)
+
+        listing = '**/api/team/participant-summaries'
+        self.page.route(listing+'/'+subject['id'], detail)
+        self.page.route(listing, lambda route: route.fulfill(status=503, json={}))
+        self.page.add_init_script("sessionStorage.setItem('team-access-token','synthetic-test')")
+        self.page.goto(self.ui+'/#/subjects/'+subject['id'])
+        expect(self.page.get_by_role('heading', name=subject['name'])).to_be_visible()
+        expect(self.page.get_by_text('동명이인 구분 정보를 불러오지 못했어요.')).to_be_visible()
+        request_count = len(details)
+        self.page.unroute(listing)
+        self.page.route(listing, lambda route: route.fulfill(json=[subject, namesake]))
+        self.page.get_by_role('button', name='구분 정보 다시 불러오기').click()
+        expect(self.page.get_by_text('ABCDEF', exact=True)).to_be_visible()
+        expect(self.page.get_by_text('동명이인 구분 정보를 불러오지 못했어요.')).to_have_count(0)
+        self.assertEqual(len(details), request_count)
+
+    def test_recording_list_and_detail_agree_on_unsigned_seconds_zero_and_missing(self):
+        samples = [
+            ('negative', [('left', 350), ('right', 500)]*2, '0.15'),
+            ('zero', [('left', 500), ('right', 500)]*2, '0.00'),
+            ('one-sided', [('left', 500)]*4, None),
+        ]
+        summaries = []
+        details = {}
+        for name, intervals, _ in samples:
+            summary, details[name] = record(name, intervals)
+            summaries.append(summary)
+        self.page.route('**/api/team/recordings/*', lambda route: route.fulfill(
+            json=details[route.request.url.rsplit('/', 1)[-1]]))
+        self.page.route('**/api/team/participants/p1/recording-summaries?*', lambda route: route.fulfill(
+            json=dict(items=summaries, limit=20, offset=0, total=len(summaries))))
+        self.page.route('**/api/participants/p1', lambda route: route.fulfill(
+            json=dict(id='p1', name='합성 대상자', gender='F', birth_date=None, height_cm=None)))
+        self.page.add_init_script("sessionStorage.setItem('team-access-token','synthetic-test')")
+        self.page.goto(self.ui+'/#/subjects/p1/results')
+        cards = self.page.locator('.record-btn')
+        expect(cards).to_have_count(len(samples))
+        for index, (name, _, expected) in enumerate(samples):
+            with self.subTest(name=name):
+                item = cards.nth(index)
+                metric = item.locator('.metric-grid3 > div').filter(
+                    has=self.page.get_by_text('좌우 걸음 시간 차', exact=True))
+                expect(metric.locator('.v')).to_have_text(expected+'초' if expected else '—')
+                item.click()
+                self.page.wait_for_url('**#/subjects/p1/results/'+name)
+                timing = self.page.locator('.ov-rows dt').filter(has_text='좌우 걸음 시간')
+                if expected is None:
+                    expect(timing.locator('small')).to_have_text('한 걸음 평균')
+                    expect(self.page.locator('.ov-rows .lr .right').first).to_contain_text('—')
+                else:
+                    expect(timing.locator('small')).to_have_text('차이 '+expected+'초')
+                self.page.go_back()
+
+    def test_demo_keeps_its_original_symmetry_metric(self):
+        self.page.goto(self.ui+'/?demo=ui#/login')
+        self.page.get_by_label('아이디', exact=True).fill('demo')
+        self.page.get_by_label('비밀번호', exact=True).fill('demo')
+        self.page.get_by_role('button', name='로그인', exact=True).click()
+        self.page.wait_for_url('**#/subjects')
+        self.page.evaluate("location.hash='/subjects/s1/results'")
+        item = self.page.locator('.record-btn').first
+        metric = item.locator('.metric-grid3 > div').filter(has=self.page.get_by_text('좌우 대칭', exact=True))
+        expect(metric.locator('.v')).to_have_text('8.1')
+        item.click()
+        symmetry = self.page.locator('.card').filter(has=self.page.get_by_role('button', name='계산 방식 보기'))
+        expect(symmetry.get_by_text('8.1', exact=True)).to_be_visible()
+        expect(symmetry.get_by_text('단위 확정 예정', exact=True)).to_be_visible()

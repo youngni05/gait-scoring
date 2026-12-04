@@ -46,17 +46,20 @@ export const mockSource: GaitDataSource = {
     if (demo === 'loading') await wait(1e9, signal);
     if (demo === 'empty') return [];
     return subjects.map<SubjectSummary>((s) => {
-      const mine = records.filter((r) => r.subjectId === s.id).sort(byLatest);
-      return { ...s, latestMeasuredAt: mine[0]?.measuredAt ?? null, resultCount: mine.length };
+      const mine = records.filter(r => r.subjectId === s.id);
+      const starts = mine.flatMap(r => r.analysisStartedAt ? [r.analysisStartedAt] : []);
+      const resultCount = mine.filter(r => r.serverState !== 'pending' && r.serverState !== 'failed').length;
+      return { ...s, latestMeasuredAt: starts.sort((a,b) => Date.parse(b) - Date.parse(a))[0] ?? null, resultCount };
     });
   },
 
   async getSubjectSummary(id, signal) {
     return (await this.listSubjects(signal)).find(s => s.id === id) ?? null;
   },
-  async listResultPage(id, offset, signal) {
+  async listResultPage(id, offset, signal, sort = 'newest') {
     const rows = await this.listResults(id, signal);
-    return {items:rows.slice(offset,offset+20), total:rows.length, offset, limit:20};
+    if (sort === 'oldest') rows.reverse();
+    return {items:rows.slice(offset,offset+20), total:rows.length, offset, limit:20, sort};
   },
   async getSubject(id, signal) {
     await wait(150, signal);
@@ -127,6 +130,7 @@ export const mockSource: GaitDataSource = {
       id: `GA-${fmtCompact(now.toISOString())}-${String(Math.floor(Math.random() * 9000) + 1000)}`,
       subjectId,
       measuredAt: capture?.day || now.toISOString(),
+      analysisStartedAt: new Date(start).toISOString(),
       captureDay: capture?.day || null,
       ageAtCapture: capture?.day ? ageOn(subject.birth, new Date(capture.day + 'T12:00:00')) : null,
       heightAtCapture: capture ? capture.height : subject.heightCm,

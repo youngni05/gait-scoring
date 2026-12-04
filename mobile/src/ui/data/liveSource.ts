@@ -5,7 +5,7 @@ import { readPending, keepPending, clearPending, markDelivery, withPendingLock, 
 import type { Subject, ResultRecord } from './mock';
 import { LoginFailedError, type GaitDataSource, type SubjectInput, type SubjectSummary, type ResultPage } from './source';
 import { visitKneeSummary } from './report-values.mjs';
-import { visitGdi } from './visit-summary.mjs';
+import { stepGap, visitGdi } from './visit-summary.mjs';
 import { walkingEstimate } from './visit-walking.mjs';
 
 function subject(p: Participant): Subject {
@@ -32,6 +32,8 @@ function checkPendingBody(body: string, id: string, subjectId: string) {
   try { saved = JSON.parse(body); } catch { throw Error('보관된 분석 정보를 읽을 수 없습니다. 데이터를 유지했으니 담당자에게 확인해 주세요.'); }
   if (saved?.packet?.requestId !== id || saved?.packet?.coords?.subject?.id !== subjectId || typeof saved.fileName !== 'string')
     throw Error('보관된 분석 정보가 맞지 않습니다. 데이터를 유지했으니 담당자에게 확인해 주세요.');
+  // Also redact requests saved by earlier app versions before replaying them.
+  return JSON.stringify({packet:saved.packet, fileName:'촬영-'+id});
 }
 
 // Partition retries by API and account; never save credentials in the outbox.
@@ -73,14 +75,20 @@ export const liveSource:GaitDataSource = {
     try { return await teamApi.shared<SubjectSummary>('/participant-summaries/'+encodeURIComponent(id),{},signal); }
     catch (error) { if (error instanceof ApiError && error.status === 404) return null; throw error; }
   },
-  async listResultPage(id,offset,signal) {
+  async listResultPage(id,offset,signal,sort = 'newest') {
     const page = await teamApi.shared<Omit<ResultPage, 'items'> & {items:(ResultRecord & {preview?:any})[]}>(
-      '/participants/'+encodeURIComponent(id)+'/recording-summaries?limit=20&offset='+offset,{},signal);
+      '/participants/'+encodeURIComponent(id)+'/recording-summaries?limit=20&offset='+offset+'&sort='+sort,{},signal);
     if (!Array.isArray(page.items) || page.offset !== offset || page.limit !== 20 || !Number.isInteger(page.total))
       throw Error('목록 응답 형식을 확인하지 못했습니다.');
-    return {...page, items:page.items.map(({preview,...row}) => preview ? {
-      ...row, gdi:visitGdi(preview).value, cadence:walkingEstimate(preview).cadence,
-    } : row)};
+    if (page.sort !== sort && !(page.sort === undefined && sort === 'newest'))
+      throw Error('요청한 정렬 순서를 확인하지 못했습니다.');
+    return {...page, items:page.items.map(({preview,...row}) => {
+      if (!preview) return row.symmetry == null ? {...row, stepTimeGapSeconds:null} : row;
+      const walking = walkingEstimate(preview);
+      const gap = stepGap(walking).value;
+      return {...row, gdi:visitGdi(preview).value, cadence:walking.cadence,
+        stepTimeGapSeconds:gap === null ? null : Math.abs(gap)};
+    })};
   },
   async getSubject(id,signal) {
     try { return subject(await teamApi.participant(id,signal)); }
@@ -120,23 +128,23 @@ export const liveSource:GaitDataSource = {
       if (!pending) {
         if (!file) throw Error('복구할 요청이 없습니다. 영상을 선택해 주세요.');
         const packet = await extractCapture(file,id,capture?.day ?? '',capture?.mode ?? 'guided',
-          signal ?? new AbortController().signal,progress,capture?.height ?? null,capture?.daySource);
+          signal ?? new AbortController().signal,progress,capture?.height ?? null,capture?.daySource,capture?.serverPose,capture?.poseModel);
         await check();
-        const body = JSON.stringify({fileName:file.name,packet});
+        const body = JSON.stringify({fileName:'촬영-'+packet.requestId,packet});
         if (new TextEncoder().encode(body).byteLength > 8000000) throw Error('분석 데이터가 너무 큽니다. 더 짧은 영상을 선택해 주세요. 서버에는 전송하지 않았습니다.');
         checkPendingBody(body, packet.requestId, id);
-        pending = await keepPending({key, id:packet.requestId, subjectId:id, fileName:file.name,
+        pending = await keepPending({key, id:packet.requestId, subjectId:id, fileName:'촬영-'+packet.requestId,
           body, delivery: 'unsent'}, lease);
       }
       await check();
-      progress(95,'이전에 저장됐는지 확인하고 같은 요청으로 이어갑니다.');
+      progress(95,'서버에서 요청을 확인하고 있습니다.');
       try {
         let row: ResultRecord;
         try { row = await getRecord(pending.id,signal); }
         catch (error) {
           if (!isMissing(error)) throw error;
           await check();
-          checkPendingBody(pending.body, pending.id, id);
+          const safeBody = checkPendingBody(pending.body, pending.id, id);
           const knownUnsent = pending.delivery === 'unsent' || pending.delivery === 'rejected';
           // Persist uncertainty BEFORE sending: a crash or lost response must never enable cleanup.
           await markDelivery(key, pending.id, 'unconfirmed', undefined, lease);
@@ -144,7 +152,7 @@ export const liveSource:GaitDataSource = {
           let receipt: {id:string;participant_id:string};
           try {
             receipt = await teamApi.shared<{id:string;participant_id:string}>(capturePath(id), {
-              method:'POST',headers:{'Content-Type':'application/json'},body:pending.body,
+              method:'POST',headers:{'Content-Type':'application/json'},body:safeBody,
             },signal);
           } catch (error) {
             if (isRejected(error)) {

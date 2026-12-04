@@ -131,7 +131,7 @@ def list_measurement_summaries(
         select(
             GaitMeasurement.id, GaitMeasurement.participant_id, GaitMeasurement.age,
             GaitMeasurement.extractor_name, GaitMeasurement.extractor_version,
-            GaitMeasurement.measured_at, GaitMeasurement.analysis_started_at, GaitMeasurement.created_by,
+            GaitMeasurement.measured_at, GaitMeasurement.analysis_started_at, GaitMeasurement.analysis_status, GaitMeasurement.created_by,
             GaitAnalysisResult.id.is_not(None).label("has_analysis_result"),
             GaitAnalysisResult.gdi_score, GaitAnalysisResult.cadence_spm, GaitAnalysisResult.stride_length_cm,
         )

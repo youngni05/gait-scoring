@@ -2,6 +2,10 @@
 
 # 어르신 보행 분석 및 기록 관리 시스템
 
+## GitHub 이슈 작성
+
+OpenCode에서 `@github-issues 앱의 개선안을 이슈 초안으로 작성해 줘`라고 요청하면 [팀용 이슈 스킬](.opencode/skills/github-issues/SKILL.md)이 기존 이슈를 검색하고 한국어 초안을 작성합니다. 초안을 승인한 뒤에만 새 이슈를 등록하며, 등록하려면 해당 저장소에 이슈를 작성할 수 있는 GitHub 연결이 필요합니다.
+
 ## 팀 앱 실행
 
 휴대폰에서 관절 좌표를 추출하고 팀 서버에서 Python으로 분석한다. 대상자와 결과지는 한 PostgreSQL 데이터베이스에 저장한다. [팀 앱 실행과 배포](mobile/README.md)
@@ -86,6 +90,6 @@ AI 모듈 연동에서 확정된 요구사항과 남은 논의는 [AI–백엔�
 - 프로젝트 저장소: [youngni05/gait-scoring](https://github.com/youngni05/gait-scoring)
 - [방향 전환 이후 중간발표 흐름과 원고](docs/2026-10-31-interim-presentation.md): 전환 이유, 목표 시스템, 데이터 제약, 실험과 진행 상황을 정리했다.
 
-- [초기 CNN·MotionBERT 실험 기록과 모델](research/README.md): 같은 695명 조건의 초기 실험 두 개, 코드·설정·집계 결과와 가중치 다운로드를 제공한다.
+- [보행 연구의 다섯 주제와 현재까지의 답](research/README.md)에서 주제 선택 근거, GDI 추정 방법, 제약 환경 테스트, 결과 검증, GDI 보완 지표를 살펴볼 수 있다.
 - [GDI 추가 공개 2차 — 13종](research/gdi-batch2-20261102/README.md): 미공개 완료 실험 계열 25종 중 날짜순 앞쪽 절반을 올림해 공개했다. 선택·보류 목록, 코드·결과와 라이선스를 동봉한 모델을 연결한다.
 - [SPPB·TUG 과거 실험 — 현재 중단](research/archived-sppb-tug/README.md): 실제 점수·시간 예측의 대표 실험을 하나씩 보존했다. 현재 연구의 중심은 GDI다.

@@ -46,6 +46,22 @@ def stop(process):
             process.wait(timeout=5)
 
 
+def seed_shared_birthday_record(engine, participant_id, user_id):
+    # Both legacy registration forms use 1950-01-01. Capture at 69, analyze at 70.
+    mid = uuid4()
+    with engine.begin() as conn:
+        conn.execute(text("""
+            INSERT INTO gait_measurements (id,participant_id,age,keypoints_json,extractor_name,
+                extractor_version,measured_at,analysis_started_at,analysis_status,created_by)
+            VALUES (:id,:pid,69,'{}','synthetic','1','2019-12-31T09:00:00+09:00',
+                    '2020-01-02T16:00:00+09:00','ready',:uid)
+        """), dict(id=mid, pid=participant_id, uid=user_id))
+        conn.execute(text("""INSERT INTO gait_analysis_results
+            (id,measurement_id,gdi_score,model_version,analyzed_at) VALUES (:id,:mid,85,'synthetic',now())"""),
+            dict(id=uuid4(), mid=mid))
+    return mid
+
+
 class BrowserIntegrationTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -188,6 +204,13 @@ class BrowserIntegrationTests(unittest.TestCase):
         self.assertEqual(rows[0]['processing_metadata']['schema_version'], 'processing-1')
         self.assertEqual(rows[0]['keypoints_json']['subject']['id'], self.person_id)
         return rows[0]
+
+    def test_shared_video_shows_capture_age_across_birthday(self):
+        self.create_person()
+        seed_shared_birthday_record(self.engine, self.person_id, self.user_id)
+        self.page.get_by_role('button', name='새로고침', exact=True).click()
+        self.page.get_by_role('button', name='결과 보기', exact=False).click()
+        expect(self.page.get_by_text('촬영 당시 만 69세', exact=True)).to_be_visible()
 
     def test_register_save_edit_and_view_actual_record(self):
         self.create_person()

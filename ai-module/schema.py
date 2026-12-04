@@ -101,7 +101,7 @@ def validate(request):
     ext = pose["extractor"]
     fields(ext, ("name", "variant", "runtime", "runtime_version", "model_sha256", "delegate", "settings"), "$.pose.extractor")
     require(ext["name"] in ("MediaPipe Pose Landmarker","OpenPose"), "Unsupported landmark layout", "$.pose.extractor.name")
-    require((ext["variant"] == "BODY_25" if ext["name"] == "OpenPose" else ext["variant"] in ("full", "lite", "unknown")), "Unsupported model variant", "$.pose.extractor.variant")
+    require((ext["variant"] == "BODY_25" if ext["name"] == "OpenPose" else ext["variant"] in ("full", "lite", "heavy", "unknown")), "Unsupported model variant", "$.pose.extractor.variant")
     require(ext["delegate"] in ("CPU", "GPU", "unknown"), "Unsupported delegate", "$.pose.extractor.delegate")
     for key in ("runtime", "model_sha256"):
         text(ext[key], f"$.pose.extractor.{key}")

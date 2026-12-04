@@ -58,6 +58,33 @@ class DesignUiTests(unittest.TestCase):
         with self.engine.connect() as conn:
             return conn.execute(text('SELECT id,age FROM gait_measurements WHERE participant_id=:id'), {'id': self.person_id}).all()
 
+    def test_shared_video_keeps_capture_age_in_history_and_report(self):
+        self.create_person()
+        support.seed_shared_birthday_record(self.engine, self.person_id, self.user_id)
+        self.page.get_by_role('button', name='이전 결과 조회', exact=False).click()
+        card = self.page.locator('.record-btn')
+        expect(card).to_contain_text('촬영 당시 69세')
+        card.click()
+        field = self.page.locator('dt').filter(has_text='촬영 당시 나이')
+        expect(field.locator('xpath=following-sibling::dd[1]')).to_contain_text('69')
+
+    def test_history_and_reports_with_known_and_unknown_capture_day(self):
+        self.create_person()
+        known = support.seed_shared_birthday_record(self.engine, self.person_id, self.user_id)
+        unknown = support.seed_shared_birthday_record(self.engine, self.person_id, self.user_id)
+        with self.engine.begin() as conn:
+            conn.execute(text('UPDATE gait_measurements SET measured_at=NULL, age=NULL WHERE id=:id'), {'id': unknown})
+        self.page.get_by_role('button', name='이전 결과 조회', exact=False).click()
+        cards = self.page.locator('.record-btn')
+        for mid, label in [(known, '2019.12.31'), (unknown, '촬영일 미확인')]:
+            expect(cards).to_have_count(2)
+            expect(cards.filter(has_text='촬영일 미확인')).to_have_count(1)
+            cards.filter(has_text=label).click()
+            self.page.wait_for_url('**/results/'+str(mid))
+            expect(self.page.get_by_role('heading', name='분석 결과지', exact=True)).to_be_visible()
+            expect(self.page.locator('section.card').filter(has_text='대상자 이름')).to_contain_text(label)
+            self.page.go_back()
+
     def test_register_edit_save_result_and_json_download(self):
         self.create_person()
         self.page.get_by_role('button', name='대상자 정보 수정').click()

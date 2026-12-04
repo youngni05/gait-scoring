@@ -1,22 +1,38 @@
 /** 02 대상자 목록 · 02-1 빈 상태 · 02-2 로딩 · 검색 결과 없음 */
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Avatar } from '../components/layout';
 import { AccountMenu } from '../components/AccountMenu';
 import { LoadingMark } from '../components/brand';
 import { ChevronRightIcon, ClearIcon, ClockIcon, PlusIcon, RotateIcon, SearchIcon, UserPlusIcon, UsersIcon } from '../components/icons';
-import { ageOn, dataSource, fmtDate } from '../data';
+import { ageOnDay, dataSource, displayDay, fmtBirth, fmtDate } from '../data';
+import { allSubjects, matchesSubject, SubjectFilters } from '../components/SubjectFilters';
+import { namesakeCodes } from '../data/namesakes';
 import { useNavigate } from '../router';
 import { useAsync } from '../session';
 
 export function SubjectListPage() {
   const navigate = useNavigate();
   const [q, setQ] = useState('');
+  const [filters, setFilters] = useState(allSubjects);
+  const [order, setOrder] = useState('name');
   const { data, loading, error, reload } = useAsync((signal) => dataSource.listSubjects(signal), []);
 
   const list = data ?? [];
+  const codes = useMemo(() => namesakeCodes(data ?? []), [data]);
   const empty = !loading && !error && list.length === 0;
   const keyword = q.trim();
-  const shown = keyword ? list.filter((s) => s.name.includes(keyword)) : list;
+  const searched = keyword ? list.filter(s => s.name.includes(keyword)) : list;
+  const today = displayDay(new Date().toISOString());
+  const shown = searched.filter(s => matchesSubject(s, filters, today)).sort((a, b) => {
+    if (order !== 'name') {
+      if (!!a.latestMeasuredAt !== !!b.latestMeasuredAt) return a.latestMeasuredAt ? -1 : 1;
+      if (a.latestMeasuredAt && b.latestMeasuredAt) {
+        const difference = Date.parse(a.latestMeasuredAt) - Date.parse(b.latestMeasuredAt);
+        if (difference) return order === 'old' ? difference : -difference;
+      }
+    }
+    return a.name.localeCompare(b.name, 'ko') || a.id.localeCompare(b.id);
+  });
 
   return (
     <div className={`screen ${empty ? '' : 'has-cta'}`}>
@@ -24,13 +40,6 @@ export function SubjectListPage() {
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
           <h1 style={{ fontSize: '1.625rem', fontWeight: 800, letterSpacing: '-0.02em' }}>대상자 목록</h1>
           <AccountMenu />
-        </div>
-        <div style={{ marginTop: 4, minHeight: 20 }}>
-          {loading ? (
-            <span className="skeleton" style={{ display: 'block', width: 56, height: 20 }} />
-          ) : (
-            !error && <span style={{ fontSize: 'var(--text-body)', fontWeight: 600 }} className="muted">총 {list.length}명</span>
-          )}
         </div>
         <div className="input-wrap" style={{ marginTop: 16, opacity: loading || empty ? 0.5 : 1 }}>
           <span className="input-prefix"><SearchIcon size={20} /></span>
@@ -50,6 +59,15 @@ export function SubjectListPage() {
             </button>
           )}
         </div>
+        {!loading && !error && <div className="subject-tools">
+          <strong role="status">총 {shown.length}명</strong>
+          {!empty && <>
+            <SubjectFilters value={filters} onApply={setFilters} subjects={searched} today={today} />
+            <select aria-label="목록 정렬" value={order} onChange={e => setOrder(e.target.value)}>
+              <option value="name">이름순</option><option value="recent">최근 분석순</option><option value="old">분석이 오래된 순</option>
+            </select>
+          </>}
+        </div>}
       </header>
 
       {loading && (
@@ -108,8 +126,14 @@ export function SubjectListPage() {
                 <Avatar name={s.name} size="md" tone={i % 2 === 0 ? 'a' : 'b'} />
                 <span style={{ flex: 1, minWidth: 0 }}>
                   <span style={{ display: 'block', fontSize: '1.125rem', fontWeight: 700 }}>{s.name}</span>
+                  {codes.has(s.id) && (
+                    <span style={{ display: 'block', overflowWrap: 'anywhere' }}>
+                      생년월일 {fmtBirth(s.birth) || '미등록'}
+                      {codes.get(s.id) && ` · 대상자 코드 ${codes.get(s.id)}`}
+                    </span>
+                  )}
                   <span style={{ display: 'block', marginTop: 2, fontSize: 'var(--text-body)', color: 'var(--fg-70)' }}>
-                    {[s.sex,s.birth && ageOn(s.birth)+'세',s.heightCm && s.heightCm+'cm'].filter(Boolean).join(' · ') || '등록 정보 미확인'}
+                    {[s.sex,s.birth && ageOnDay(s.birth, today)+'세',s.heightCm && s.heightCm+'cm'].filter(Boolean).join(' · ') || '등록 정보 미확인'}
                   </span>
                   {s.latestMeasuredAt ? (
                     <span className="primary" style={{ display: 'flex', alignItems: 'center', gap: 4, marginTop: 4, fontSize: 'var(--text-caption)', fontWeight: 600 }}>
@@ -117,7 +141,7 @@ export function SubjectListPage() {
                     </span>
                   ) : (
                     <span style={{ display: 'block', marginTop: 4, fontSize: 'var(--text-caption)', color: 'var(--fg-50)' }}>
-                      {s.resultCount ? `촬영일 미확인 · 기록 ${s.resultCount}건` : '분석 기록 없음'}
+                      {s.resultCount ? `분석 시작일 미확인 · 결과 ${s.resultCount}건` : '분석 기록 없음'}
                     </span>
                   )}
                 </span>
@@ -133,8 +157,8 @@ export function SubjectListPage() {
           <div style={{ width: 64, height: 64, margin: '0 auto', borderRadius: 999, background: 'var(--card)', color: 'var(--fg-40)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <SearchIcon size={26} />
           </div>
-          <p style={{ marginTop: 20, fontSize: '1.125rem', fontWeight: 700 }}>‘{keyword}’ 검색 결과가 없습니다</p>
-          <p style={{ marginTop: 8, fontSize: 'var(--text-body)' }} className="muted">이름을 다시 확인하거나 새 대상자를 등록해 주세요.</p>
+          <p style={{ marginTop: 20, fontSize: '1.125rem', fontWeight: 700 }}>{keyword ? '‘' + keyword + '’ 검색 결과가 없습니다' : '조건에 맞는 대상자가 없습니다'}</p>
+          <button className="btn btn-outline" onClick={() => { setQ(''); setFilters(allSubjects); }}>검색어와 필터 지우기</button>
         </section>
       )}
 

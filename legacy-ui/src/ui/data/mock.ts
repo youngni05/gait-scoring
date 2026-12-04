@@ -62,6 +62,7 @@ export function ageOn(birth: string, on: Date = new Date()): number | string {
 const pad = (n: number) => String(n).padStart(2, '0');
 
 export const fmtDate = (iso: string) => {
+  if (!iso) return '촬영일 미확인';
   return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(iso)).replaceAll('-', '.');
 };
 export const fmtWeekday = (iso: string) => new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', weekday: 'narrow' }).format(new Date(iso));

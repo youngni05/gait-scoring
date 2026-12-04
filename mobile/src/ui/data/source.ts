@@ -5,9 +5,11 @@
  * 기본 앱은 팀 API를 사용하며, UI 데모는 메모리의 예시 데이터를 사용한다.
  */
 import type { ResultRecord, Subject } from './mock';
+import type { PoseModel } from '../../pose/mediapipe-model';
 
 export type SubjectInput = Omit<Subject, 'id'>;
 export type CaptureDaySource = 'metadata' | 'user_entered' | 'unknown';
+export type AnalysisProgress = (percent:number, detail?:string, assetPercent?:number)=>void;
 
 export interface SubjectSummary extends Subject {
   /** 가장 최근 측정 시각(ISO). 기록이 없으면 null */
@@ -26,7 +28,15 @@ export class AnalysisFailedError extends Error {
   }
 }
 
-export interface ResultPage { items: ResultRecord[]; total: number; offset: number; limit: number }
+export type ResultSort = 'newest' | 'oldest';
+
+export interface ResultPage {
+  sort?: ResultSort;
+  items: (ResultRecord & { stepTimeGapSeconds?: number | null })[];
+  total: number;
+  offset: number;
+  limit: number;
+}
 
 export interface GaitDataSource {
   login(username: string, password: string): Promise<void>;
@@ -37,7 +47,7 @@ export interface GaitDataSource {
 
   listSubjects(signal?: AbortSignal): Promise<SubjectSummary[]>;
   getSubjectSummary(id: string, signal?: AbortSignal): Promise<SubjectSummary | null>;
-  listResultPage(subjectId: string, offset: number, signal?: AbortSignal): Promise<ResultPage>;
+  listResultPage(subjectId: string, offset: number, signal?: AbortSignal, sort?: ResultSort): Promise<ResultPage>;
   getSubject(id: string, signal?: AbortSignal): Promise<Subject | null>;
   createSubject(input: SubjectInput): Promise<Subject>;
   updateSubject(id: string, input: SubjectInput): Promise<Subject>;
@@ -56,9 +66,9 @@ export interface GaitDataSource {
   analyzeVideo(
     subjectId: string,
     video: File | null,
-    onProgress: (percent: number, detail?: string) => void,
+    onProgress: AnalysisProgress,
     signal?: AbortSignal,
-    capture?: {day:string; daySource?:CaptureDaySource; mode:"guided"|"fixed"; height:number|null; extractor?:"mediapipe"|"openpose"},
+    capture?: {day:string; daySource?:CaptureDaySource; mode:"guided"|"fixed"; height:number|null; extractor?:"mediapipe"|"openpose"; serverPose?:boolean; poseModel?:PoseModel},
   ): Promise<ResultRecord>;
 
   /** 결과지를 파일로 내려받는다. 파일 형식은 추후 확정. */

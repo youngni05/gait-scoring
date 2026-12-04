@@ -198,7 +198,10 @@ class MobileUiTests(unittest.TestCase):
         recover = self.page.get_by_role('button', name='이전 저장 요청 이어가기', exact=True)
         expect(recover).to_be_visible()
         recover.click()
-        expect(self.page.get_by_role('heading', name='좌표가 서버에 저장되었습니다')).to_be_visible()
+        expect(self.page.get_by_text('서버에서 보행을 분석하고 있습니다.')).to_be_visible()
+        expect(self.page.get_by_text('95%', exact=True)).to_be_visible()
+        expect(self.page.get_by_role('listitem').filter(has_text='서버에서 분석 진행')).to_contain_text('진행 중')
+        expect(recover).to_have_count(0)
         self.assertEqual(self.count(), 1)
         self.assertEqual(len(attempts), 1 if accepted else 2)
         if not accepted:
@@ -207,6 +210,14 @@ class MobileUiTests(unittest.TestCase):
           const db = await new Promise((resolve,reject) => { const r=indexedDB.open('gait-pending-captures',1); r.onsuccess=()=>resolve(r.result); r.onerror=()=>reject(r.error); });
           const count=await new Promise(resolve=>{const r=db.transaction('pending').objectStore('pending').count();r.onsuccess=()=>resolve(r.result);});db.close();return count;
         }'''), 0)
+        record_id = json.loads(attempts[0])['packet']['requestId']
+        result_url = self.api + '/team/recordings/' + record_id
+        def return_ready(route):
+            response = route.fetch()
+            route.fulfill(json={**response.json(), 'serverState': 'ready'})
+        self.page.route(result_url, return_ready)
+        self.page.wait_for_function("document.body.innerText.includes('100%')")
+        expect(self.page).to_have_url(self.ui+'/#/subjects/'+self.person_id+'/results/'+record_id)
 
     def test_lost_receipt_reload_queries_existing_record(self):
         self.recover_after_reload(True)
@@ -228,7 +239,7 @@ class MobileUiTests(unittest.TestCase):
         }''')
         self.assertEqual(result, dict(same=True, kept='first', other=None))
 
-    def seed_records(self, count):
+    def seed_records(self, count, start_day=0):
         ids = []
         with self.engine.begin() as conn:
             for i in range(count):
@@ -237,8 +248,42 @@ class MobileUiTests(unittest.TestCase):
                     (id,participant_id,age,keypoints_json,extractor_name,extractor_version,measured_at,analysis_started_at,created_by)
                     VALUES (:id,:pid,76,CAST(:pose AS jsonb),'synthetic','1',NULL,:at,:uid)'''),
                     dict(id=mid,pid=self.person_id,uid=self.user_id,pose=json.dumps({"private_pose": True}),
-                         at=datetime(2026,1,1,tzinfo=timezone.utc)+timedelta(days=i)))
+                         at=datetime(2026,1,1,tzinfo=timezone.utc)+timedelta(days=start_day+i)))
         return ids
+
+    def test_oldest_sort_badge_tracks_snapshot_across_concurrent_insert(self):
+        self.create_person()
+        self.seed_records(20)
+        self.page.get_by_role('button', name='이전 결과 조회').click()
+        cards = self.page.locator('.record-btn')
+        latest = cards.filter(has=self.page.get_by_text('최신', exact=True))
+        expect(latest).to_contain_text('2026.01.20')
+
+        oldest = self.api+'/team/participants/'+self.person_id+'/recording-summaries?*sort=oldest*'
+        held = []
+        self.page.route(oldest, lambda route: held.append(route), times=1)
+        sort = self.page.get_by_role('combobox', name='결과 정렬')
+        sort.select_option('oldest')
+        self.wait_for_held_route(held)
+        response = held[0].fetch()
+        self.assertEqual(response.status, 200)
+        self.seed_records(1, start_day=20)
+        held[0].fulfill(response=response)
+
+        expect(sort).to_have_value('oldest')
+        expect(cards.first).to_contain_text('2026.01.01')
+        expect(cards.last).to_contain_text('2026.01.20')
+        expect(latest).to_contain_text('2026.01.20')
+
+        sort.select_option('newest')
+        expect(latest).to_contain_text('2026.01.21')
+        sort.select_option('oldest')
+        expect(sort).to_have_value('oldest')
+        expect(cards).to_have_count(20)
+        expect(latest).to_have_count(0)
+        self.page.get_by_role('button', name='다음 페이지', exact=True).click()
+        expect(cards).to_have_count(1)
+        expect(latest).to_contain_text('2026.01.21')
 
     def test_pagination_and_subject_summary_avoid_detail_requests(self):
         self.create_person()

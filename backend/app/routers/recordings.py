@@ -2,17 +2,18 @@
 from datetime import datetime, timedelta, timezone
 from hashlib import sha256
 import json
+from typing import Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
-from sqlalchemy import delete, func, select, text
+from sqlalchemy import case, delete, func, or_, select, text
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session, defer
 
 from app.ai_module import LIMITS, RequestError, compare_and_explain, parse_json, to_request
 from app.capture_day import capture_day, corrected_report, edit_capture_day
 from app.db import get_db
-from app.recording_views import legacy_curves, RECENT_VISITS_SQL, SUMMARY_SQL
+from app.recording_views import legacy_curves, RECENT_VISITS_SQL, summary_sql
 from app.deps import get_current_user
 from app.models import GaitAnalysisResult, GaitMeasurement, Participant, User
 from app.routers.measurements import require_participant
@@ -52,14 +53,22 @@ def submit(participant_id: UUID, response: Response, body=Depends(bounded_json),
     recording = UUID(coords["recording_id"])
     if coords["schema_version"] != "team-local-coords/1" or packet["requestId"] != str(recording) or coords["subject"]["id"] != str(participant_id):
         raise HTTPException(422, "Recording or participant mismatch")
-    fingerprint = sha256(json.dumps(body, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    def fingerprint_for(label):
+        payload = {"fileName": label, "packet": packet}
+        return sha256(json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+    fingerprint = fingerprint_for(filename)
     def replay():
         previous = db.scalar(select(GaitMeasurement).where(GaitMeasurement.id == recording)
                              .options(defer(GaitMeasurement.keypoints_json)))
         if previous is None:
             return None
-        if (previous.created_by != user.id or previous.participant_id != participant_id
-                or (previous.processing_metadata or {}).get("fingerprint") != fingerprint):
+        meta = previous.processing_metadata or {}
+        if previous.created_by != user.id or previous.participant_id != participant_id:
+            raise HTTPException(409, "Recording ID already used")
+        if meta.get("fingerprint") != fingerprint and not (
+            filename == f"촬영-{recording}" and meta.get("fingerprint") == fingerprint_for(meta.get("file_name"))
+        ):
             raise HTTPException(409, "Recording ID already used")
         response.status_code = 200
         return {"id": recording, "participant_id": participant_id}
@@ -98,15 +107,24 @@ def submit(participant_id: UUID, response: Response, body=Depends(bounded_json),
     return {"id": recording, "participant_id": participant_id}
 
 
-record_date = func.coalesce(GaitMeasurement.corrected_capture_at, GaitMeasurement.analysis_started_at, GaitMeasurement.measured_at)
+record_date = func.coalesce(GaitMeasurement.corrected_capture_at,
+    case((GaitMeasurement.analysis_status.is_(None), GaitMeasurement.analysis_started_at)), GaitMeasurement.measured_at)
+
+
+def subject_summary_query():
+    readable = or_(GaitMeasurement.analysis_status.is_(None), GaitMeasurement.analysis_status == "ready")
+    return (select(Participant, func.max(GaitMeasurement.analysis_started_at),
+                   func.count(GaitAnalysisResult.id).filter(readable))
+            .outerjoin(GaitMeasurement, GaitMeasurement.participant_id == Participant.id)
+            .outerjoin(GaitAnalysisResult, GaitAnalysisResult.measurement_id == GaitMeasurement.id)
+            .group_by(Participant.id))
 
 
 @router.get("/participant-summaries")
 def summaries(db: Session = Depends(get_db)):
     return [dict(id=p.id, name=p.name, sex={"F": "여", "M": "남"}.get(p.gender), birth=p.birth_date or "",
                  heightCm=p.height_cm and float(p.height_cm), latestMeasuredAt=latest, resultCount=count)
-            for p, latest, count in db.execute(select(Participant, func.max(record_date),
-                func.count(GaitMeasurement.id)).outerjoin(GaitMeasurement).group_by(Participant.id).order_by(Participant.name, Participant.id))]
+            for p, latest, count in db.execute(subject_summary_query().order_by(Participant.name, Participant.id))]
 
 
 def record_query():
@@ -116,9 +134,11 @@ def record_query():
 def record_dict(m, result):
     meta = m.processing_metadata or {}
     curves, missing = legacy_curves(result) if m.analysis_status is None else ({}, {})
-    return dict(id=m.id, subjectId=m.participant_id, measuredAt=capture_day(m) if m.corrected_capture_at else m.analysis_started_at or m.measured_at or "",
+    uses_start = m.analysis_status is None and m.analysis_started_at is not None
+    stamp = m.analysis_started_at if uses_start else m.measured_at
+    return dict(id=m.id, subjectId=m.participant_id, measuredAt=capture_day(m) if m.corrected_capture_at else stamp or "",
                 captureDay=capture_day(m), ageAtCapture=m.corrected_capture_age if m.corrected_capture_at else m.age,
-                dateBasis="capture" if m.corrected_capture_at else "analysis_start" if m.analysis_started_at else "legacy_capture" if m.analysis_status is None else "capture",
+                dateBasis="capture" if m.corrected_capture_at else "analysis_start" if uses_start else "legacy_capture" if m.analysis_status is None else "capture",
                 heightAtCapture=meta.get("height_cm"), fileName=meta.get("file_name", ""),
                 serverState=m.analysis_status or "legacy", live=corrected_report(result.report_json, m) if result else None,
                 gdi=result.gdi_score if result else None, cadence=result.cadence_spm if result else None,
@@ -177,10 +197,10 @@ def history(body=Depends(bounded_json)):
 
 @router.get("/participant-summaries/{participant_id}")
 def participant_summary(participant_id: UUID, db: Session = Depends(get_db)):
-    p = require_participant(db, participant_id)
-    latest, count = db.execute(select(
-        func.max(record_date),
-        func.count(GaitMeasurement.id)).where(GaitMeasurement.participant_id == participant_id)).one()
+    row = db.execute(subject_summary_query().where(Participant.id == participant_id)).one_or_none()
+    if row is None:
+        raise HTTPException(404, "Participant not found")
+    p, latest, count = row
     previews = db.execute(text(RECENT_VISITS_SQL), {"participant_id": participant_id}).scalars().all() if count else []
     return dict(id=p.id, name=p.name, sex={"F": "여", "M": "남"}.get(p.gender), birth=p.birth_date or "",
                 heightCm=float(p.height_cm) if p.height_cm is not None else None,
@@ -189,13 +209,14 @@ def participant_summary(participant_id: UUID, db: Session = Depends(get_db)):
 
 @router.get("/participants/{participant_id}/recording-summaries")
 def recording_summaries(participant_id: UUID, offset: int = Query(0, ge=0),
-                        limit: int = Query(20, ge=1, le=20), db: Session = Depends(get_db)):
+                        limit: int = Query(20, ge=1, le=20), sort: Literal["newest", "oldest"] = "newest",
+                        db: Session = Depends(get_db)):
     require_participant(db, participant_id)
-    total = db.scalar(select(func.count(GaitMeasurement.id)).where(GaitMeasurement.participant_id == participant_id))
-    rows = db.execute(text(SUMMARY_SQL), dict(participant_id=participant_id, offset=offset, limit=limit)).mappings()
+    rows = db.execute(text(summary_sql(sort)), dict(participant_id=participant_id, offset=offset, limit=limit)).mappings().all()
+    total = rows[0]["total"]
     items = [dict(id=m["id"], subjectId=m["participant_id"], measuredAt=m["corrected_day"] or m["measured_at"] or "",
                   dateBasis=m["date_basis"], ageAtCapture=m["age"], heightAtCapture=m["height_cm"],
                   fileName=m["file_name"] or "", serverState=m["analysis_status"] or "legacy",
                   gdi=m["gdi_score"], cadence=m["cadence_spm"], symmetry=None, curves={}, missing={},
-                  preview=m["preview"]) for m in rows]
-    return dict(items=items, total=total, offset=offset, limit=limit)
+                  preview=m["preview"]) for m in rows if m["id"] is not None]
+    return dict(items=items, total=total, offset=offset, limit=limit, sort=sort)

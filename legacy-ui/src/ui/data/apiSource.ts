@@ -2,6 +2,7 @@ import { ApiClient, ApiError, type Participant, type MeasurementResult, type Mea
 import type { PreparedMeasurement } from '../../../../contracts/measurement-1/prepare';
 import { LoginFailedError, type GaitDataSource, type SubjectInput } from './source';
 import { JOINTS, type Subject, type ResultRecord } from './mock';
+import { measurementDate } from '../../measurementDate';
 
 export const AUTH_EXPIRED = 'gait-auth-expired';
 export function mapSubject(p: Participant): Subject {
@@ -27,8 +28,7 @@ export function mapResult(value: MeasurementResult): ResultRecord {
     }
   }
   return { id: value.measurement.id, subjectId: value.measurement.participant_id,
-    measuredAt: value.measurement.analysis_started_at ?? value.measurement.measured_at ?? '', ageAtCapture: value.measurement.age ?? '미확인',
-    dateBasis: value.measurement.analysis_started_at ? 'analysis_start' : 'legacy_capture',
+    ...measurementDate(value.measurement), ageAtCapture: value.measurement.age ?? '미확인',
     heightAtCapture: value.participant.height_cm === null ? null : Number(value.participant.height_cm),
     gdi: a?.gdi_score ?? null, cadence: a?.cadence_spm ?? null, strideLength: a?.stride_length_cm ?? null,
     symmetry: null, curves, missing, fileName: '', status: value.status };
@@ -43,9 +43,8 @@ export function mapMeasurementSummary(row: MeasurementSummary): ResultRecord {
   }
   return {
     id: row.id, subjectId: row.participant_id,
-    measuredAt: row.analysis_started_at ?? row.measured_at ?? '',
+    ...measurementDate(row),
     ageAtCapture: row.age ?? '미확인', heightAtCapture: null,
-    dateBasis: row.analysis_started_at ? 'analysis_start' : 'legacy_capture',
     gdi: row.gdi_score, cadence: row.cadence_spm, strideLength: row.stride_length_cm,
     symmetry: null, curves: {}, missing, fileName: '',
     status: row.has_analysis_result ? 'available' : 'not_available',
