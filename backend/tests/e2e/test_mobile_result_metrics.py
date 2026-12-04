@@ -250,6 +250,40 @@ class MobileResultMetricTests(unittest.TestCase):
         self.assertEqual(deleted_ids, ['first', 'second'])
         self.assertEqual(healthy_offsets, [0])
 
+    def test_old_server_total_shrinks_between_pages_without_detail_404(self):
+        rows = [dict(id=id, name=id, birth='', sex=None, heightCm=None, resultCount=1)
+                for id in ['affected', 'healthy']]
+        records = [dict(id=str(i), dateBasis='capture', measuredAt='2026-06-01') for i in range(21)]
+        records[0]['measuredAt'] = '2026-06-30'
+        records[-1]['measuredAt'] = '2026-06-12'
+        calls = []
+
+        def participants(route):
+            calls.append('participants')
+            route.fulfill(json=rows)
+
+        def summaries(route):
+            id = urlsplit(route.request.url).path.split('/')[-2]
+            offset = int(parse_qs(urlsplit(route.request.url).query)['offset'][0])
+            calls.append((id, offset))
+            if id == 'affected' and offset == 20 and len(records) == 21:
+                records.pop(0)
+            items = records if id == 'affected' else [dict(id='stable', dateBasis='capture', measuredAt='2026-06-05')]
+            route.fulfill(status=200, json=dict(offset=offset, limit=20, total=len(items), items=items[offset:offset+20]))
+
+        self.page.on('request', lambda req: calls.append('detail') if '/team/recordings/' in req.url else None)
+        self.page.route('**/api/team/participant-summaries', participants)
+        self.page.route('**/recording-summaries?*', summaries)
+        self.page.add_init_script("sessionStorage.setItem('team-access-token','synthetic-test')")
+        self.page.goto(self.ui+'/#/subjects')
+        cards = self.page.locator('.subject-cards .list-btn')
+        expect(cards.filter(has_text='affected')).to_contain_text('최근 촬영일 2026.06.12')
+        expect(cards.filter(has_text='healthy')).to_contain_text('최근 촬영일 2026.06.05')
+        self.assertEqual([c[1] for c in calls if isinstance(c, tuple) and c[0] == 'affected'], [0, 20, 0])
+        self.assertEqual(calls.count(('healthy', 0)), 1)
+        self.assertNotIn('participants', calls[calls.index(('affected', 20)) + 1:])
+        self.assertNotIn('detail', calls)
+
     def open_sort_list(self, supported):
         rows = []
         for day in ['02', '01']:
