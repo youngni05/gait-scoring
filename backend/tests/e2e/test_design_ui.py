@@ -58,6 +58,16 @@ class DesignUiTests(unittest.TestCase):
         with self.engine.connect() as conn:
             return conn.execute(text('SELECT id,age FROM gait_measurements WHERE participant_id=:id'), {'id': self.person_id}).all()
 
+    def test_shared_video_keeps_capture_age_in_history_and_report(self):
+        self.create_person()
+        support.seed_shared_birthday_record(self.engine, self.person_id, self.user_id)
+        self.page.get_by_role('button', name='이전 결과 조회', exact=False).click()
+        card = self.page.locator('.record-btn')
+        expect(card).to_contain_text('촬영 당시 69세')
+        card.click()
+        field = self.page.locator('dt').filter(has_text='촬영 당시 나이')
+        expect(field.locator('xpath=following-sibling::dd[1]')).to_contain_text('69')
+
     def test_register_edit_save_result_and_json_download(self):
         self.create_person()
         self.page.get_by_role('button', name='대상자 정보 수정').click()

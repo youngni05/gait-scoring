@@ -27,7 +27,7 @@ export function SubjectListPage() {
     if (order !== 'name') {
       if (!!a.latestMeasuredAt !== !!b.latestMeasuredAt) return a.latestMeasuredAt ? -1 : 1;
       if (a.latestMeasuredAt && b.latestMeasuredAt) {
-        const difference = displayDay(a.latestMeasuredAt).localeCompare(displayDay(b.latestMeasuredAt));
+        const difference = Date.parse(a.latestMeasuredAt) - Date.parse(b.latestMeasuredAt);
         if (difference) return order === 'old' ? difference : -difference;
       }
     }

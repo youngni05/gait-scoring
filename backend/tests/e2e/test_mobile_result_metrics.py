@@ -73,6 +73,23 @@ class MobileResultMetricTests(unittest.TestCase):
         self.page = self.browser.new_page(viewport=dict(width=390, height=844))
         self.addCleanup(self.page.close)
 
+    def test_same_day_analysis_sort_uses_time_and_keeps_unknown_last(self):
+        rows = [dict(id=name, name=name, birth='', sex=None, heightCm=None,
+                     latestMeasuredAt=stamp, resultCount=1) for name, stamp in [
+                         ('김오전', '2026-12-04T09:00:00+09:00'),
+                         ('이오후', '2026-12-04T07:00:00Z'),  # 16:00 in Korea
+                         ('강미상', None)]]
+        self.page.route('**/api/team/participant-summaries', lambda route: route.fulfill(json=rows))
+        self.page.add_init_script("sessionStorage.setItem('team-access-token','synthetic-test')")
+        self.page.goto(self.ui+'/#/subjects')
+        sort = self.page.get_by_role('combobox', name='목록 정렬')
+        cards = self.page.locator('.subject-cards .list-btn')
+        expect(cards).to_contain_text(['강미상', '김오전', '이오후'])
+        sort.select_option('recent')
+        expect(cards).to_contain_text(['이오후', '김오전', '강미상'])
+        sort.select_option('old')
+        expect(cards).to_contain_text(['김오전', '이오후', '강미상'])
+
     def test_namesakes_keep_their_identity_through_search_and_detail(self):
         examples = [
             ('abcdef10', ' 김민수 ', '1954-03-12'),
