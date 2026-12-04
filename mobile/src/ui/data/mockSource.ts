@@ -48,8 +48,10 @@ export const mockSource: GaitDataSource = {
     return subjects.map<SubjectSummary>((s) => {
       const mine = records.filter(r => r.subjectId === s.id);
       const starts = mine.flatMap(r => r.analysisStartedAt ? [r.analysisStartedAt] : []);
+      const captures = mine.flatMap(r => r.captureDay ? [r.measuredAt] : []);
+      const latestCapturedAt = captures.sort((a,b) => Date.parse(b) - Date.parse(a))[0] ?? null;
       const resultCount = mine.filter(r => r.serverState !== 'pending' && r.serverState !== 'failed').length;
-      return { ...s, latestMeasuredAt: starts.sort((a,b) => Date.parse(b) - Date.parse(a))[0] ?? null, resultCount };
+      return { ...s, latestMeasuredAt: starts.sort((a,b) => Date.parse(b) - Date.parse(a))[0] ?? null, latestCapturedAt, resultCount };
     });
   },
 

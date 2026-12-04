@@ -151,6 +151,7 @@ function record(id: string, s: Seed): ResultRecord {
     ...rest,
     id,
     analysisStartedAt: s.measuredAt,
+    captureDay: displayDay(s.measuredAt),
     ageAtCapture: ageOn(subject.birth, new Date(s.measuredAt)),
     curves: makeCurves(asym, skip),
     fileName: `walk_${fmtCompact(s.measuredAt)}.mp4`,

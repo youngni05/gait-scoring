@@ -74,9 +74,9 @@ class MobileResultMetricTests(unittest.TestCase):
         self.page = self.browser.new_page(viewport=dict(width=390, height=844))
         self.addCleanup(self.page.close)
 
-    def test_same_day_analysis_sort_uses_time_and_keeps_unknown_last(self):
+    def test_capture_sort_uses_time_and_keeps_unknown_last(self):
         rows = [dict(id=name, name=name, birth='', sex=None, heightCm=None,
-                     latestMeasuredAt=stamp, resultCount=1) for name, stamp in [
+                     latestCapturedAt=stamp, latestMeasuredAt="2026-12-01T00:00:00Z", resultCount=1) for name, stamp in [
                          ('김오전', '2026-12-04T09:00:00+09:00'),
                          ('이오후', '2026-12-04T07:00:00Z'),  # 16:00 in Korea
                          ('강미상', None)]]
@@ -90,6 +90,15 @@ class MobileResultMetricTests(unittest.TestCase):
         expect(cards).to_contain_text(['이오후', '김오전', '강미상'])
         sort.select_option('old')
         expect(cards).to_contain_text(['김오전', '이오후', '강미상'])
+        expect(cards.last).to_contain_text('촬영일 미확인')
+        self.page.get_by_role('button', name='필터', exact=True).click()
+        dialog = self.page.get_by_role('dialog')
+        dialog.get_by_text('직접 지정', exact=True).click()
+        dialog.get_by_label('시작일').fill('2026-12-04')
+        dialog.get_by_label('종료일').fill('2026-12-04')
+        dialog.get_by_role('button', name='2명 보기').click()
+        expect(cards).to_have_count(2)
+        expect(cards).to_contain_text(['김오전', '이오후'])
 
     def test_age_filter_and_cards_use_korean_birthday_on_a_device_still_on_previous_day(self):
         page = self.browser.new_page(timezone_id='America/Los_Angeles', viewport=dict(width=390, height=844))
