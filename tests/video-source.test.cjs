@@ -2,6 +2,34 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const {FrameAudit}=require('../.stage1-build/mobile/src/pose/frame-audit.js');
 const {CompleteFrameAudit}=require('../.stage1-build/mobile/src/pose/complete-frame-audit.js');
+const {readCaptureDay} = require('../.stage1-build/mobile/src/pose/browser-video-source.js');
+
+test('preview reads the recording tag before the movie header and leaves undated videos blank', async () => {
+  const uint32 = value => {
+    const bytes = Buffer.alloc(4);
+    bytes.writeUInt32BE(value);
+    return bytes;
+  };
+  function box(name, ...parts) {
+    const payload = Buffer.concat(parts);
+    return Buffer.concat([uint32(8 + payload.length), Buffer.from(name), payload]);
+  }
+  function movie(brand, created, recordingTag) {
+    const ftyp = box('ftyp', Buffer.from(brand), uint32(0), Buffer.from(brand));
+    const mvhd = box('mvhd', uint32(0), uint32(created), uint32(0), uint32(1000), Buffer.alloc(84));
+    const atoms = [mvhd];
+    if (recordingTag) {
+      const keys = box('keys', uint32(0), uint32(1), box('mdta', Buffer.from('com.apple.quicktime.creationdate')));
+      const data = box('data', uint32(1), uint32(0), Buffer.from(recordingTag));
+      atoms.push(box('meta', keys, box('ilst', box(uint32(1), data))));
+    }
+    return new File([ftyp, box('moov', ...atoms)], 'selected-video');
+  }
+  const created = (Date.parse('2025-05-01T23:30:00Z') - Date.parse('1904-01-01T00:00:00Z')) / 1000;
+  assert.equal(await readCaptureDay(movie('qt  ', created, '2024-04-03T00:20:00+0900')), '2024-04-03');
+  assert.equal(await readCaptureDay(movie('isom', created)), '2025-05-02');
+  assert.equal(await readCaptureDay(movie('isom', 0)), null);
+});
 test('frame audit preserves VFR media times and only counts gaps in presented numbers',()=>{
  const a=new FrameAudit();a.add(0.03,5);a.add(0.097,6);a.add(0.131,9);
  const s=a.snapshot();assert.deepEqual(s.recent,[0.03,0.097,0.131]);assert.equal(s.missedCallbacks,2);assert.equal(s.count,3);assert.equal(s.maxGap,0.097-0.03);

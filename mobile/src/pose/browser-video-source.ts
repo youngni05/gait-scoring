@@ -3,13 +3,29 @@ import type { DecodedFrame, VideoInfo, VideoSession, VideoSource } from './ports
 import { FrameAudit } from './frame-audit';
 import { CompleteFrameAudit } from './complete-frame-audit';
 const cancelled = () => new DOMException('작업을 취소했습니다.', 'AbortError');
-const inputFor = async (file: File) => { const { Input, BlobSource, MP4 } = await import('mediabunny'); return new Input({ source: new BlobSource(file), formats: [MP4] }); };
+const inputFor = async (file: File) => {
+  const { Input, BlobSource, MP4, QTFF } = await import('mediabunny');
+  return new Input({ source: new BlobSource(file), formats: [MP4, QTFF] });
+};
+
+async function captureTime(input: Awaited<ReturnType<typeof inputFor>>) {
+  const tags = await input.getMetadataTags();
+  const recorded = tags.raw?.['com.apple.quicktime.creationdate'];
+  if (typeof recorded === 'string' && /^\d{4}-\d{2}-\d{2}(?:$|[T ])/.test(recorded)) {
+    const timestamp = recorded.replace(/([+-]\d{2})(\d{2})$/, '$1:$2');
+    const hasZone = /(?:Z|[+-]\d{2}:\d{2})$/i.test(timestamp);
+    const local = timestamp.length === 10 ? timestamp + 'T00:00:00' : timestamp.replace(' ', 'T');
+    const time = koreanMetadataTime(new Date(hasZone ? local : local + '+09:00'));
+    if (time) return time;
+  }
+  return koreanMetadataTime(tags.creationTime);
+}
 
 /** Reading the capture date does not require a video decoder. */
 export async function readCaptureDay(file: File): Promise<string | null> {
   const input = await inputFor(file);
   try {
-    const time = koreanMetadataTime((await input.getMetadataTags()).creationTime);
+    const time = await captureTime(input);
     return time?.slice(0, 10) ?? null;
   } finally {
     input.dispose();
@@ -117,7 +133,7 @@ export class BrowserVideoSource implements VideoSource {
       const width = await track.getDisplayWidth(), height = await track.getDisplayHeight();
       const durationSeconds = await track.computeDuration();
       const rotationAppliedDegrees = await track.getRotation();
-      const recordedAtMetadata = koreanMetadataTime((await input.getMetadataTags()).creationTime);
+      const recordedAtMetadata = await captureTime(input);
       if (signal.aborted) throw cancelled();
       if (!(width > 0 && height > 0 && Number.isFinite(durationSeconds) && durationSeconds > 0)) throw new Error('유효하지 않은 영상 정보');
       const video = document.createElement('video');

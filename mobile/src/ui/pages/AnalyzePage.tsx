@@ -197,16 +197,15 @@ function AnalyzeContent({subjectId}: {subjectId: string}) {
     setPoseModel('full');
     setEditedDay(null);
     setEditedHeight(null);
-    setPicked({ file, name: file.name, url, durationSec: null, fileDate: new Date(file.lastModified), metadataDay: isDemo ? null : undefined });
+    setPicked({ file, name: file.name, url, durationSec: null, fileDate: new Date(file.lastModified), metadataDay: undefined });
     setPhase('preview');
-    if (!isDemo) {
-      void readCaptureDay(file).catch(() => null).then(metadataDay => {
-        setPicked(current => current?.url === url ? { ...current, metadataDay } : current);
-      });
-    }
+    void readCaptureDay(file).catch(() => null).then(metadataDay => {
+      setPicked(current => current?.url === url ? { ...current, metadataDay } : current);
+    });
   };
 
   const useSample = () => {
+    setEditedDay(null);
     setPicked({ file: null, name: 'walk_sample.mp4', url: null, durationSec: 24, fileDate: new Date(), metadataDay: null });
     setPhase('preview');
   };
@@ -317,7 +316,9 @@ function AnalyzeContent({subjectId}: {subjectId: string}) {
               </select>
               {poseModel === 'heavy' && <p className="muted" id="heavy-model-note">{serverPose ? '분석에 시간이 더 걸릴 수 있습니다.' : '모델 파일이 더 크고 분석에 시간이 더 걸릴 수 있습니다.'}</p>}
             </div>}
-            <CaptureDateField value={day} min={subject.birth} onChange={setEditedDay} />
+            {picked.metadataDay === undefined
+              ? <p role="status">촬영일 확인 중…</p>
+              : <CaptureDateField value={day} min={subject.birth} onChange={setEditedDay} />}
             {invalidDay && <p className="field-error" role="alert">생년월일부터 오늘까지의 날짜를 선택해 주세요.</p>}
             <div className="field">
               <label htmlFor="capture-height">촬영 당시 키</label>
