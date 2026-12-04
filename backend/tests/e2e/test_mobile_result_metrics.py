@@ -188,6 +188,68 @@ class MobileResultMetricTests(unittest.TestCase):
         self.assertCountEqual([r for r in requests if isinstance(r, tuple)],
                               [('affected', 0), ('affected', 1), ('affected', 0), ('healthy', 0)])
 
+    def test_old_server_sorts_same_day_by_report_capture_time(self):
+        stamps = {'morning': '2026-06-09T23:15:00Z', 'afternoon': '2026-06-10T16:45:00+09:00'}
+        rows = [dict(id=id, name=id, birth='', sex=None, heightCm=None, resultCount=1) for id in stamps]
+        self.page.route('**/api/team/participant-summaries', lambda route: route.fulfill(json=rows))
+
+        def summaries(route):
+            id = urlsplit(route.request.url).path.split('/')[-2]
+            route.fulfill(json=dict(offset=0, limit=20, total=1, items=[
+                dict(id=id, dateBasis='analysis_start', measuredAt='2026-07-01T12:00:00Z')]))
+
+        def detail(route):
+            id = urlsplit(route.request.url).path.split('/')[-1]
+            report = dict(record=dict(captured_at=stamps[id])) if id == 'morning' else dict(captured_at=stamps[id])
+            route.fulfill(json=dict(id=id, subjectId=id, serverState='legacy', live=report, curves={}, missing={},
+                                    dateBasis='analysis_start', captureDay='2026-06-10', measuredAt='2026-07-01T12:00:00Z'))
+
+        self.page.route('**/recording-summaries?*', summaries)
+        self.page.route('**/api/team/recordings/*', detail)
+        self.page.add_init_script("sessionStorage.setItem('team-access-token','synthetic-test')")
+        self.page.goto(self.ui+'/#/subjects')
+        cards = self.page.locator('.subject-cards .list-btn')
+        sort = self.page.get_by_role('combobox', name='목록 정렬')
+        sort.select_option('old')
+        expect(cards).to_contain_text(['morning', 'afternoon'])
+        sort.select_option('recent')
+        expect(cards).to_contain_text(['afternoon', 'morning'])
+        for card in cards.all():
+            expect(card).to_contain_text('최근 촬영일 2026.06.10')
+
+    def test_old_server_second_deletion_keeps_latest_record_at_page_boundary(self):
+        rows = [dict(id=id, name=id, birth='', sex=None, heightCm=None, resultCount=1) for id in ['affected', 'healthy']]
+        records = [dict(id='first'), dict(id='second')] + [
+            dict(id=str(i), dateBasis='capture', measuredAt='2026-06-01') for i in range(19)
+        ] + [dict(id='boundary', dateBasis='capture', measuredAt='2026-06-12')]
+        deleted_ids, healthy_offsets = [], []
+        self.page.route('**/api/team/participant-summaries', lambda route: route.fulfill(json=rows))
+
+        def summaries(route):
+            offset = int(parse_qs(urlsplit(route.request.url).query)['offset'][0])
+            items = records
+            if '/healthy/' in route.request.url:
+                items = [dict(id='stable', dateBasis='capture', measuredAt='2026-06-05')]
+                healthy_offsets.append(offset)
+            route.fulfill(json=dict(offset=offset, limit=20, total=len(items), items=items[offset:offset+20]))
+
+        def deleted(route):
+            id = urlsplit(route.request.url).path.split('/')[-1]
+            deleted_ids.append(id)
+            records.remove(dict(id=id))
+            route.fulfill(status=404, json=dict(detail='Measurement not found'))
+
+        self.page.route('**/recording-summaries?*', summaries)
+        self.page.route('**/api/team/recordings/*', deleted)
+        self.page.add_init_script("sessionStorage.setItem('team-access-token','synthetic-test')")
+        self.page.goto(self.ui+'/#/subjects')
+        cards = self.page.locator('.subject-cards .list-btn')
+        expect(cards.filter(has_text='affected')).to_contain_text('최근 촬영일 2026.06.12')
+        self.page.get_by_role('combobox', name='목록 정렬').select_option('recent')
+        expect(cards).to_contain_text(['affected', 'healthy'])
+        self.assertEqual(deleted_ids, ['first', 'second'])
+        self.assertEqual(healthy_offsets, [0])
+
     def open_sort_list(self, supported):
         rows = []
         for day in ['02', '01']:
