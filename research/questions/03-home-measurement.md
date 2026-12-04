@@ -13,6 +13,9 @@
 
 ## 실험 이력
 
+2026-12-04 · 3.5 진행 중. 같은 고정 촬영의 착지·양발 협응·팔 흔들림에서 사람 표식 대비 오차와 구도 간 차이를 확인한다. [발·팔 측정](../experiments/20261204-fixed-camera-foot-arm.md)
+
+
 2026-12-04 · 3.6 진행 중. 고정 촬영 18편의 같은 구간 선택 규칙에 MediaPipe Heavy를 적용해 Full과 비교한다. [촬영 조건 비교](../experiments/20261204-fixed-camera-height-speed.md)
 
 2026-12-04 · 3.6 진행 중. 낮은 구도와 높은 구도의 점수를 모두 얻는 보행 시행이 96프레임 보완에서 늘어나는지 확인한다. [고정 촬영](../experiments/20261204-fixed-camera-height-speed.md)
