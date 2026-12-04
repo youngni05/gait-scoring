@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { PageError, PageLoading, TopBar } from '../components/layout';
 import { ChevronRightIcon, SortIcon, TrashIcon, TriangleAlertIcon, UserIcon, VideoIcon } from '../components/icons';
-import { dataSource, fmtDate, fmtTime, fmtWeekday, type ResultRecord } from '../data';
+import { dataSource, fmtDate, fmtTime, fmtWeekday, type ResultRecord, type ResultSort } from '../data';
 import { useNavigate, useParams } from '../router';
 import { useAsync } from '../session';
 import { NotFound } from './NotFound';
@@ -12,10 +12,11 @@ export function ResultListPage() {
   const { subjectId = '' } = useParams();
   const navigate = useNavigate();
   const [offset, setOffset] = useState(0);
+  const [sort, setSort] = useState<ResultSort>('newest');
   const [selected, setSelected] = useState<ResultRecord | null>(null);
   const { data, loading, error, reload } = useAsync(
-    (signal) => Promise.all([dataSource.getSubject(subjectId, signal), dataSource.listResultPage(subjectId, offset, signal)]),
-    [subjectId, offset],
+    (signal) => Promise.all([dataSource.getSubject(subjectId, signal), dataSource.listResultPage(subjectId, offset, signal, sort)]),
+    [subjectId, offset, sort],
   );
   const back = () => navigate(`/subjects/${subjectId}`);
   if (loading) return <PageLoading title="이전 결과" nav="back" onNav={back} />;
@@ -57,14 +58,21 @@ export function ResultListPage() {
         <p style={{ fontSize: 'var(--text-body)', fontWeight: 700 }}>
           분석 기록 <span className="primary">{page.total}건</span>
         </p>
-        <p style={{ fontSize: 'var(--text-caption)', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 4 }} className="muted">
-          <SortIcon size={16} /> 최신순
-        </p>
+        <label className="record-sort">
+          <SortIcon size={16} />
+          <select aria-label="결과 정렬" value={sort} onChange={event => {
+            setSort(event.target.value === 'oldest' ? 'oldest' : 'newest');
+            setOffset(0);
+          }}>
+            <option value="newest">최신순</option>
+            <option value="oldest">오래된 순</option>
+          </select>
+        </label>
       </div>
 
       <ul className="record-cards">
         {records.map((r, i) => {
-          const isLatest = offset === 0 && i === 0;
+          const isLatest = offset + i === (sort === 'newest' ? 0 : page.total - 1);
           const partial = Object.keys(r.missing).length > 0;
           const gap = r.stepTimeGapSeconds;
           const hasGapMetric = gap !== undefined;

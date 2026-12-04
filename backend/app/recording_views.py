@@ -49,7 +49,7 @@ _VISIT_PREVIEW = _PREVIEW % dict(
          FROM jsonb_array_elements(c->'metrics') k WHERE k->>'id' = 'knee'), '[]'::jsonb)""",
 )
 
-SUMMARY_SQL = """
+_SUMMARY_SELECT = """
 SELECT m.id, m.participant_id, CAST(m.corrected_capture_at AT TIME ZONE 'Asia/Seoul' AS date) AS corrected_day,
        CASE WHEN m.corrected_capture_at IS NOT NULL THEN m.corrected_capture_age ELSE m.age END AS age, m.analysis_status,
        coalesce(m.corrected_capture_at, m.analysis_started_at, m.measured_at) AS measured_at,
@@ -63,7 +63,12 @@ SELECT m.id, m.participant_id, CAST(m.corrected_capture_at AT TIME ZONE 'Asia/Se
 FROM gait_measurements m
 LEFT JOIN gait_analysis_results r ON r.measurement_id = m.id
 WHERE m.participant_id = :participant_id
-ORDER BY coalesce(m.corrected_capture_at, m.analysis_started_at, m.measured_at) DESC NULLS LAST, m.received_at DESC NULLS LAST, m.id
+"""
+
+def summary_sql(sort):
+    date_order, id_order = ("ASC NULLS FIRST", "DESC") if sort == "oldest" else ("DESC NULLS LAST", "ASC")
+    return _SUMMARY_SELECT + f"""
+ORDER BY measured_at {date_order}, m.received_at {date_order}, m.id {id_order}
 LIMIT :limit OFFSET :offset
 """
 

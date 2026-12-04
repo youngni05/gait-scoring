@@ -2,6 +2,7 @@
 from datetime import datetime, timedelta, timezone
 from hashlib import sha256
 import json
+from typing import Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
@@ -12,7 +13,7 @@ from sqlalchemy.orm import Session, defer
 from app.ai_module import LIMITS, RequestError, compare_and_explain, parse_json, to_request
 from app.capture_day import capture_day, corrected_report, edit_capture_day
 from app.db import get_db
-from app.recording_views import legacy_curves, RECENT_VISITS_SQL, SUMMARY_SQL
+from app.recording_views import legacy_curves, RECENT_VISITS_SQL, summary_sql
 from app.deps import get_current_user
 from app.models import GaitAnalysisResult, GaitMeasurement, Participant, User
 from app.routers.measurements import require_participant
@@ -197,10 +198,11 @@ def participant_summary(participant_id: UUID, db: Session = Depends(get_db)):
 
 @router.get("/participants/{participant_id}/recording-summaries")
 def recording_summaries(participant_id: UUID, offset: int = Query(0, ge=0),
-                        limit: int = Query(20, ge=1, le=20), db: Session = Depends(get_db)):
+                        limit: int = Query(20, ge=1, le=20), sort: Literal["newest", "oldest"] = "newest",
+                        db: Session = Depends(get_db)):
     require_participant(db, participant_id)
     total = db.scalar(select(func.count(GaitMeasurement.id)).where(GaitMeasurement.participant_id == participant_id))
-    rows = db.execute(text(SUMMARY_SQL), dict(participant_id=participant_id, offset=offset, limit=limit)).mappings()
+    rows = db.execute(text(summary_sql(sort)), dict(participant_id=participant_id, offset=offset, limit=limit)).mappings()
     items = [dict(id=m["id"], subjectId=m["participant_id"], measuredAt=m["corrected_day"] or m["measured_at"] or "",
                   dateBasis=m["date_basis"], ageAtCapture=m["age"], heightAtCapture=m["height_cm"],
                   fileName=m["file_name"] or "", serverState=m["analysis_status"] or "legacy",

@@ -332,6 +332,11 @@ class MeasurementPostgresTests(unittest.TestCase):
         self.assertEqual(preview["analysis"]["segments"][0]["gdi"]["models"]["normal100"]["value"], {"left":80,"right":90})
         self.assertEqual(preview["local_step_intervals_by_segment"], report["local_step_intervals_by_segment"])
         self.assertEqual(len(self.http(endpoint+"?offset=20")[1]["items"]),5)
+        for offset in (0, 20):
+            code, oldest, _ = self.http(endpoint + f"?sort=oldest&offset={offset}")
+            self.assertEqual(code, 200)
+            self.assertEqual([item["id"] for item in oldest["items"]], [str(mid) for mid in ids[offset:offset+20]])
+        self.assertEqual(self.http(endpoint+"?sort=unknown")[0], 422)
         self.assertEqual(self.http(endpoint+"?limit=21")[0],422)
         self.assertEqual(self.http(endpoint,token=None)[0],401)
         summary = self.http(f"/team/participant-summaries/{self.participant_id}")[1]
