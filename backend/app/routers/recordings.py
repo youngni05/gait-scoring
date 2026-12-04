@@ -6,7 +6,7 @@ from typing import Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
-from sqlalchemy import delete, func, select, text
+from sqlalchemy import case, delete, func, or_, select, text
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session, defer
 
@@ -107,15 +107,24 @@ def submit(participant_id: UUID, response: Response, body=Depends(bounded_json),
     return {"id": recording, "participant_id": participant_id}
 
 
-record_date = func.coalesce(GaitMeasurement.corrected_capture_at, GaitMeasurement.analysis_started_at, GaitMeasurement.measured_at)
+record_date = func.coalesce(GaitMeasurement.corrected_capture_at,
+    case((GaitMeasurement.analysis_status.is_(None), GaitMeasurement.analysis_started_at)), GaitMeasurement.measured_at)
+
+
+def subject_summary_query():
+    readable = or_(GaitMeasurement.analysis_status.is_(None), GaitMeasurement.analysis_status == "ready")
+    return (select(Participant, func.max(GaitMeasurement.analysis_started_at),
+                   func.count(GaitAnalysisResult.id).filter(readable))
+            .outerjoin(GaitMeasurement, GaitMeasurement.participant_id == Participant.id)
+            .outerjoin(GaitAnalysisResult, GaitAnalysisResult.measurement_id == GaitMeasurement.id)
+            .group_by(Participant.id))
 
 
 @router.get("/participant-summaries")
 def summaries(db: Session = Depends(get_db)):
     return [dict(id=p.id, name=p.name, sex={"F": "여", "M": "남"}.get(p.gender), birth=p.birth_date or "",
                  heightCm=p.height_cm and float(p.height_cm), latestMeasuredAt=latest, resultCount=count)
-            for p, latest, count in db.execute(select(Participant, func.max(record_date),
-                func.count(GaitMeasurement.id)).outerjoin(GaitMeasurement).group_by(Participant.id).order_by(Participant.name, Participant.id))]
+            for p, latest, count in db.execute(subject_summary_query().order_by(Participant.name, Participant.id))]
 
 
 def record_query():
@@ -125,9 +134,11 @@ def record_query():
 def record_dict(m, result):
     meta = m.processing_metadata or {}
     curves, missing = legacy_curves(result) if m.analysis_status is None else ({}, {})
-    return dict(id=m.id, subjectId=m.participant_id, measuredAt=capture_day(m) if m.corrected_capture_at else m.analysis_started_at or m.measured_at or "",
+    uses_start = m.analysis_status is None and m.analysis_started_at is not None
+    stamp = m.analysis_started_at if uses_start else m.measured_at
+    return dict(id=m.id, subjectId=m.participant_id, measuredAt=capture_day(m) if m.corrected_capture_at else stamp or "",
                 captureDay=capture_day(m), ageAtCapture=m.corrected_capture_age if m.corrected_capture_at else m.age,
-                dateBasis="capture" if m.corrected_capture_at else "analysis_start" if m.analysis_started_at else "legacy_capture" if m.analysis_status is None else "capture",
+                dateBasis="capture" if m.corrected_capture_at else "analysis_start" if uses_start else "legacy_capture" if m.analysis_status is None else "capture",
                 heightAtCapture=meta.get("height_cm"), fileName=meta.get("file_name", ""),
                 serverState=m.analysis_status or "legacy", live=corrected_report(result.report_json, m) if result else None,
                 gdi=result.gdi_score if result else None, cadence=result.cadence_spm if result else None,
@@ -186,10 +197,10 @@ def history(body=Depends(bounded_json)):
 
 @router.get("/participant-summaries/{participant_id}")
 def participant_summary(participant_id: UUID, db: Session = Depends(get_db)):
-    p = require_participant(db, participant_id)
-    latest, count = db.execute(select(
-        func.max(record_date),
-        func.count(GaitMeasurement.id)).where(GaitMeasurement.participant_id == participant_id)).one()
+    row = db.execute(subject_summary_query().where(Participant.id == participant_id)).one_or_none()
+    if row is None:
+        raise HTTPException(404, "Participant not found")
+    p, latest, count = row
     previews = db.execute(text(RECENT_VISITS_SQL), {"participant_id": participant_id}).scalars().all() if count else []
     return dict(id=p.id, name=p.name, sex={"F": "여", "M": "남"}.get(p.gender), birth=p.birth_date or "",
                 heightCm=float(p.height_cm) if p.height_cm is not None else None,

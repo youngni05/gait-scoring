@@ -23,6 +23,7 @@ def process_one(db):
                       .limit(1).with_for_update(skip_locked=True))
         if m is None:
             return False
+        m.analysis_started_at = datetime.now(timezone.utc)
         meta = m.processing_metadata
         packet = dict(requestId=str(m.id), coords=m.keypoints_json, metadata=meta["metadata"],
                       bridge_context=meta["bridge_context"])

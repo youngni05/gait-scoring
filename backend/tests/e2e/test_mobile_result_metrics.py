@@ -74,6 +74,46 @@ class MobileResultMetricTests(unittest.TestCase):
         self.page = self.browser.new_page(viewport=dict(width=390, height=844))
         self.addCleanup(self.page.close)
 
+    def test_same_day_analysis_sort_uses_time_and_keeps_unknown_last(self):
+        rows = [dict(id=name, name=name, birth='', sex=None, heightCm=None,
+                     latestMeasuredAt=stamp, resultCount=1) for name, stamp in [
+                         ('김오전', '2026-12-04T09:00:00+09:00'),
+                         ('이오후', '2026-12-04T07:00:00Z'),  # 16:00 in Korea
+                         ('강미상', None)]]
+        self.page.route('**/api/team/participant-summaries', lambda route: route.fulfill(json=rows))
+        self.page.add_init_script("sessionStorage.setItem('team-access-token','synthetic-test')")
+        self.page.goto(self.ui+'/#/subjects')
+        sort = self.page.get_by_role('combobox', name='목록 정렬')
+        cards = self.page.locator('.subject-cards .list-btn')
+        expect(cards).to_contain_text(['강미상', '김오전', '이오후'])
+        sort.select_option('recent')
+        expect(cards).to_contain_text(['이오후', '김오전', '강미상'])
+        sort.select_option('old')
+        expect(cards).to_contain_text(['김오전', '이오후', '강미상'])
+
+    def test_age_filter_and_cards_use_korean_birthday_on_a_device_still_on_previous_day(self):
+        page = self.browser.new_page(timezone_id='America/Los_Angeles', viewport=dict(width=390, height=844))
+        self.addCleanup(page.close)
+        page.clock.set_fixed_time('2026-12-04T16:00:00Z')
+        rows = [dict(id=name, name=name, birth=birth, sex=None, heightCm=None,
+                     latestMeasuredAt=None, resultCount=0) for name, birth in [
+                         ('오늘생일', '1956-12-05'), ('내일생일', '1956-12-06')]]
+        page.route('**/api/team/participant-summaries', lambda route: route.fulfill(json=rows))
+        page.add_init_script("sessionStorage.setItem('team-access-token','synthetic-test')")
+        page.goto(self.ui+'/#/subjects')
+        self.assertEqual(page.evaluate('new Date().getDate()'), 4)
+        cards = page.locator('.subject-cards .list-btn')
+        expect(cards.filter(has_text='오늘생일')).to_contain_text('70세')
+        expect(cards.filter(has_text='내일생일')).to_contain_text('69세')
+        for band, name, age in [('70대', '오늘생일', '70세'), ('60대', '내일생일', '69세')]:
+            page.get_by_role('button', name='필터', exact=False).click()
+            dialog = page.get_by_role('dialog')
+            dialog.get_by_label('연령대').select_option(band)
+            dialog.get_by_role('button', name='1명 보기').click()
+            expect(cards).to_have_count(1)
+            expect(cards).to_contain_text(name)
+            expect(cards).to_contain_text(age)
+
     def open_sort_list(self, supported):
         rows = []
         for day in ['02', '01']:
@@ -161,16 +201,19 @@ class MobileResultMetricTests(unittest.TestCase):
         self.page.goto(self.ui+'/#/subjects')
         cards = self.page.locator('.subject-cards button')
         expect(cards).to_have_count(8)
-        expect(cards.nth(0)).to_contain_text('대상자 코드 ABCDEF1')
-        expect(cards.nth(1)).to_contain_text('대상자 코드 ABCDEF2')
-        expect(cards.nth(2)).not_to_contain_text('생년월일')
-        expect(cards.nth(3)).to_contain_text('생년월일 미등록 · 대상자 코드 222222')
-        for index, day in [(4, '1952.11.03'), (5, '1958.06.21'), (6, '1958.06.22'), (7, '1954.03.13')]:
-            expect(cards.nth(index)).to_contain_text('생년월일 '+day)
-            expect(cards.nth(index)).not_to_contain_text('대상자 코드')
+        expect(cards.filter(has_text='대상자 코드 ABCDEF1')).to_contain_text('생년월일 1954.03.12')
+        expect(cards.filter(has_text='대상자 코드 ABCDEF2')).to_contain_text('생년월일 1954.03.12')
+        expect(cards.filter(has_text='김민지')).not_to_contain_text('생년월일')
+        expect(cards.filter(has_text='대상자 코드 222222')).to_contain_text('생년월일 미등록')
+        for name, day in [('박영수', '1952.11.03'), ('이정희', '1958.06.21'),
+                          ('이정희', '1958.06.22'), ('김민수', '1954.03.13')]:
+            card = cards.filter(has_text='생년월일 '+day)
+            expect(card).to_contain_text(name)
+            expect(card).not_to_contain_text('대상자 코드')
         self.page.get_by_role('searchbox').fill('김')
         expect(cards).to_have_count(4)
-        expect(self.page.get_by_text('총 8명', exact=True)).to_be_visible()
+        expect(self.page.get_by_text('총 4명', exact=True)).to_be_visible()
+        expect(cards.last).to_contain_text('김민지')
         self.page.get_by_role('button', name='검색어 지우기').click()
         expect(cards).to_have_count(8)
         cards.filter(has_text='ABCDEF2').click()

@@ -101,9 +101,9 @@ export function SubjectDetailPage() {
               <span className="subject-action-title">이전 결과 조회</span>
               <span className="subject-action-note muted">
                 {subject.resultCount > 0 ? (
-                  <>분석 기록 <b className="primary">{subject.resultCount}건</b> · 최근 {fmtDate(subject.latestMeasuredAt ?? '')}</>
+                  <>분석 결과 <b className="primary">{subject.resultCount}건</b> · {subject.latestMeasuredAt ? '최근 분석 ' + fmtDate(subject.latestMeasuredAt) : '분석 시작일 미확인'}</>
                 ) : (
-                  '아직 분석 기록이 없습니다'
+                  '아직 확인할 수 있는 분석 결과가 없습니다'
                 )}
               </span>
             </span>

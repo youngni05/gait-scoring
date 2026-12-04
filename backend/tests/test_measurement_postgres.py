@@ -158,6 +158,16 @@ class MeasurementPostgresTests(unittest.TestCase):
         with Session(self.engine) as db:
             return db.scalar(select(func.count()).select_from(GaitMeasurement).where(GaitMeasurement.participant_id == self.participant_id))
 
+    def subject_analysis_summary(self):
+        code, rows, _ = self.http("/team/participant-summaries")
+        self.assertEqual(code, 200)
+        listed = next(row for row in rows if row["id"] == str(self.participant_id))
+        code, detail, _ = self.http(f"/team/participant-summaries/{self.participant_id}")
+        self.assertEqual(code, 200)
+        self.assertEqual((listed["latestMeasuredAt"], listed["resultCount"]),
+                         (detail["latestMeasuredAt"], detail["resultCount"]))
+        return listed["latestMeasuredAt"], listed["resultCount"]
+
     def test_delete_participant_cascades_only_target_and_preserves_summary(self):
         status, measurement, _ = self.http(self.path, "POST", self.body, self.key)
         self.assertEqual(status, 201)
@@ -219,11 +229,14 @@ class MeasurementPostgresTests(unittest.TestCase):
             for mid, measured in [(first, None), (second, stamp)]:
                 db.add(GaitMeasurement(id=mid, participant_id=self.participant_id, created_by=self.user_id,
                     keypoints_json={}, extractor_name="test", extractor_version="1", measured_at=measured,
-                    processing_metadata={"height_cm": 166.5}, analysis_status="ready"))
+                    processing_metadata={"height_cm": 166.5}, analysis_status="ready",
+                    analysis_started_at=stamp if mid == first else None))
             db.flush()
             db.add(GaitAnalysisResult(measurement_id=first, report_json=report, model_version="test", analyzed_at=stamp))
             db.commit()
         endpoint = f"{path}/{first}/capture-day"
+        started, count = self.subject_analysis_summary()
+        self.assertEqual((datetime.fromisoformat(started.replace("Z", "+00:00")), count), (stamp, 1))
         body = {"day": "2025-08-15", "previous_day": None}
         self.assertEqual(self.http(path)[1][0]["id"], str(second))
         self.assertEqual(self.http(endpoint, "PATCH", body, token=None)[0], 401)
@@ -233,6 +246,7 @@ class MeasurementPostgresTests(unittest.TestCase):
         for _ in range(2):
             self.assertEqual(self.http(endpoint, "PATCH", body)[0], 204)
         self.assertEqual(self.http(endpoint, "PATCH", {**body, "day": "2025-08-16"})[0], 409)
+        self.assertEqual(self.subject_analysis_summary(), (started, count))
         row = self.http(f"/team/recordings/{first}")[1]
         self.assertEqual((row["captureDay"], row["heightAtCapture"], row["ageAtCapture"]), ("2025-08-15", 166.5, 75))
         self.assertEqual(row["live"]["record"]["captured_at"], "2025-08-15T00:00:00+09:00")
@@ -271,9 +285,13 @@ class MeasurementPostgresTests(unittest.TestCase):
         self.assertEqual(self.count(), 1)
         detail = f"/team/recordings/{self.key}"
         self.assertEqual(self.http(detail)[1]["serverState"], "pending")
+        self.assertEqual(self.subject_analysis_summary(), (None, 0))
         with Session(self.engine) as db, patch("app.analysis_worker.analyze_coords", side_effect=ValueError("test failure")):
             self.assertTrue(process_one(db))
         self.assertEqual(self.http(detail)[1]["serverState"], "failed")
+        failed_start, count = self.subject_analysis_summary()
+        self.assertIsNotNone(failed_start)
+        self.assertEqual(count, 0)
         self.assertEqual(self.http(detail + "/retry", "POST")[0], 202)
         analysis = {"analysis": {"analysis_version": "test", "segments": []},
                     "record": {"captured_at": None}}
@@ -283,6 +301,10 @@ class MeasurementPostgresTests(unittest.TestCase):
             run.assert_called_once_with(packet)
         row = self.http(detail)[1]
         self.assertEqual(row["serverState"], "ready")
+        retried_start, count = self.subject_analysis_summary()
+        self.assertGreaterEqual(datetime.fromisoformat(retried_start.replace("Z", "+00:00")),
+                                datetime.fromisoformat(failed_start.replace("Z", "+00:00")))
+        self.assertEqual(count, 1)
         self.assertIsNone(row["ageAtCapture"])
         self.assertEqual(row["measuredAt"], "")
         self.assertEqual(row["live"]["id"], self.key)
@@ -294,6 +316,19 @@ class MeasurementPostgresTests(unittest.TestCase):
         self.assertEqual(self.http(f"/measurements/{self.key}/result")[1]["analysis_result"]["report_json"], row["live"])
         self.assertEqual(self.http(path + "/" + self.key, "DELETE")[0], 204)
         self.assertEqual(self.http(detail)[0], 404)
+
+    def test_subject_summary_counts_viewable_legacy_result_without_inventing_start_date(self):
+        stamp = datetime(2025, 1, 1, tzinfo=timezone.utc)
+        with Session(self.engine) as db:
+            for state in (None, "pending", "failed"):
+                measurement = GaitMeasurement(participant_id=self.participant_id, created_by=self.user_id,
+                    measured_at=stamp, analysis_status=state, keypoints_json={}, extractor_name="test", extractor_version="1")
+                db.add(measurement)
+                db.flush()
+                db.add(GaitAnalysisResult(measurement_id=measurement.id, model_version="test",
+                                          analyzed_at=stamp, gdi_score=85))
+            db.commit()
+        self.assertEqual(self.subject_analysis_summary(), (None, 1))
 
     def test_recording_summary_total_and_rows_share_a_snapshot(self):
         def add_record(record_id, day):
@@ -379,7 +414,7 @@ class MeasurementPostgresTests(unittest.TestCase):
         self.assertEqual(self.http(endpoint+"?limit=21")[0],422)
         self.assertEqual(self.http(endpoint,token=None)[0],401)
         summary = self.http(f"/team/participant-summaries/{self.participant_id}")[1]
-        self.assertEqual(summary["resultCount"], 25)
+        self.assertEqual(summary["resultCount"], 2)
         self.assertEqual(len(summary["recentVisits"]), 1)
         visit = summary["recentVisits"][0]
         self.assertEqual(visit["id"], str(ids[-2]))
