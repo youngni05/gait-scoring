@@ -1,6 +1,8 @@
 /** 03 대상자 상세: 정보 확인 후 ‘새 보행 영상 분석’ 또는 ‘이전 결과 조회’로 갈라진다. */
 import { Avatar, PageError, PageLoading, TopBar } from '../components/layout';
-import { ChevronRightIcon, HistoryIcon, PenIcon, VideoIcon } from '../components/icons';
+import { ChevronRightIcon, DownloadIcon, HistoryIcon, PenIcon, VideoIcon } from '../components/icons';
+import { DownloadSheet } from '../components/DownloadSheet';
+import { useState } from 'react';
 import { ageOn, dataSource, fmtBirth, fmtDate } from '../data';
 import { namesakeCodes } from '../data/namesakes';
 import { useNavigate, useParams } from '../router';
@@ -15,6 +17,7 @@ import { SubjectDeleteMenu } from '../components/SubjectDeleteMenu';
 export function SubjectDetailPage() {
   const { subjectId = '' } = useParams();
   const navigate = useNavigate();
+  const [downloading, setDownloading] = useState(false);
   const { data: subject, loading, error, reload } = useAsync(
     (signal) => dataSource.getSubjectSummary(subjectId, signal),
     [subjectId],
@@ -109,8 +112,17 @@ export function SubjectDetailPage() {
             </span>
             <ChevronRightIcon size={20} className="primary" />
           </button>
+          <button className="history-btn" aria-label="보행 분석 보고서 다운로드" onClick={() => setDownloading(true)}>
+            <span className="subject-action-icon"><DownloadIcon size={28} /></span>
+            <span style={{ flex: 1 }}>
+              <span className="subject-action-title">보행 분석 보고서 다운로드</span>
+              <span className="subject-action-note muted">최신 분석을 포함한 최근 최대 10회 기록을 PDF로 저장합니다</span>
+            </span>
+            <ChevronRightIcon size={20} className="primary" />
+          </button>
         </div>
       </section>
+      {downloading && <DownloadSheet key={subject.id} subject={subject} onClose={() => setDownloading(false)} />}
     </div>
   );
 }

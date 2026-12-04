@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { reportExamDay, reportFilename, reportHistory, reportMeasurements } from '../mobile/src/ui/report-pdf-data.mjs';
+import { latestReportRecord, reportAnalysisDay, reportExamDay, reportFilename, reportHistory, reportMeasurements } from '../mobile/src/ui/report-pdf-data.mjs';
 
 const record = (id, day, extra = {}) => ({
   id, subjectId: 'person', measuredAt: day, captureDay: day.slice(0, 10), serverState: 'ready',
@@ -8,8 +8,34 @@ const record = (id, day, extra = {}) => ({
 });
 const ids = rows => rows.map(r => r.id);
 
-test('다운로드 파일명은 요청한 한글 PDF 이름', () => {
-  assert.equal(reportFilename(), '보행 검사 결과 보고서.pdf');
+test('다운로드 파일명은 해피워크_대상자이름_최신분석일.pdf', () => {
+  assert.equal(reportFilename({name:'김영은'}, record('a', '2026-12-04')), '해피워크_김영은_20261204.pdf');
+});
+
+test('파일명은 촬영일 대신 한국 날짜의 분석일을 쓰고 파일명 금지 문자를 제거', () => {
+  const r = record('a', '2026-11-01', {analysisStartedAt:'2026-12-03T15:30:00Z'});
+  assert.equal(reportAnalysisDay(r), '2026-12-03T15:30:00Z');
+  assert.equal(reportFilename({name:' 김/영:은? '}, r), '해피워크_김영은_20261204.pdf');
+  assert.equal(reportFilename({name:'김영은'}, record('a', '')), '해피워크_김영은_날짜미확인.pdf');
+});
+
+test('이전에 열었던 검사와 무관하게 최신 완료 분석을 포함한 최대 10회 선택', () => {
+  const rows = Array.from({length: 24}, (_, i) => record(String(24-i), `2026-11-${String(24-i).padStart(2, '0')}`));
+  const latest = latestReportRecord('person', rows);
+  assert.equal(latest.id, '24');
+  assert.deepEqual(ids(reportHistory('person', latest, rows)), ['15','16','17','18','19','20','21','22','23','24']);
+});
+
+test('촬영일 순서와 달라도 최신 분석일로 선택하며 미완료·다른 대상자는 제외', () => {
+  const rows = [record('pending','2026-12-05',{serverState:'pending'}),
+    record('failed','2026-12-05',{serverState:'failed'}), record('other','2026-12-05',{subjectId:'other'}),
+    record('older','2026-12-03',{analysisStartedAt:'2026-12-03T00:00:00+09:00'}),
+    record('latest','2026-11-01',{analysisStartedAt:'2026-12-04T00:00:00+09:00'})];
+  const latest = latestReportRecord('person', rows);
+  assert.equal(latest.id, 'latest');
+  assert.deepEqual(ids(reportHistory('person', latest, rows)), ['older','latest']);
+  assert.equal(latestReportRecord('person', []), null);
+  assert.equal(latestReportRecord('person', rows.slice(0,3)), null);
 });
 test('촬영일을 모르는 예전 기록에 분석 시작일을 촬영일로 쓰지 않음', () => {
   assert.equal(reportExamDay(record('a', '2026-11-01', {captureDay: null, dateBasis: 'analysis_start'})), '');
