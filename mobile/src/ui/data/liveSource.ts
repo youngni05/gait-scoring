@@ -19,33 +19,41 @@ function profile(input: SubjectInput) {
     birth_date:input.birth, height_cm:String(input.heightCm)};
 }
 const capturePath = (id:string) => '/participants/' + encodeURIComponent(id) + '/recordings';
-function captureStamp(record: ResultRecord): string | null | undefined {
+function captureStamp(record: ResultRecord, detailLoaded = false): string | null | undefined {
+  const day = record.captureDay;
+  if (day === null) return null;
   const measuredCapture = record.dateBasis === 'capture' || record.dateBasis === 'legacy_capture';
-  if (record.captureDay === undefined) return measuredCapture ? record.measuredAt : undefined;
-  if (record.captureDay && measuredCapture && displayDay(record.measuredAt) === record.captureDay) return record.measuredAt;
-  return record.captureDay;
+  const candidates = measuredCapture ? [record.measuredAt] : [record.live?.record?.captured_at, record.live?.captured_at];
+  for (const stamp of candidates) {
+    if (typeof stamp === 'string' && Number.isFinite(captureTimeValue(stamp)) && (!day || displayDay(stamp) === day)) return stamp;
+  }
+  if (detailLoaded || (measuredCapture && day !== undefined)) return day ?? null;
+  return undefined;
 }
 
-async function legacyLatestCapture(id: string, signal?: AbortSignal, retryDeleted = true): Promise<string | null> {
+async function legacyLatestCapture(id: string, signal?: AbortSignal): Promise<string | null> {
+  const deleted = new Set<string>();
   let latest: string | null = null;
   let offset = 0;
-  for (;;) {
+  pages: for (;;) {
     const page = await teamApi.shared<ResultPage>(
       '/participants/'+encodeURIComponent(id)+'/recording-summaries?limit=20&offset='+offset, {}, signal);
     if (!Array.isArray(page.items) || page.offset !== offset || !Number.isInteger(page.total))
       throw Error('촬영 기록 목록을 확인하지 못했습니다.');
     for (const row of page.items) {
+      if (deleted.has(row.id)) continue;
       let stamp = captureStamp(row);
       if (stamp === undefined) {
         let record: ResultRecord;
         try { record = await getRecord(row.id, signal); }
         catch (error) {
           if (!isMissing(error)) throw error;
-          if (retryDeleted) return legacyLatestCapture(id, signal, false);
-          continue;
+          deleted.add(row.id);
+          offset = 0;
+          latest = null;
+          continue pages;
         }
-        stamp = captureStamp(record);
-        if (stamp === undefined) stamp = record.live?.record?.captured_at ?? record.live?.captured_at;
+        stamp = captureStamp(record, true);
       }
       if (stamp && (!latest || captureTimeValue(stamp) > captureTimeValue(latest))) latest = stamp;
     }
