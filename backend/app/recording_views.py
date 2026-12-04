@@ -49,8 +49,8 @@ _VISIT_PREVIEW = _PREVIEW % dict(
          FROM jsonb_array_elements(c->'metrics') k WHERE k->>'id' = 'knee'), '[]'::jsonb)""",
 )
 
-SUMMARY_SQL = """
-SELECT m.id, m.participant_id, CAST(m.corrected_capture_at AT TIME ZONE 'Asia/Seoul' AS date) AS corrected_day,
+_SUMMARY_SELECT = """
+SELECT m.id, m.participant_id, m.received_at, CAST(m.corrected_capture_at AT TIME ZONE 'Asia/Seoul' AS date) AS corrected_day,
        CASE WHEN m.corrected_capture_at IS NOT NULL THEN m.corrected_capture_age ELSE m.age END AS age, m.analysis_status,
        coalesce(m.corrected_capture_at, CASE WHEN m.analysis_status IS NULL THEN m.analysis_started_at END, m.measured_at) AS measured_at,
        CASE WHEN m.corrected_capture_at IS NOT NULL THEN 'capture'
@@ -63,8 +63,22 @@ SELECT m.id, m.participant_id, CAST(m.corrected_capture_at AT TIME ZONE 'Asia/Se
 FROM gait_measurements m
 LEFT JOIN gait_analysis_results r ON r.measurement_id = m.id
 WHERE m.participant_id = :participant_id
-ORDER BY measured_at DESC NULLS LAST, m.received_at DESC NULLS LAST, m.id
-LIMIT :limit OFFSET :offset
+"""
+
+def summary_sql(sort):
+    date_order, id_order = ("ASC NULLS FIRST", "DESC") if sort == "oldest" else ("DESC NULLS LAST", "ASC")
+    order = f"measured_at {date_order}, received_at {date_order}, id {id_order}"
+    return f"""
+WITH page AS (
+    {_SUMMARY_SELECT}
+    ORDER BY {order}
+    LIMIT :limit OFFSET :offset
+), totals AS (
+    SELECT count(*) AS total FROM gait_measurements WHERE participant_id = :participant_id
+)
+SELECT totals.total, page.*
+FROM totals LEFT JOIN page ON TRUE
+ORDER BY {order}
 """
 
 # Only dated, analyzed captures enter the compact subject card. The full history

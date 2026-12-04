@@ -27,10 +27,11 @@ os.environ.setdefault("JWT_SECRET_KEY", secrets.token_urlsafe(32))
 
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import create_engine, select, func, text
+from sqlalchemy import create_engine, event, select, func, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
 from app.models import GaitAnalysisResult, GaitMeasurement, MeasurementRequest, Participant, User
+from app.routers.recordings import recording_summaries
 from app.security import create_access_token, hash_password
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -329,6 +330,42 @@ class MeasurementPostgresTests(unittest.TestCase):
             db.commit()
         self.assertEqual(self.subject_analysis_summary(), (None, 1))
 
+    def test_recording_summary_total_and_rows_share_a_snapshot(self):
+        def add_record(record_id, day):
+            with Session(self.engine) as writer:
+                writer.add(GaitMeasurement(id=record_id, participant_id=self.participant_id,
+                    created_by=self.user_id, keypoints_json={}, extractor_name="synthetic", extractor_version="1",
+                    measured_at=datetime(2026, 1, day, tzinfo=timezone.utc)))
+                writer.commit()
+
+        first_id, latest_id = uuid4(), uuid4()
+        inserted = False
+
+        def insert_after_measurement_read(conn, cursor, statement, parameters, context, executemany):
+            nonlocal inserted
+            if not inserted and "gait_measurements" in statement.lower():
+                add_record(latest_id, 2)
+                inserted = True
+
+        with self.engine.connect() as connection, Session(connection) as reader:
+            def page(offset=0):
+                return recording_summaries(self.participant_id, offset=offset, limit=20, sort="oldest", db=reader)
+
+            empty = page()
+            self.assertEqual((empty["total"], empty["items"]), (0, []))
+            add_record(first_id, 1)
+            event.listen(connection, "after_cursor_execute", insert_after_measurement_read)
+            try:
+                during_insert = page()
+            finally:
+                event.remove(connection, "after_cursor_execute", insert_after_measurement_read)
+            self.assertTrue(inserted)
+            self.assertEqual((during_insert["total"], [m["id"] for m in during_insert["items"]]), (1, [first_id]))
+            refreshed = page()
+            self.assertEqual((refreshed["total"], [m["id"] for m in refreshed["items"]]), (2, [first_id, latest_id]))
+            past_end = page(offset=20)
+            self.assertEqual((past_end["total"], past_end["items"]), (2, []))
+
     def test_team_summary_projection_and_legacy_compatibility(self):
         from app.models import GaitAnalysisResult
         base = datetime(2026, 1, 1, tzinfo=timezone.utc)
@@ -359,6 +396,7 @@ class MeasurementPostgresTests(unittest.TestCase):
         code, page, _ = self.http(endpoint)
         self.assertEqual(code, 200)
         self.assertEqual((page["total"], page["offset"], page["limit"]), (25,0,20))
+        self.assertEqual(page["sort"], "newest")
         self.assertEqual([m["id"] for m in page["items"]], [str(mid) for mid in reversed(ids[5:])])
         encoded = json.dumps(page)
         for name in ("private_pose", "heavy_curve", "provenance", "unneeded", "report_json", "hip_graph_json"):
@@ -367,6 +405,12 @@ class MeasurementPostgresTests(unittest.TestCase):
         self.assertEqual(preview["analysis"]["segments"][0]["gdi"]["models"]["normal100"]["value"], {"left":80,"right":90})
         self.assertEqual(preview["local_step_intervals_by_segment"], report["local_step_intervals_by_segment"])
         self.assertEqual(len(self.http(endpoint+"?offset=20")[1]["items"]),5)
+        for offset in (0, 20):
+            code, oldest, _ = self.http(endpoint + f"?sort=oldest&offset={offset}")
+            self.assertEqual(code, 200)
+            self.assertEqual(oldest["sort"], "oldest")
+            self.assertEqual([item["id"] for item in oldest["items"]], [str(mid) for mid in ids[offset:offset+20]])
+        self.assertEqual(self.http(endpoint+"?sort=unknown")[0], 422)
         self.assertEqual(self.http(endpoint+"?limit=21")[0],422)
         self.assertEqual(self.http(endpoint,token=None)[0],401)
         summary = self.http(f"/team/participant-summaries/{self.participant_id}")[1]

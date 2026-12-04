@@ -56,9 +56,10 @@ export const mockSource: GaitDataSource = {
   async getSubjectSummary(id, signal) {
     return (await this.listSubjects(signal)).find(s => s.id === id) ?? null;
   },
-  async listResultPage(id, offset, signal) {
+  async listResultPage(id, offset, signal, sort = 'newest') {
     const rows = await this.listResults(id, signal);
-    return {items:rows.slice(offset,offset+20), total:rows.length, offset, limit:20};
+    if (sort === 'oldest') rows.reverse();
+    return {items:rows.slice(offset,offset+20), total:rows.length, offset, limit:20, sort};
   },
   async getSubject(id, signal) {
     await wait(150, signal);

@@ -449,6 +449,22 @@ ol, ul { list-style: none; }
   .record-btn .metric-grid3 .k { margin-right: auto; }
   .record-btn .metric-grid3 > div + div { border-left: 0; border-top: 1px solid var(--border); }
 }
+.record-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--fg-70);
+}
+.record-sort select {
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: var(--text-caption);
+  font-weight: 600;
+  cursor: pointer;
+}
 .record-pagination {
   display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   gap: 12px; align-items: center; padding: 20px;

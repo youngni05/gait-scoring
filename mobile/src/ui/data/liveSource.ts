@@ -75,11 +75,13 @@ export const liveSource:GaitDataSource = {
     try { return await teamApi.shared<SubjectSummary>('/participant-summaries/'+encodeURIComponent(id),{},signal); }
     catch (error) { if (error instanceof ApiError && error.status === 404) return null; throw error; }
   },
-  async listResultPage(id,offset,signal) {
+  async listResultPage(id,offset,signal,sort = 'newest') {
     const page = await teamApi.shared<Omit<ResultPage, 'items'> & {items:(ResultRecord & {preview?:any})[]}>(
-      '/participants/'+encodeURIComponent(id)+'/recording-summaries?limit=20&offset='+offset,{},signal);
+      '/participants/'+encodeURIComponent(id)+'/recording-summaries?limit=20&offset='+offset+'&sort='+sort,{},signal);
     if (!Array.isArray(page.items) || page.offset !== offset || page.limit !== 20 || !Number.isInteger(page.total))
       throw Error('목록 응답 형식을 확인하지 못했습니다.');
+    if (page.sort !== sort && !(page.sort === undefined && sort === 'newest'))
+      throw Error('요청한 정렬 순서를 확인하지 못했습니다.');
     return {...page, items:page.items.map(({preview,...row}) => {
       if (!preview) return row.symmetry == null ? {...row, stepTimeGapSeconds:null} : row;
       const walking = walkingEstimate(preview);
