@@ -4,7 +4,8 @@ import { Avatar } from '../components/layout';
 import { AccountMenu } from '../components/AccountMenu';
 import { LoadingMark } from '../components/brand';
 import { ChevronRightIcon, ClearIcon, ClockIcon, PlusIcon, RotateIcon, SearchIcon, UserPlusIcon, UsersIcon } from '../components/icons';
-import { ageOn, dataSource, fmtBirth, fmtDate } from '../data';
+import { ageOn, dataSource, displayDay, fmtBirth, fmtDate } from '../data';
+import { allSubjects, matchesSubject, SubjectFilters } from '../components/SubjectFilters';
 import { namesakeCodes } from '../data/namesakes';
 import { useNavigate } from '../router';
 import { useAsync } from '../session';
@@ -12,13 +13,26 @@ import { useAsync } from '../session';
 export function SubjectListPage() {
   const navigate = useNavigate();
   const [q, setQ] = useState('');
+  const [filters, setFilters] = useState(allSubjects);
+  const [order, setOrder] = useState('name');
   const { data, loading, error, reload } = useAsync((signal) => dataSource.listSubjects(signal), []);
 
   const list = data ?? [];
   const codes = useMemo(() => namesakeCodes(data ?? []), [data]);
   const empty = !loading && !error && list.length === 0;
   const keyword = q.trim();
-  const shown = keyword ? list.filter((s) => s.name.includes(keyword)) : list;
+  const searched = keyword ? list.filter(s => s.name.includes(keyword)) : list;
+  const today = displayDay(new Date().toISOString());
+  const shown = searched.filter(s => matchesSubject(s, filters, today)).sort((a, b) => {
+    if (order !== 'name') {
+      if (!!a.latestMeasuredAt !== !!b.latestMeasuredAt) return a.latestMeasuredAt ? -1 : 1;
+      if (a.latestMeasuredAt && b.latestMeasuredAt) {
+        const difference = displayDay(a.latestMeasuredAt).localeCompare(displayDay(b.latestMeasuredAt));
+        if (difference) return order === 'old' ? difference : -difference;
+      }
+    }
+    return a.name.localeCompare(b.name, 'ko') || a.id.localeCompare(b.id);
+  });
 
   return (
     <div className={`screen ${empty ? '' : 'has-cta'}`}>
@@ -26,13 +40,6 @@ export function SubjectListPage() {
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
           <h1 style={{ fontSize: '1.625rem', fontWeight: 800, letterSpacing: '-0.02em' }}>대상자 목록</h1>
           <AccountMenu />
-        </div>
-        <div style={{ marginTop: 4, minHeight: 20 }}>
-          {loading ? (
-            <span className="skeleton" style={{ display: 'block', width: 56, height: 20 }} />
-          ) : (
-            !error && <span style={{ fontSize: 'var(--text-body)', fontWeight: 600 }} className="muted">총 {list.length}명</span>
-          )}
         </div>
         <div className="input-wrap" style={{ marginTop: 16, opacity: loading || empty ? 0.5 : 1 }}>
           <span className="input-prefix"><SearchIcon size={20} /></span>
@@ -52,6 +59,15 @@ export function SubjectListPage() {
             </button>
           )}
         </div>
+        {!loading && !error && <div className="subject-tools">
+          <strong role="status">총 {shown.length}명</strong>
+          {!empty && <>
+            <SubjectFilters value={filters} onApply={setFilters} subjects={searched} today={today} />
+            <select aria-label="목록 정렬" value={order} onChange={e => setOrder(e.target.value)}>
+              <option value="name">이름순</option><option value="recent">최근 분석순</option><option value="old">분석이 오래된 순</option>
+            </select>
+          </>}
+        </div>}
       </header>
 
       {loading && (
@@ -141,8 +157,8 @@ export function SubjectListPage() {
           <div style={{ width: 64, height: 64, margin: '0 auto', borderRadius: 999, background: 'var(--card)', color: 'var(--fg-40)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <SearchIcon size={26} />
           </div>
-          <p style={{ marginTop: 20, fontSize: '1.125rem', fontWeight: 700 }}>‘{keyword}’ 검색 결과가 없습니다</p>
-          <p style={{ marginTop: 8, fontSize: 'var(--text-body)' }} className="muted">이름을 다시 확인하거나 새 대상자를 등록해 주세요.</p>
+          <p style={{ marginTop: 20, fontSize: '1.125rem', fontWeight: 700 }}>{keyword ? '‘' + keyword + '’ 검색 결과가 없습니다' : '조건에 맞는 대상자가 없습니다'}</p>
+          <button className="btn btn-outline" onClick={() => { setQ(''); setFilters(allSubjects); }}>검색어와 필터 지우기</button>
         </section>
       )}
 
