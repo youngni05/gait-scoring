@@ -205,6 +205,10 @@ ol, ul { list-style: none; }
   padding: 16px; transition: border-color .15s, background .15s;
 }
 .subject-cards { padding: 16px 20px 0; }
+.subject-card { position: relative; }
+.subject-card .list-btn { padding-right: 60px; }
+.subject-card .favorite-btn { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; font-size: 1.5rem; }
+.favorite-btn[aria-pressed="true"] { color: var(--primary); }
 .record-cards { padding: 0 20px; }
 .subject-cards, .record-cards {
   display: grid; gap: 12px; align-items: start;

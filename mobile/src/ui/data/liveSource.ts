@@ -113,6 +113,9 @@ export const liveSource:GaitDataSource = {
       return row;
     });
   },
+  async setFavorite(id, favorite) {
+    await teamApi.shared('/participants/' + encodeURIComponent(id) + '/favorite', { method: favorite ? 'PUT' : 'DELETE' });
+  },
   async listSubjects(signal) {
     const rows = await teamApi.shared<SubjectSummary[]>('/participant-summaries',{},signal);
     const missing = rows.filter(row => row.latestCapturedAt === undefined);

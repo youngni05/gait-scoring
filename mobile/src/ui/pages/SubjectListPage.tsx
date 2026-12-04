@@ -17,13 +17,29 @@ export function SubjectListPage() {
   const [order, setOrder] = useState('name');
   const { data, loading, error, reload } = useAsync((signal) => dataSource.listSubjects(signal), []);
 
-  const list = data ?? [];
+  const [saved, setSaved] = useState<Record<string, boolean>>({});
+  const [saving, setSaving] = useState<string | null>(null);
+  const [favoriteError, setFavoriteError] = useState('');
+  async function setFavorite(id: string, favorite: boolean) {
+    setSaving(id);
+    setFavoriteError('');
+    try {
+      await dataSource.setFavorite(id, favorite);
+      setSaved(previous => ({ ...previous, [id]: favorite }));
+    } catch {
+      setFavoriteError('즐겨찾기를 저장하지 못했습니다. 다시 시도해 주세요.');
+    } finally {
+      setSaving(null);
+    }
+  }
+  const list = (data ?? []).map(s => ({ ...s, isFavorite: saved[s.id] ?? s.isFavorite ?? false }));
   const codes = useMemo(() => namesakeCodes(data ?? []), [data]);
   const empty = !loading && !error && list.length === 0;
   const keyword = q.trim();
   const searched = keyword ? list.filter(s => s.name.includes(keyword)) : list;
   const today = displayDay(new Date().toISOString());
   const shown = searched.filter(s => matchesSubject(s, filters, today)).sort((a, b) => {
+    if (a.isFavorite !== b.isFavorite) return a.isFavorite ? -1 : 1;
     if (order !== 'name') {
       if (!!a.latestCapturedAt !== !!b.latestCapturedAt) return a.latestCapturedAt ? -1 : 1;
       if (a.latestCapturedAt && b.latestCapturedAt) {
@@ -118,10 +134,11 @@ export function SubjectListPage() {
         </section>
       )}
 
+      {favoriteError && <p role="alert" style={{ padding: '12px 20px' }}>{favoriteError}</p>}
       {!loading && !error && shown.length > 0 && (
         <ul className="subject-cards">
           {shown.map((s, i) => (
-            <li key={s.id}>
+            <li key={s.id} className="subject-card">
               <button className="list-btn" onClick={() => navigate(`/subjects/${s.id}`)}>
                 <Avatar name={s.name} size="md" tone={i % 2 === 0 ? 'a' : 'b'} />
                 <span style={{ flex: 1, minWidth: 0 }}>
@@ -146,6 +163,11 @@ export function SubjectListPage() {
                   )}
                 </span>
                 <ChevronRightIcon size={18} className="chev" />
+              </button>
+              <button className="icon-btn favorite-btn" aria-label={s.name + ' 즐겨찾기'}
+                aria-pressed={s.isFavorite} disabled={saving !== null}
+                onClick={() => setFavorite(s.id, !s.isFavorite)}>
+                <span aria-hidden="true">{s.isFavorite ? '★' : '☆'}</span>
               </button>
             </li>
           ))}

@@ -255,7 +255,7 @@ function ReportContent({subjectId, recordId}: {subjectId: string; recordId: stri
         </button>
       </div>
 
-      {downloading && <DownloadSheet record={rec} name={subject.name} onClose={() => setDownloading(false)} />}
+      {downloading && <DownloadSheet record={rec} subject={subject} onClose={() => setDownloading(false)} />}
     </div>
   );
 }
