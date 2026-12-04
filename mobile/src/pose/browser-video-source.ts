@@ -24,11 +24,10 @@ async function captureTime(input: Awaited<ReturnType<typeof inputFor>>) {
 }
 
 /** Reading the capture date does not require a video decoder. */
-export async function readCaptureDay(file: File): Promise<string | null> {
+export async function readCaptureTime(file: File): Promise<string | null> {
   const input = await inputFor(file);
   try {
-    const time = await captureTime(input);
-    return time?.slice(0, 10) ?? null;
+    return await captureTime(input);
   } finally {
     input.dispose();
   }

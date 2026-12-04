@@ -4,7 +4,7 @@ import { Avatar } from '../components/layout';
 import { AccountMenu } from '../components/AccountMenu';
 import { LoadingMark } from '../components/brand';
 import { ChevronRightIcon, ClearIcon, ClockIcon, PlusIcon, RotateIcon, SearchIcon, UserPlusIcon, UsersIcon } from '../components/icons';
-import { ageOnDay, dataSource, displayDay, fmtBirth, fmtDate } from '../data';
+import { ageOnDay, captureTimeValue, dataSource, displayDay, fmtBirth, fmtDate } from '../data';
 import { allSubjects, matchesSubject, SubjectFilters } from '../components/SubjectFilters';
 import { namesakeCodes } from '../data/namesakes';
 import { useNavigate } from '../router';
@@ -39,14 +39,12 @@ export function SubjectListPage() {
   const searched = keyword ? list.filter(s => s.name.includes(keyword)) : list;
   const today = displayDay(new Date().toISOString());
   const shown = searched.filter(s => matchesSubject(s, filters, today)).sort((a, b) => {
+    if (order !== 'name' && !!a.latestCapturedAt !== !!b.latestCapturedAt) return a.latestCapturedAt ? -1 : 1;
     const favoriteOrder = Number(!!b.isFavorite) - Number(!!a.isFavorite);
     if (favoriteOrder) return favoriteOrder;
-    if (order !== 'name') {
-      if (!!a.latestMeasuredAt !== !!b.latestMeasuredAt) return a.latestMeasuredAt ? -1 : 1;
-      if (a.latestMeasuredAt && b.latestMeasuredAt) {
-        const difference = Date.parse(a.latestMeasuredAt) - Date.parse(b.latestMeasuredAt);
-        if (difference) return order === 'old' ? difference : -difference;
-      }
+    if (order !== 'name' && a.latestCapturedAt && b.latestCapturedAt) {
+      const difference = captureTimeValue(a.latestCapturedAt) - captureTimeValue(b.latestCapturedAt);
+      if (difference) return order === 'old' ? difference : -difference;
     }
     return a.name.localeCompare(b.name, 'ko') || a.id.localeCompare(b.id);
   }).map(s => ({ ...s, isFavorite: saved[s.id] ?? s.isFavorite ?? false }));
@@ -81,7 +79,7 @@ export function SubjectListPage() {
           {!empty && <>
             <SubjectFilters value={filters} onApply={setFilters} subjects={searched} today={today} />
             <select aria-label="목록 정렬" value={order} onChange={e => setOrder(e.target.value)}>
-              <option value="name">이름순</option><option value="recent">최근 분석순</option><option value="old">분석이 오래된 순</option>
+              <option value="name">이름순</option><option value="recent">최근 촬영순</option><option value="old">촬영이 오래된 순</option>
             </select>
           </>}
         </div>}
@@ -153,13 +151,13 @@ export function SubjectListPage() {
                   <span style={{ display: 'block', marginTop: 2, fontSize: 'var(--text-body)', color: 'var(--fg-70)' }}>
                     {[s.sex,s.birth && ageOnDay(s.birth, today)+'세',s.heightCm && s.heightCm+'cm'].filter(Boolean).join(' · ') || '등록 정보 미확인'}
                   </span>
-                  {s.latestMeasuredAt ? (
+                  {s.latestCapturedAt ? (
                     <span className="primary" style={{ display: 'flex', alignItems: 'center', gap: 4, marginTop: 4, fontSize: 'var(--text-caption)', fontWeight: 600 }}>
-                      <ClockIcon size={14} /> 최근 분석 {fmtDate(s.latestMeasuredAt)}
+                      <ClockIcon size={14} /> 최근 촬영일 {fmtDate(s.latestCapturedAt)}
                     </span>
                   ) : (
                     <span style={{ display: 'block', marginTop: 4, fontSize: 'var(--text-caption)', color: 'var(--fg-50)' }}>
-                      {s.resultCount ? `분석 시작일 미확인 · 결과 ${s.resultCount}건` : '분석 기록 없음'}
+                      {s.resultCount ? `촬영일 미확인 · 결과 ${s.resultCount}건` : '촬영일 미확인 · 분석 결과 없음'}
                     </span>
                   )}
                 </span>

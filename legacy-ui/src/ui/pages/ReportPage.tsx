@@ -8,7 +8,7 @@ import { DownloadSheet } from '../components/DownloadSheet';
 import { JointChart } from '../components/JointChart';
 import { AxisNote, LegendLR, PageError, PageLoading, TopBar } from '../components/layout';
 import { ChartLineIcon, DownloadIcon, ExpandIcon, InfoIcon, TriangleAlertIcon } from '../components/icons';
-import { JOINTS, JOINT_LABEL, MISSING_LABEL, dataSource, fmtDate, fmtTime, fmtWeekday, type MissingKey } from '../data';
+import { JOINTS, JOINT_LABEL, MISSING_LABEL, dataSource, fmtDate, fmtWeekday, type MissingKey } from '../data';
 import { useNavigate, useParams } from '../router';
 import { useAsync } from '../session';
 import { NotFound } from './NotFound';
@@ -71,7 +71,6 @@ export function ReportPage() {
           <div style={{ textAlign: 'right' }}>
             <p style={{ fontSize: 14, fontWeight: 600 }} className="muted">{rec.dateBasis === 'legacy_capture' ? '촬영일 (기존 기록)' : '분석 시작일'}</p>
             <p style={{ fontSize: 17, fontWeight: 700 }}>{fmtDate(rec.measuredAt)}{rec.measuredAt && ` (${fmtWeekday(rec.measuredAt)})`}</p>
-            {rec.measuredAt && <p style={{ fontSize: 13 }} className="muted">{fmtTime(rec.measuredAt)}</p>}
           </div>
         </div>
         <dl className="metric-grid3" style={{ marginTop: 16, background: '#fff', border: '1px solid var(--border)', textAlign: 'center' }}>

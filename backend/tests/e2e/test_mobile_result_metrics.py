@@ -74,29 +74,41 @@ class MobileResultMetricTests(unittest.TestCase):
         self.page = self.browser.new_page(viewport=dict(width=390, height=844))
         self.addCleanup(self.page.close)
 
-    def test_same_day_analysis_sort_uses_time_and_keeps_unknown_last(self):
+    def test_capture_sort_preserves_time_while_cards_show_only_korean_day(self):
         rows = [dict(id=name, name=name, birth='', sex=None, heightCm=None,
-                     latestMeasuredAt=stamp, resultCount=1) for name, stamp in [
-                         ('김오전', '2026-12-04T09:00:00+09:00'),
-                         ('이오후', '2026-12-04T07:00:00Z'),  # 16:00 in Korea
-                         ('강미상', None)]]
+                     isFavorite=favorite, latestCapturedAt=stamp, latestMeasuredAt="2026-12-01T00:00:00Z", resultCount=1) for name, stamp, favorite in [
+                         ('김오전', '2026-12-04T09:00:00+09:00', False),
+                         ('이오후', '2026-12-04T07:00:00Z', False),  # 16:00 on the same Korean day
+                         ('홍미상', None, True)]]
         self.page.route('**/api/team/participant-summaries', lambda route: route.fulfill(json=rows))
         self.page.add_init_script("sessionStorage.setItem('team-access-token','synthetic-test')")
         self.page.goto(self.ui+'/#/subjects')
         sort = self.page.get_by_role('combobox', name='목록 정렬')
         cards = self.page.locator('.subject-cards .list-btn')
-        expect(cards).to_contain_text(['강미상', '김오전', '이오후'])
+        expect(sort).to_have_value('name')
+        expect(cards).to_contain_text(['홍미상', '김오전', '이오후'])
         sort.select_option('recent')
-        expect(cards).to_contain_text(['이오후', '김오전', '강미상'])
+        expect(cards).to_contain_text(['이오후', '김오전', '홍미상'])
         sort.select_option('old')
-        expect(cards).to_contain_text(['김오전', '이오후', '강미상'])
+        expect(cards).to_contain_text(['김오전', '이오후', '홍미상'])
+        expect(cards.first).to_contain_text('최근 촬영일 2026.12.04')
+        expect(cards.first).not_to_contain_text('09:00')
+        expect(cards.last).to_contain_text('촬영일 미확인')
+        self.page.get_by_role('button', name='필터', exact=True).click()
+        dialog = self.page.get_by_role('dialog')
+        dialog.get_by_text('직접 지정', exact=True).click()
+        dialog.get_by_label('시작일').fill('2026-12-04')
+        dialog.get_by_label('종료일').fill('2026-12-04')
+        dialog.get_by_role('button', name='2명 보기').click()
+        expect(cards).to_have_count(2)
+        expect(cards).to_contain_text(['김오전', '이오후'])
 
     def test_age_filter_and_cards_use_korean_birthday_on_a_device_still_on_previous_day(self):
         page = self.browser.new_page(timezone_id='America/Los_Angeles', viewport=dict(width=390, height=844))
         self.addCleanup(page.close)
         page.clock.set_fixed_time('2026-12-04T16:00:00Z')
         rows = [dict(id=name, name=name, birth=birth, sex=None, heightCm=None,
-                     latestMeasuredAt=None, resultCount=0) for name, birth in [
+                     latestMeasuredAt=None, latestCapturedAt=None, resultCount=0) for name, birth in [
                          ('오늘생일', '1956-12-05'), ('내일생일', '1956-12-06')]]
         page.route('**/api/team/participant-summaries', lambda route: route.fulfill(json=rows))
         page.add_init_script("sessionStorage.setItem('team-access-token','synthetic-test')")
@@ -113,6 +125,165 @@ class MobileResultMetricTests(unittest.TestCase):
             expect(cards).to_have_count(1)
             expect(cards).to_contain_text(name)
             expect(cards).to_contain_text(age)
+
+    def test_old_server_capture_summary_reads_all_pages_and_never_uses_analysis_time(self):
+        rows = [dict(id=name, name=name, birth='', sex=None, heightCm=None, resultCount=1,
+                     latestMeasuredAt='2026-12-04T09:00:00Z') for name in ['p1', 'p2', 'p3']]
+        self.page.route('**/api/team/participant-summaries', lambda r: r.fulfill(json=rows))
+        records = [dict(id=str(i), dateBasis='legacy_capture', measuredAt='2026-04-01T00:00:00+09:00')
+                   for i in range(20)]
+        records.append(dict(id='corrected', dateBasis='capture', captureDay='2026-04-07', measuredAt='2026-04-07T09:00:00+09:00'))
+        def summaries(route):
+            offset = int(parse_qs(urlsplit(route.request.url).query)['offset'][0])
+            items = records if '/p1/' in route.request.url else [
+                dict(id='analysis-only', dateBasis='analysis_start', measuredAt=rows[1]['latestMeasuredAt'])]
+            if '/p3/' in route.request.url:
+                items = [dict(id='late', dateBasis='legacy_capture', measuredAt='2026-04-07T07:00:00Z')]
+            route.fulfill(json=dict(offset=offset, limit=20, total=len(items), items=items[offset:offset+20]))
+        self.page.route('**/recording-summaries?*', summaries)
+        self.page.route('**/recordings/analysis-only', lambda r: r.fulfill(json=dict(
+            id='analysis-only', subjectId='p2', serverState='legacy', captureDay=None, curves={}, missing={})))
+        self.page.add_init_script("sessionStorage.setItem('team-access-token','synthetic-test')")
+        self.page.goto(self.ui+'/#/subjects')
+        cards = self.page.locator('.subject-cards .list-btn')
+        expect(cards.filter(has_text='p1')).to_contain_text('최근 촬영일 2026.04.07')
+        expect(cards.filter(has_text='p2')).to_contain_text('촬영일 미확인')
+        self.page.get_by_role('combobox', name='목록 정렬').select_option('old')
+        expect(cards).to_contain_text(['p1', 'p3', 'p2'])
+        self.page.get_by_role('combobox', name='목록 정렬').select_option('recent')
+        expect(cards).to_contain_text(['p3', 'p1', 'p2'])
+
+    def test_old_server_deletion_reloads_only_the_affected_subject(self):
+        rows = [dict(id=id, name=id, birth='', sex=None, heightCm=None, resultCount=1)
+                for id in ['affected', 'healthy']]
+        requests = []
+        def participants(route):
+            requests.append('participants')
+            route.fulfill(json=rows)
+        def summaries(route):
+            id = urlsplit(route.request.url).path.split('/')[-2]
+            offset = int(parse_qs(urlsplit(route.request.url).query)['offset'][0])
+            requests.append((id, offset))
+            if id == 'affected' and requests.count((id, 0)) == 1:
+                items = [dict(id='stale', dateBasis='capture', measuredAt='2026-06-10')] if offset == 0 else [dict(id='deleted')]
+                total = 2
+            else:
+                day = '2026-06-01' if id == 'affected' else '2026-06-05'
+                items, total = [dict(id=id+'-remaining', dateBasis='capture', measuredAt=day)], 1
+            route.fulfill(json=dict(offset=offset, limit=20, total=total, items=items))
+        self.page.route('**/api/team/participant-summaries', participants)
+        self.page.route('**/recording-summaries?*', summaries)
+        def deleted(route):
+            requests.append('deleted')
+            route.fulfill(status=404, json=dict(detail='Measurement not found'))
+        self.page.route('**/recordings/deleted', deleted)
+        self.page.add_init_script("sessionStorage.setItem('team-access-token','synthetic-test')")
+        self.page.goto(self.ui+'/#/subjects')
+        cards = self.page.locator('.subject-cards .list-btn')
+        expect(cards.filter(has_text='affected')).to_contain_text('최근 촬영일 2026.06.01')
+        expect(cards.filter(has_text='healthy')).to_contain_text('최근 촬영일 2026.06.05')
+        self.page.get_by_role('combobox', name='목록 정렬').select_option('recent')
+        expect(cards).to_contain_text(['healthy', 'affected'])
+        # Mount may start and cancel a list request before the summaries arrive.
+        self.assertNotIn('participants', requests[requests.index('deleted') + 1:])
+        self.assertCountEqual([r for r in requests if isinstance(r, tuple)],
+                              [('affected', 0), ('affected', 1), ('affected', 0), ('healthy', 0)])
+
+    def test_old_server_sorts_same_day_by_report_capture_time(self):
+        stamps = {'morning': '2026-06-09T23:15:00Z', 'afternoon': '2026-06-10T16:45:00+09:00'}
+        rows = [dict(id=id, name=id, birth='', sex=None, heightCm=None, resultCount=1) for id in stamps]
+        self.page.route('**/api/team/participant-summaries', lambda route: route.fulfill(json=rows))
+
+        def summaries(route):
+            id = urlsplit(route.request.url).path.split('/')[-2]
+            route.fulfill(json=dict(offset=0, limit=20, total=1, items=[
+                dict(id=id, dateBasis='analysis_start', measuredAt='2026-07-01T12:00:00Z')]))
+
+        def detail(route):
+            id = urlsplit(route.request.url).path.split('/')[-1]
+            report = dict(record=dict(captured_at=stamps[id])) if id == 'morning' else dict(captured_at=stamps[id])
+            route.fulfill(json=dict(id=id, subjectId=id, serverState='legacy', live=report, curves={}, missing={},
+                                    dateBasis='analysis_start', captureDay='2026-06-10', measuredAt='2026-07-01T12:00:00Z'))
+
+        self.page.route('**/recording-summaries?*', summaries)
+        self.page.route('**/api/team/recordings/*', detail)
+        self.page.add_init_script("sessionStorage.setItem('team-access-token','synthetic-test')")
+        self.page.goto(self.ui+'/#/subjects')
+        cards = self.page.locator('.subject-cards .list-btn')
+        sort = self.page.get_by_role('combobox', name='목록 정렬')
+        sort.select_option('old')
+        expect(cards).to_contain_text(['morning', 'afternoon'])
+        sort.select_option('recent')
+        expect(cards).to_contain_text(['afternoon', 'morning'])
+        for card in cards.all():
+            expect(card).to_contain_text('최근 촬영일 2026.06.10')
+
+    def test_old_server_second_deletion_keeps_latest_record_at_page_boundary(self):
+        rows = [dict(id=id, name=id, birth='', sex=None, heightCm=None, resultCount=1) for id in ['affected', 'healthy']]
+        records = [dict(id='first'), dict(id='second')] + [
+            dict(id=str(i), dateBasis='capture', measuredAt='2026-06-01') for i in range(19)
+        ] + [dict(id='boundary', dateBasis='capture', measuredAt='2026-06-12')]
+        deleted_ids, healthy_offsets = [], []
+        self.page.route('**/api/team/participant-summaries', lambda route: route.fulfill(json=rows))
+
+        def summaries(route):
+            offset = int(parse_qs(urlsplit(route.request.url).query)['offset'][0])
+            items = records
+            if '/healthy/' in route.request.url:
+                items = [dict(id='stable', dateBasis='capture', measuredAt='2026-06-05')]
+                healthy_offsets.append(offset)
+            route.fulfill(json=dict(offset=offset, limit=20, total=len(items), items=items[offset:offset+20]))
+
+        def deleted(route):
+            id = urlsplit(route.request.url).path.split('/')[-1]
+            deleted_ids.append(id)
+            records.remove(dict(id=id))
+            route.fulfill(status=404, json=dict(detail='Measurement not found'))
+
+        self.page.route('**/recording-summaries?*', summaries)
+        self.page.route('**/api/team/recordings/*', deleted)
+        self.page.add_init_script("sessionStorage.setItem('team-access-token','synthetic-test')")
+        self.page.goto(self.ui+'/#/subjects')
+        cards = self.page.locator('.subject-cards .list-btn')
+        expect(cards.filter(has_text='affected')).to_contain_text('최근 촬영일 2026.06.12')
+        self.page.get_by_role('combobox', name='목록 정렬').select_option('recent')
+        expect(cards).to_contain_text(['affected', 'healthy'])
+        self.assertEqual(deleted_ids, ['first', 'second'])
+        self.assertEqual(healthy_offsets, [0])
+
+    def test_old_server_total_shrinks_between_pages_without_detail_404(self):
+        rows = [dict(id=id, name=id, birth='', sex=None, heightCm=None, resultCount=1)
+                for id in ['affected', 'healthy']]
+        records = [dict(id=str(i), dateBasis='capture', measuredAt='2026-06-01') for i in range(21)]
+        records[0]['measuredAt'] = '2026-06-30'
+        records[-1]['measuredAt'] = '2026-06-12'
+        calls = []
+
+        def participants(route):
+            calls.append('participants')
+            route.fulfill(json=rows)
+
+        def summaries(route):
+            id = urlsplit(route.request.url).path.split('/')[-2]
+            offset = int(parse_qs(urlsplit(route.request.url).query)['offset'][0])
+            calls.append((id, offset))
+            if id == 'affected' and offset == 20 and len(records) == 21:
+                records.pop(0)
+            items = records if id == 'affected' else [dict(id='stable', dateBasis='capture', measuredAt='2026-06-05')]
+            route.fulfill(status=200, json=dict(offset=offset, limit=20, total=len(items), items=items[offset:offset+20]))
+
+        self.page.on('request', lambda req: calls.append('detail') if '/team/recordings/' in req.url else None)
+        self.page.route('**/api/team/participant-summaries', participants)
+        self.page.route('**/recording-summaries?*', summaries)
+        self.page.add_init_script("sessionStorage.setItem('team-access-token','synthetic-test')")
+        self.page.goto(self.ui+'/#/subjects')
+        cards = self.page.locator('.subject-cards .list-btn')
+        expect(cards.filter(has_text='affected')).to_contain_text('최근 촬영일 2026.06.12')
+        expect(cards.filter(has_text='healthy')).to_contain_text('최근 촬영일 2026.06.05')
+        self.assertEqual([c[1] for c in calls if isinstance(c, tuple) and c[0] == 'affected'], [0, 20, 0])
+        self.assertEqual(calls.count(('healthy', 0)), 1)
+        self.assertNotIn('participants', calls[calls.index(('affected', 20)) + 1:])
+        self.assertNotIn('detail', calls)
 
     def open_sort_list(self, supported):
         rows = []
@@ -155,6 +326,8 @@ class MobileResultMetricTests(unittest.TestCase):
         sort.press('ArrowDown')
         expect(sort).to_have_value('newest')
         expect(cards.first).to_contain_text('2026.01.02')
+        expect(cards.first).not_to_contain_text('오후')
+        expect(cards.last).not_to_contain_text('측정', use_inner_text=True)
         expect(cards.last).to_contain_text('2026.01.01')
         expect(cards.first.get_by_text('최신', exact=True)).to_be_visible()
         expect(cards.last.get_by_text('최신', exact=True)).to_have_count(0)
@@ -181,7 +354,7 @@ class MobileResultMetricTests(unittest.TestCase):
         expect(sort).to_be_focused()
 
     def test_favorite_order_changes_only_after_reload(self):
-        rows = [dict(id=name, name=name, birth='', latestMeasuredAt=None, resultCount=0, isFavorite=False)
+        rows = [dict(id=name, name=name, birth='', latestMeasuredAt=None, latestCapturedAt=None, resultCount=0, isFavorite=False)
                 for name in ('김민수', '김영수', '박지수')]
         self.page.route('**/api/team/participant-summaries', lambda route: route.fulfill(json=rows))
 
@@ -222,7 +395,7 @@ class MobileResultMetricTests(unittest.TestCase):
             ('66666666', '김민수', '1954-03-13'),
         ]
         rows = [dict(id=prefix+'-0000-4000-8000-000000000001', name=name, birth=birth,
-                     sex=None, heightCm=None, latestMeasuredAt=None, resultCount=0)
+                     sex=None, heightCm=None, latestMeasuredAt=None, latestCapturedAt=None, resultCount=0)
                 for prefix, name, birth in examples]
         self.page.route('**/api/team/participant-summaries', lambda route: route.fulfill(json=rows))
         self.page.route('**/api/team/participant-summaries/'+rows[1]['id'],
@@ -253,7 +426,7 @@ class MobileResultMetricTests(unittest.TestCase):
 
     def test_detail_stays_visible_when_namesake_lookup_fails(self):
         subject = dict(id='abcdef10-0000-4000-8000-000000000001', name='김민수', birth='',
-                       sex=None, heightCm=None, latestMeasuredAt=None, resultCount=0)
+                       sex=None, heightCm=None, latestMeasuredAt=None, latestCapturedAt=None, resultCount=0)
         namesake = dict(subject, id='12345678-0000-4000-8000-000000000002')
         details = []
 

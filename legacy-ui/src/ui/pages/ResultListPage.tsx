@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { PageError, PageLoading, TopBar } from '../components/layout';
 import { ChevronRightIcon, SortIcon, TriangleAlertIcon, UserIcon, VideoIcon } from '../components/icons';
-import { dataSource, fmtDate, fmtTime, fmtWeekday } from '../data';
+import { dataSource, fmtDate, fmtWeekday } from '../data';
 import { useNavigate, useParams } from '../router';
 import { useAsync } from '../session';
 import { NotFound } from './NotFound';
@@ -76,7 +76,7 @@ export function ResultListPage() {
                       {fmtDate(r.measuredAt)}{' '}
                       {r.measuredAt && <span style={{ fontSize: 15, fontWeight: 600 }} className="muted">({fmtWeekday(r.measuredAt)})</span>}
                     </p>
-                    {r.measuredAt && <p style={{ fontSize: 14, marginTop: 2 }} className="muted">{fmtTime(r.measuredAt)} {r.dateBasis === 'legacy_capture' ? '촬영 (기존 기록)' : '분석 시작'}</p>}
+                    {r.measuredAt && <p style={{ fontSize: 14, marginTop: 2 }} className="muted">{r.dateBasis === 'legacy_capture' ? '촬영 (기존 기록)' : '분석 시작'}</p>}
                   </div>
                   <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
                     {isLatest && <span className="pill pill-primary">최신</span>}

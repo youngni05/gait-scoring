@@ -113,7 +113,8 @@ record_date = func.coalesce(GaitMeasurement.corrected_capture_at,
 
 def subject_summary_query():
     readable = or_(GaitMeasurement.analysis_status.is_(None), GaitMeasurement.analysis_status == "ready")
-    return (select(Participant, func.max(GaitMeasurement.analysis_started_at),
+    latest_capture = func.max(func.coalesce(GaitMeasurement.corrected_capture_at, GaitMeasurement.measured_at))
+    return (select(Participant, func.max(GaitMeasurement.analysis_started_at), latest_capture,
                    func.count(GaitAnalysisResult.id).filter(readable))
             .outerjoin(GaitMeasurement, GaitMeasurement.participant_id == Participant.id)
             .outerjoin(GaitAnalysisResult, GaitAnalysisResult.measurement_id == GaitMeasurement.id)
@@ -127,8 +128,8 @@ def summaries(db: Session = Depends(get_db), user: User = Depends(get_current_us
     ).exists()
     rows = db.execute(subject_summary_query().add_columns(favorite).order_by(Participant.name, Participant.id))
     return [dict(id=p.id, name=p.name, sex={"F": "여", "M": "남"}.get(p.gender), birth=p.birth_date or "",
-                 heightCm=p.height_cm and float(p.height_cm), latestMeasuredAt=latest, resultCount=count, isFavorite=starred)
-            for p, latest, count, starred in rows]
+                 heightCm=p.height_cm and float(p.height_cm), latestMeasuredAt=latest, latestCapturedAt=captured, resultCount=count, isFavorite=starred)
+            for p, latest, captured, count, starred in rows]
 
 
 @router.put("/participants/{participant_id}/favorite", status_code=204, response_class=Response)
@@ -224,11 +225,11 @@ def participant_summary(participant_id: UUID, db: Session = Depends(get_db)):
     row = db.execute(subject_summary_query().where(Participant.id == participant_id)).one_or_none()
     if row is None:
         raise HTTPException(404, "Participant not found")
-    p, latest, count = row
+    p, latest, captured, count = row
     previews = db.execute(text(RECENT_VISITS_SQL), {"participant_id": participant_id}).scalars().all() if count else []
     return dict(id=p.id, name=p.name, sex={"F": "여", "M": "남"}.get(p.gender), birth=p.birth_date or "",
                 heightCm=float(p.height_cm) if p.height_cm is not None else None,
-                latestMeasuredAt=latest, resultCount=count, recentVisits=previews)
+                latestMeasuredAt=latest, latestCapturedAt=captured, resultCount=count, recentVisits=previews)
 
 
 @router.get("/participants/{participant_id}/recording-summaries")

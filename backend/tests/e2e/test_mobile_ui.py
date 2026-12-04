@@ -4,6 +4,7 @@ The replacement extraction module is served only by Playwright routing; no test
 controls or fake analysis code are added to the product bundle.
 """
 import json
+import struct
 import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -82,6 +83,53 @@ class MobileUiTests(unittest.TestCase):
         self.page.get_by_role('button', name='새 보행 영상 분석', exact=False).click()
         self.page.locator('input[type=file]').set_input_files(dict(name='synthetic.mp4', mimeType='video/mp4', buffer=b'synthetic'))
         expect(self.page.get_by_role('button', name='분석 시작', exact=True)).to_be_enabled()
+
+    def test_uploaded_video_times_survive_storage_and_sort_on_the_same_day(self):
+        from app.ai_module import POSE_MODEL_SHA256
+
+        def box(name, data):
+            return struct.pack('>I4s', 8 + len(data), name) + data
+
+        def movie(instant):
+            epoch = datetime(1904, 1, 1, tzinfo=timezone.utc)
+            seconds = int((instant - epoch).total_seconds())
+            header = struct.pack('>4I', 0, seconds, 0, 1000) + bytes(84)
+            return box(b'ftyp', b'isom' + bytes(4) + b'isom') + box(b'moov', box(b'mvhd', header))
+
+        pose = dict(width=1280, height=720, orientation='landscape', rotationAppliedDegrees=0,
+                    frames=[dict(t=0, lm=None)], inputObject='ImageData', sourceHash='unknown',
+                    modelHash=POSE_MODEL_SHA256, profile='team-browser-full-cpu-video/1',
+                    configuration=dict(model='pose_landmarker_full', engine_version='1.2.3', delegate='CPU'))
+        self.page.route('**/src/ui/data/device-capture.ts*', lambda route: route.fulfill(
+            content_type='application/javascript', body='export async function extractOnDevice(){return '+json.dumps(pose)+'}'))
+        self.page.reload()
+        prefix = self.name
+        for suffix, hour in [('가오전', 0), ('나오후', 7)]:
+            self.name = prefix + suffix
+            self.create_person()
+            instant = datetime(2025, 6, 10, hour, 12, 35, tzinfo=timezone.utc)
+            self.page.get_by_role('button', name='새 보행 영상 분석').click()
+            self.page.locator('input[type=file]').set_input_files(
+                dict(name='capture.mp4', mimeType='video/mp4', buffer=movie(instant)))
+            endpoint = self.api+'/team/participants/'+self.person_id+'/recordings'
+            with self.page.expect_response(lambda r: r.url == endpoint and r.request.method == 'POST') as saved:
+                self.page.get_by_role('button', name='분석 시작', exact=True).click()
+            self.assertEqual(saved.value.status, 202)
+            with self.engine.connect() as conn:
+                measured = conn.execute(text('SELECT measured_at FROM gait_measurements WHERE participant_id=:pid'),
+                                        dict(pid=self.person_id)).scalar_one()
+            self.assertEqual(measured, instant)
+            self.page.goto(self.ui+'/?list='+suffix+'#/subjects')
+        self.page.get_by_label('이름으로 검색').fill(prefix)
+        cards = self.page.locator('.subject-cards .list-btn')
+        sort = self.page.get_by_role('combobox', name='목록 정렬')
+        sort.select_option('recent')
+        expect(cards).to_contain_text(['나오후', '가오전'])
+        sort.select_option('old')
+        expect(cards).to_contain_text(['가오전', '나오후'])
+        for card in cards.all():
+            expect(card).to_contain_text('최근 촬영일 2025.06.10')
+            expect(card).not_to_contain_text(':12')
 
     def count(self):
         with self.engine.connect() as conn:

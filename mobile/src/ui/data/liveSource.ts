@@ -1,8 +1,9 @@
 import { ApiError, errorMessage, type Participant } from '../../api/client';
+import { resolveRecordedAt } from '../../pose/recorded-at';
 import { extractCapture } from './analysis';
 import { teamApi } from './teamApi';
 import { readPending, keepPending, clearPending, markDelivery, withPendingLock, checkLease } from './pending-capture';
-import type { Subject, ResultRecord } from './mock';
+import { captureTimeValue, displayDay, type Subject, type ResultRecord } from './mock';
 import { LoginFailedError, type GaitDataSource, type SubjectInput, type SubjectSummary, type ResultPage } from './source';
 import { visitKneeSummary } from './report-values.mjs';
 import { stepGap, visitGdi } from './visit-summary.mjs';
@@ -18,6 +19,55 @@ function profile(input: SubjectInput) {
     birth_date:input.birth, height_cm:String(input.heightCm)};
 }
 const capturePath = (id:string) => '/participants/' + encodeURIComponent(id) + '/recordings';
+function captureStamp(record: ResultRecord, detailLoaded = false): string | null | undefined {
+  const day = record.captureDay;
+  if (day === null) return null;
+  const measuredCapture = record.dateBasis === 'capture' || record.dateBasis === 'legacy_capture';
+  const candidates = measuredCapture ? [record.measuredAt] : [record.live?.record?.captured_at, record.live?.captured_at];
+  for (const stamp of candidates) {
+    if (typeof stamp === 'string' && Number.isFinite(captureTimeValue(stamp)) && (!day || displayDay(stamp) === day)) return stamp;
+  }
+  if (detailLoaded || (measuredCapture && day !== undefined)) return day ?? null;
+  return undefined;
+}
+
+async function legacyLatestCapture(id: string, signal?: AbortSignal): Promise<string | null> {
+  const deleted = new Set<string>();
+  let latest: string | null = null;
+  let offset = 0;
+  let previousTotal = 0;
+  pages: for (;;) {
+    const page = await teamApi.shared<ResultPage>(
+      '/participants/'+encodeURIComponent(id)+'/recording-summaries?limit=20&offset='+offset, {}, signal);
+    if (!Array.isArray(page.items) || page.offset !== offset || !Number.isInteger(page.total))
+      throw Error('촬영 기록 목록을 확인하지 못했습니다.');
+    if (offset > 0 && page.total < previousTotal) {
+      offset = 0;
+      latest = null;
+      continue;
+    }
+    previousTotal = page.total;
+    for (const row of page.items) {
+      if (deleted.has(row.id)) continue;
+      let stamp = captureStamp(row);
+      if (stamp === undefined) {
+        let record: ResultRecord;
+        try { record = await getRecord(row.id, signal); }
+        catch (error) {
+          if (!isMissing(error)) throw error;
+          deleted.add(row.id);
+          offset = 0;
+          latest = null;
+          continue pages;
+        }
+        stamp = captureStamp(record, true);
+      }
+      if (stamp && (!latest || captureTimeValue(stamp) > captureTimeValue(latest))) latest = stamp;
+    }
+    offset += page.items.length;
+    if (!page.items.length || offset >= page.total) return latest;
+  }
+}
 const getRecord = async (id:string, signal?:AbortSignal): Promise<ResultRecord> => {
   const row = await teamApi.shared<ResultRecord>('/recordings/'+encodeURIComponent(id), {}, signal);
   if (!row || row.id !== id || typeof row.subjectId !== 'string' || !['pending','failed','ready','legacy'].includes(row.serverState ?? '') || !row.curves || !row.missing)
@@ -73,7 +123,16 @@ export const liveSource:GaitDataSource = {
   async setFavorite(id, favorite) {
     await teamApi.shared('/participants/' + encodeURIComponent(id) + '/favorite', { method: favorite ? 'PUT' : 'DELETE' });
   },
-  listSubjects(signal) { return teamApi.shared<SubjectSummary[]>('/participant-summaries',{},signal); },
+  async listSubjects(signal) {
+    const rows = await teamApi.shared<SubjectSummary[]>('/participant-summaries',{},signal);
+    const missing = rows.filter(row => row.latestCapturedAt === undefined);
+    for (let i = 0; i < missing.length; i += 4) {
+      await Promise.all(missing.slice(i, i + 4).map(async row => {
+        row.latestCapturedAt = await legacyLatestCapture(row.id, signal);
+      }));
+    }
+    return rows;
+  },
   async getSubjectSummary(id,signal) {
     try { return await teamApi.shared<SubjectSummary>('/participant-summaries/'+encodeURIComponent(id),{},signal); }
     catch (error) { if (error instanceof ApiError && error.status === 404) return null; throw error; }
@@ -130,7 +189,9 @@ export const liveSource:GaitDataSource = {
       await check();
       if (!pending) {
         if (!file) throw Error('복구할 요청이 없습니다. 영상을 선택해 주세요.');
-        const packet = await extractCapture(file,id,capture?.day ?? '',capture?.mode ?? 'guided',
+        const metadataTime = capture?.daySource === 'metadata' ? capture.metadataTime : null;
+        const { recordedAt } = resolveRecordedAt(metadataTime ? '' : capture?.day ?? '', metadataTime ?? null);
+        const packet = await extractCapture(file,id,recordedAt || null,capture?.mode ?? 'guided',
           signal ?? new AbortController().signal,progress,capture?.height ?? null,capture?.daySource,capture?.serverPose,capture?.poseModel);
         await check();
         const body = JSON.stringify({fileName:'촬영-'+packet.requestId,packet});
