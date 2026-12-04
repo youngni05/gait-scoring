@@ -1,29 +1,69 @@
-/**
- * 08 결과 다운로드 바닥 시트: 준비 중 → 완료 / 실패.
- * 파일 형식이 아직 정해지지 않았다. 지금은 가상 데이터 구현이 진행 모습만 흉내 낸다.
- */
 import { useEffect, useState } from 'react';
-import { dataSource, fmtCompact, fmtDate, type ResultRecord } from '../data';
+import { ApiError } from '../../api/client';
+import { dataSource, isDemo, fmtDate, type Subject, type ResultRecord } from '../data';
+import { createReportPdf, reportFilename } from '../report-pdf';
+import { getDemo } from '../data/demo';
 import { LoadingMark } from './brand';
 import { CheckCircleIcon, CheckIcon, CloseIcon, FileIcon, RotateIcon } from './icons';
 
 type Phase = 'preparing' | 'done' | 'fail';
 
-export function DownloadSheet({ record, name, onClose }: { record: ResultRecord; name: string; onClose: () => void }) {
+function downloadGuidance(error: unknown): string {
+  if (error instanceof ApiError) {
+    if (error.status >= 500 && error.status < 600) {
+      return '서버에서 결과를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.';
+    }
+    if (error.code === 'NETWORK' && navigator.onLine === false) {
+      return '인터넷 연결을 확인한 뒤 다시 시도해 주세요.';
+    }
+  }
+  return '다시 시도해 주세요.';
+}
+
+export function DownloadSheet({ record, subject, onClose }: { record: ResultRecord; subject: Subject; onClose: () => void }) {
   const [phase, setPhase] = useState<Phase>('preparing');
   const [attempt, setAttempt] = useState(0);
-  const fileName = record.live ? "gait-"+record.id+".json" : `${name}_보행분석결과_${fmtCompact(record.measuredAt)}`;
+  const [guidance, setGuidance] = useState('');
+  const [fileUrl, setFileUrl] = useState('');
+  const fileName = reportFilename();
 
   useEffect(() => {
-    let alive = true;
+    const controller = new AbortController();
+    const { signal } = controller;
+    let url: string | undefined;
+    async function prepare() {
+      if (isDemo && getDemo().download === 'fail') throw Error('demo');
+      const selected = await dataSource.getResult(subject.id, record.id, signal);
+      if (!selected || selected.subjectId !== subject.id || selected.id !== record.id || selected.serverState === 'pending' || selected.serverState === 'failed') {
+        throw Error('결과를 확인할 수 없습니다.');
+      }
+      const rows = await dataSource.listResults(subject.id, signal).catch(() => null);
+      signal.throwIfAborted();
+      const pdf = await createReportPdf(subject, selected, rows);
+      signal.throwIfAborted();
+      url = URL.createObjectURL(pdf);
+      setFileUrl(url);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = fileName;
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setPhase('done');
+    }
     setPhase('preparing');
-    Promise.resolve().then(() => alive ? dataSource.downloadResult(record.id) : undefined)
-      .then(() => alive && setPhase('done'))
-      .catch(() => alive && setPhase('fail'));
+    setFileUrl('');
+    void prepare().catch(error => {
+      if (!signal.aborted) {
+        setGuidance(downloadGuidance(error));
+        setPhase('fail');
+      }
+    });
     return () => {
-      alive = false;
+      controller.abort();
+      if (url) URL.revokeObjectURL(url);
     };
-  }, [attempt, record.id]);
+  }, [attempt, record.id, subject, fileName]);
 
   // 준비 중에는 바깥을 눌러도 닫히지 않게 한다(작업이 끝나기 전에 사라지는 혼란 방지).
   const closable = phase !== 'preparing';
@@ -53,8 +93,8 @@ export function DownloadSheet({ record, name, onClose }: { record: ResultRecord;
               <span className="round-icon" style={{ background: 'rgb(23 191 99 / .15)', color: 'var(--ok)' }}>
                 <CheckIcon size={28} />
               </span>
-              <h2 style={{ marginTop: 16, fontSize: '1.3125rem', fontWeight: 800 }}>{record.live ? "브라우저에 파일을 전달했습니다" : "다운로드가 완료되었습니다"}</h2>
-              <p style={{ marginTop: 6, fontSize: 'var(--text-body)' }} className="muted">{record.live ? "브라우저의 다운로드 목록에서 확인해 주세요." : "휴대폰의 ‘다운로드’ 폴더에 저장되었습니다."}</p>
+              <h2 style={{ marginTop: 16, fontSize: '1.3125rem', fontWeight: 800 }}>PDF 다운로드를 요청했습니다</h2>
+              <p style={{ marginTop: 6, fontSize: 'var(--text-body)' }} className="muted">브라우저의 다운로드 목록에서 확인해 주세요.</p>
             </>
           )}
           {phase === 'fail' && (
@@ -64,7 +104,7 @@ export function DownloadSheet({ record, name, onClose }: { record: ResultRecord;
               </span>
               <h2 style={{ marginTop: 16, fontSize: '1.3125rem', fontWeight: 800 }}>다운로드하지 못했습니다</h2>
               <p style={{ marginTop: 6, fontSize: 'var(--text-body)' }} className="muted">
-                {name} · {fmtDate(record.measuredAt)} 측정 결과지
+                {subject.name} · {fmtDate(record.measuredAt)} 측정 결과지
               </p>
             </>
           )}
@@ -74,12 +114,8 @@ export function DownloadSheet({ record, name, onClose }: { record: ResultRecord;
           <div
             style={{ marginTop: 24, borderRadius: 'var(--r-md)', border: '2px solid rgb(244 33 46 / .25)', background: 'rgb(244 33 46 / .05)', padding: 16 }}
           >
-            <p style={{ fontSize: 'var(--text-caption)', fontWeight: 700, color: 'var(--danger)' }}>원인</p>
             <p style={{ marginTop: 4, fontSize: 'var(--text-body)', fontWeight: 700, lineHeight: 1.4 }}>
-              휴대폰 저장 공간이 부족하거나 네트워크 연결이 불안정합니다.
-            </p>
-            <p style={{ marginTop: 8, fontSize: 'var(--text-caption)', lineHeight: 1.6, color: 'var(--fg-70)' }}>
-              저장 공간과 인터넷 연결을 확인한 뒤 다시 시도해 주세요.
+              {guidance}
             </p>
           </div>
         ) : (
@@ -96,7 +132,7 @@ export function DownloadSheet({ record, name, onClose }: { record: ResultRecord;
             <div style={{ minWidth: 0, flex: 1 }}>
               <p style={{ fontSize: 'var(--text-body)', fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{fileName}</p>
               <p style={{ marginTop: 2, fontSize: 'var(--text-caption)', color: 'var(--fg-60)', display: 'flex', alignItems: 'center', gap: 6 }}>
-                파일 형식 <span className="pill pill-draft">{record.live ? "JSON" : "확정 예정"}</span>
+                파일 형식 <span className="pill pill-draft">PDF</span>
               </p>
             </div>
             {phase === 'done' && <CheckCircleIcon size={22} className="ok-icon" />}
@@ -108,6 +144,7 @@ export function DownloadSheet({ record, name, onClose }: { record: ResultRecord;
             <div />
           </div>
         )}
+        {phase === 'done' && fileUrl && <a className="btn btn-outline" href={fileUrl} download={fileName}>PDF 다시 다운로드</a>}
         {phase === 'done' && (
           <button className="btn btn-primary" style={{ marginTop: 24 }} onClick={onClose}>
             확인
