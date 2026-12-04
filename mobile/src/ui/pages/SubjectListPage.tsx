@@ -4,7 +4,7 @@ import { Avatar } from '../components/layout';
 import { AccountMenu } from '../components/AccountMenu';
 import { LoadingMark } from '../components/brand';
 import { ChevronRightIcon, ClearIcon, ClockIcon, PlusIcon, RotateIcon, SearchIcon, UserPlusIcon, UsersIcon } from '../components/icons';
-import { ageOnDay, dataSource, displayDay, fmtBirth, fmtDate } from '../data';
+import { ageOnDay, captureTimeValue, dataSource, displayDay, fmtBirth, fmtDate } from '../data';
 import { allSubjects, matchesSubject, SubjectFilters } from '../components/SubjectFilters';
 import { namesakeCodes } from '../data/namesakes';
 import { useNavigate } from '../router';
@@ -27,7 +27,7 @@ export function SubjectListPage() {
     if (order !== 'name') {
       if (!!a.latestCapturedAt !== !!b.latestCapturedAt) return a.latestCapturedAt ? -1 : 1;
       if (a.latestCapturedAt && b.latestCapturedAt) {
-        const difference = displayDay(a.latestCapturedAt).localeCompare(displayDay(b.latestCapturedAt));
+        const difference = captureTimeValue(a.latestCapturedAt) - captureTimeValue(b.latestCapturedAt);
         if (difference) return order === 'old' ? difference : -difference;
       }
     }

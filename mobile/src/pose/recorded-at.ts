@@ -10,6 +10,6 @@ export function isCalendarDay(day: string): boolean {
   return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === day;
 }
 export function resolveRecordedAt(day: string, metadata: string | null) {
-  if (!day) return { recordedAt: metadata ? metadata.slice(0, 10) + 'T00:00:00+09:00' : '', recordedAtSource: 'metadata' as const };
+  if (!day) return { recordedAt: metadata ?? '', recordedAtSource: 'metadata' as const };
   return { recordedAt: isCalendarDay(day) ? day + 'T00:00:00+09:00' : '', recordedAtSource: 'user_entered' as const };
 }

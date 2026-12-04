@@ -2,7 +2,7 @@ import { ApiError, errorMessage, type Participant } from '../../api/client';
 import { extractCapture } from './analysis';
 import { teamApi } from './teamApi';
 import { readPending, keepPending, clearPending, markDelivery, withPendingLock, checkLease } from './pending-capture';
-import { displayDay, type Subject, type ResultRecord } from './mock';
+import { captureTimeValue, displayDay, type Subject, type ResultRecord } from './mock';
 import { LoginFailedError, type GaitDataSource, type SubjectInput, type SubjectSummary, type ResultPage } from './source';
 import { visitKneeSummary } from './report-values.mjs';
 import { stepGap, visitGdi } from './visit-summary.mjs';
@@ -18,7 +18,14 @@ function profile(input: SubjectInput) {
     birth_date:input.birth, height_cm:String(input.heightCm)};
 }
 const capturePath = (id:string) => '/participants/' + encodeURIComponent(id) + '/recordings';
-async function legacyLatestCaptureDay(id: string, signal?: AbortSignal) {
+function captureStamp(record: ResultRecord): string | null | undefined {
+  const measuredCapture = record.dateBasis === 'capture' || record.dateBasis === 'legacy_capture';
+  if (record.captureDay === undefined) return measuredCapture ? record.measuredAt : undefined;
+  if (record.captureDay && measuredCapture && displayDay(record.measuredAt) === record.captureDay) return record.measuredAt;
+  return record.captureDay;
+}
+
+async function legacyLatestCapture(id: string, signal?: AbortSignal) {
   let latest: string | null = null;
   let offset = 0;
   for (;;) {
@@ -27,19 +34,13 @@ async function legacyLatestCaptureDay(id: string, signal?: AbortSignal) {
     if (!Array.isArray(page.items) || page.offset !== offset || !Number.isInteger(page.total))
       throw Error('촬영 기록 목록을 확인하지 못했습니다.');
     for (const row of page.items) {
-      let stamp = row.captureDay;
+      let stamp = captureStamp(row);
       if (stamp === undefined) {
-        if (row.dateBasis === 'capture' || row.dateBasis === 'legacy_capture') stamp = row.measuredAt;
-        else {
-          // Older summaries may expose only an analysis date. Read the original capture evidence.
-          const record = await getRecord(row.id, signal);
-          stamp = record.captureDay !== undefined ? record.captureDay :
-            record.live?.record?.captured_at ?? record.live?.captured_at ??
-            (record.dateBasis === 'capture' || record.dateBasis === 'legacy_capture' ? record.measuredAt : null);
-        }
+        const record = await getRecord(row.id, signal);
+        stamp = captureStamp(record);
+        if (stamp === undefined) stamp = record.live?.record?.captured_at ?? record.live?.captured_at;
       }
-      const day = stamp ? displayDay(stamp) : '';
-      if (day && (!latest || day > latest)) latest = day;
+      if (stamp && (!latest || captureTimeValue(stamp) > captureTimeValue(latest))) latest = stamp;
     }
     offset += page.items.length;
     if (!page.items.length || offset >= page.total) return latest;
@@ -102,7 +103,7 @@ export const liveSource:GaitDataSource = {
     const missing = rows.filter(row => row.latestCapturedAt === undefined);
     for (let i = 0; i < missing.length; i += 4) {
       await Promise.all(missing.slice(i, i + 4).map(async row => {
-        row.latestCapturedAt = await legacyLatestCaptureDay(row.id, signal);
+        row.latestCapturedAt = await legacyLatestCapture(row.id, signal);
       }));
     }
     return rows;

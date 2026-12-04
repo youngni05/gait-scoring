@@ -74,11 +74,11 @@ class MobileResultMetricTests(unittest.TestCase):
         self.page = self.browser.new_page(viewport=dict(width=390, height=844))
         self.addCleanup(self.page.close)
 
-    def test_capture_sort_uses_korean_day_and_keeps_unknown_last(self):
+    def test_capture_sort_preserves_time_while_cards_show_only_korean_day(self):
         rows = [dict(id=name, name=name, birth='', sex=None, heightCm=None,
                      latestCapturedAt=stamp, latestMeasuredAt="2026-12-01T00:00:00Z", resultCount=1) for name, stamp in [
                          ('김오전', '2026-12-04T09:00:00+09:00'),
-                         ('이오후', '2026-12-04T16:00:00Z'),  # December 5 in Korea
+                         ('이오후', '2026-12-04T07:00:00Z'),  # 16:00 on the same Korean day
                          ('강미상', None)]]
         self.page.route('**/api/team/participant-summaries', lambda route: route.fulfill(json=rows))
         self.page.add_init_script("sessionStorage.setItem('team-access-token','synthetic-test')")
@@ -90,12 +90,14 @@ class MobileResultMetricTests(unittest.TestCase):
         expect(cards).to_contain_text(['이오후', '김오전', '강미상'])
         sort.select_option('old')
         expect(cards).to_contain_text(['김오전', '이오후', '강미상'])
+        expect(cards.first).to_contain_text('최근 촬영일 2026.12.04')
+        expect(cards.first).not_to_contain_text('09:00')
         expect(cards.last).to_contain_text('촬영일 미확인')
         self.page.get_by_role('button', name='필터', exact=True).click()
         dialog = self.page.get_by_role('dialog')
         dialog.get_by_text('직접 지정', exact=True).click()
         dialog.get_by_label('시작일').fill('2026-12-04')
-        dialog.get_by_label('종료일').fill('2026-12-05')
+        dialog.get_by_label('종료일').fill('2026-12-04')
         dialog.get_by_role('button', name='2명 보기').click()
         expect(cards).to_have_count(2)
         expect(cards).to_contain_text(['김오전', '이오후'])
@@ -125,15 +127,17 @@ class MobileResultMetricTests(unittest.TestCase):
 
     def test_old_server_capture_summary_reads_all_pages_and_never_uses_analysis_time(self):
         rows = [dict(id=name, name=name, birth='', sex=None, heightCm=None, resultCount=1,
-                     latestMeasuredAt='2026-12-04T09:00:00Z') for name in ['p1', 'p2']]
+                     latestMeasuredAt='2026-12-04T09:00:00Z') for name in ['p1', 'p2', 'p3']]
         self.page.route('**/api/team/participant-summaries', lambda r: r.fulfill(json=rows))
         records = [dict(id=str(i), dateBasis='legacy_capture', measuredAt='2026-04-01T00:00:00+09:00')
                    for i in range(20)]
-        records.append(dict(id='corrected', dateBasis='capture', measuredAt='2026-04-07'))
+        records.append(dict(id='corrected', dateBasis='capture', captureDay='2026-04-07', measuredAt='2026-04-07T09:00:00+09:00'))
         def summaries(route):
             offset = int(parse_qs(urlsplit(route.request.url).query)['offset'][0])
             items = records if '/p1/' in route.request.url else [
                 dict(id='analysis-only', dateBasis='analysis_start', measuredAt=rows[1]['latestMeasuredAt'])]
+            if '/p3/' in route.request.url:
+                items = [dict(id='late', dateBasis='legacy_capture', measuredAt='2026-04-07T07:00:00Z')]
             route.fulfill(json=dict(offset=offset, limit=20, total=len(items), items=items[offset:offset+20]))
         self.page.route('**/recording-summaries?*', summaries)
         self.page.route('**/recordings/analysis-only', lambda r: r.fulfill(json=dict(
@@ -144,7 +148,9 @@ class MobileResultMetricTests(unittest.TestCase):
         expect(cards.filter(has_text='p1')).to_contain_text('최근 촬영일 2026.04.07')
         expect(cards.filter(has_text='p2')).to_contain_text('촬영일 미확인')
         self.page.get_by_role('combobox', name='목록 정렬').select_option('old')
-        expect(cards.last).to_contain_text('p2')
+        expect(cards).to_contain_text(['p1', 'p3', 'p2'])
+        self.page.get_by_role('combobox', name='목록 정렬').select_option('recent')
+        expect(cards).to_contain_text(['p3', 'p1', 'p2'])
 
     def open_sort_list(self, supported):
         rows = []

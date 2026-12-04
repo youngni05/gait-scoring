@@ -71,6 +71,11 @@ const pad = (n: number) => String(n).padStart(2, '0');
 const seoulDate = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul' });
 const seoulTime = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', hour: 'numeric', minute: '2-digit', hour12: true });
 const hasOffset = (iso: string) => /(?:Z|[+-]\d{2}:\d{2})$/i.test(iso);
+export function captureTimeValue(stamp: string): number {
+  if (hasOffset(stamp)) return Date.parse(stamp);
+  const local = stamp.length === 10 ? stamp + 'T00:00:00' : stamp;
+  return Date.parse(local + '+09:00');
+}
 export const displayDay = (iso: string) => hasOffset(iso) ? seoulDate.format(new Date(iso)) : iso.slice(0, 10);
 export const fmtDate = (iso: string) => iso ? displayDay(iso).replaceAll('-', '.') : '촬영일 미확인';
 export const fmtWeekday = (iso: string) => iso ? WEEKDAY[new Date(displayDay(iso) + 'T12:00:00').getDay()] : '';

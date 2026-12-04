@@ -3,7 +3,7 @@
  * 메모리에만 저장하므로 새로고침하면 예시 데이터로 돌아간다.
  */
 import { getDemo } from './demo';
-import { SEED_RECORDS, SEED_SUBJECTS, ageOn, fmtCompact, makeCurves, type ResultRecord, type Subject } from './mock';
+import { SEED_RECORDS, SEED_SUBJECTS, ageOn, captureTimeValue, fmtCompact, makeCurves, type ResultRecord, type Subject } from './mock';
 import { AnalysisFailedError, LoginFailedError, type GaitDataSource, type SubjectSummary } from './source';
 
 let subjects: Subject[] = [...SEED_SUBJECTS];
@@ -48,8 +48,8 @@ export const mockSource: GaitDataSource = {
     return subjects.map<SubjectSummary>((s) => {
       const mine = records.filter(r => r.subjectId === s.id);
       const starts = mine.flatMap(r => r.analysisStartedAt ? [r.analysisStartedAt] : []);
-      const captures = mine.flatMap(r => r.captureDay ? [r.captureDay] : []);
-      const latestCapturedAt = captures.sort().at(-1) ?? null;
+      const captures = mine.flatMap(r => r.captureDay ? [r.measuredAt] : []);
+      const latestCapturedAt = captures.sort((a,b) => captureTimeValue(b) - captureTimeValue(a))[0] ?? null;
       const resultCount = mine.filter(r => r.serverState !== 'pending' && r.serverState !== 'failed').length;
       return { ...s, latestMeasuredAt: starts.sort((a,b) => Date.parse(b) - Date.parse(a))[0] ?? null, latestCapturedAt, resultCount };
     });

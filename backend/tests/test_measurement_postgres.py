@@ -264,7 +264,7 @@ class MeasurementPostgresTests(unittest.TestCase):
             code, rows, _ = self.http("/team/participant-summaries")
             self.assertEqual(code, 200)
             stamp = next(row["latestCapturedAt"] for row in rows if row["id"] == str(self.participant_id))
-            return stamp
+            return datetime.fromisoformat(stamp.replace("Z", "+00:00")) if stamp else None
 
         def add_record(captured):
             with Session(self.engine) as db:
@@ -280,12 +280,12 @@ class MeasurementPostgresTests(unittest.TestCase):
         self.assertIsNone(latest_capture())
         add_record(datetime(2025, 7, 1, 16, tzinfo=timezone.utc))  # July 2 in Korea
         latest_id = add_record(datetime(2025, 8, 1, tzinfo=timezone.utc))
-        self.assertEqual(latest_capture(), "2025-08-01")
+        self.assertEqual(latest_capture(), datetime(2025, 8, 1, tzinfo=timezone.utc))
         endpoint = f"/team/participants/{self.participant_id}/recordings/{latest_id}/capture-day"
         self.assertEqual(self.http(endpoint, "PATCH", {"previous_day": "2025-08-01", "day": "2025-06-01"})[0], 204)
-        self.assertEqual(latest_capture(), "2025-07-02")
+        self.assertEqual(latest_capture(), datetime(2025, 7, 1, 16, tzinfo=timezone.utc))
         self.assertEqual(self.http(endpoint, "PATCH", {"previous_day": "2025-06-01", "day": "2025-09-01"})[0], 204)
-        self.assertEqual(latest_capture(), "2025-09-01")
+        self.assertEqual(latest_capture(), datetime(2025, 9, 1, tzinfo=timezone(timedelta(hours=9))))
 
     def test_shared_capture_survives_disconnect_and_replay(self):
         from unittest.mock import patch

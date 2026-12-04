@@ -6,7 +6,7 @@ from typing import Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
-from sqlalchemy import Date, case, cast, delete, func, or_, select, text
+from sqlalchemy import case, delete, func, or_, select, text
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session, defer
 
@@ -113,8 +113,7 @@ record_date = func.coalesce(GaitMeasurement.corrected_capture_at,
 
 def subject_summary_query():
     readable = or_(GaitMeasurement.analysis_status.is_(None), GaitMeasurement.analysis_status == "ready")
-    latest_capture = cast(func.timezone("Asia/Seoul", func.max(func.coalesce(
-        GaitMeasurement.corrected_capture_at, GaitMeasurement.measured_at))), Date)
+    latest_capture = func.max(func.coalesce(GaitMeasurement.corrected_capture_at, GaitMeasurement.measured_at))
     return (select(Participant, func.max(GaitMeasurement.analysis_started_at), latest_capture,
                    func.count(GaitAnalysisResult.id).filter(readable))
             .outerjoin(GaitMeasurement, GaitMeasurement.participant_id == Participant.id)
