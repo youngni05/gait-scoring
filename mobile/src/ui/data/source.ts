@@ -28,7 +28,10 @@ export class AnalysisFailedError extends Error {
   }
 }
 
+export type ResultSort = 'newest' | 'oldest';
+
 export interface ResultPage {
+  sort?: ResultSort;
   items: (ResultRecord & { stepTimeGapSeconds?: number | null })[];
   total: number;
   offset: number;
@@ -44,7 +47,7 @@ export interface GaitDataSource {
 
   listSubjects(signal?: AbortSignal): Promise<SubjectSummary[]>;
   getSubjectSummary(id: string, signal?: AbortSignal): Promise<SubjectSummary | null>;
-  listResultPage(subjectId: string, offset: number, signal?: AbortSignal): Promise<ResultPage>;
+  listResultPage(subjectId: string, offset: number, signal?: AbortSignal, sort?: ResultSort): Promise<ResultPage>;
   getSubject(id: string, signal?: AbortSignal): Promise<Subject | null>;
   createSubject(input: SubjectInput): Promise<Subject>;
   updateSubject(id: string, input: SubjectInput): Promise<Subject>;

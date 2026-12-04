@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { PageError, PageLoading, TopBar } from '../components/layout';
 import { ChevronRightIcon, SortIcon, TrashIcon, TriangleAlertIcon, UserIcon, VideoIcon } from '../components/icons';
-import { dataSource, fmtDate, fmtTime, fmtWeekday, type ResultRecord } from '../data';
+import { dataSource, fmtDate, fmtTime, fmtWeekday, type ResultRecord, type ResultSort } from '../data';
 import { useNavigate, useParams } from '../router';
 import { useAsync } from '../session';
 import { NotFound } from './NotFound';
@@ -12,17 +12,20 @@ export function ResultListPage() {
   const { subjectId = '' } = useParams();
   const navigate = useNavigate();
   const [offset, setOffset] = useState(0);
+  const [sort, setSort] = useState<ResultSort>('newest');
   const [selected, setSelected] = useState<ResultRecord | null>(null);
   const { data, loading, error, reload } = useAsync(
-    (signal) => Promise.all([dataSource.getSubject(subjectId, signal), dataSource.listResultPage(subjectId, offset, signal)]),
-    [subjectId, offset],
+    (signal) => Promise.all([dataSource.getSubject(subjectId, signal), dataSource.listResultPage(subjectId, offset, signal, sort)]),
+    [subjectId, offset, sort],
   );
   const back = () => navigate(`/subjects/${subjectId}`);
-  if (loading) return <PageLoading title="이전 결과" nav="back" onNav={back} />;
+  if (loading && !data) return <PageLoading title="이전 결과" nav="back" onNav={back} />;
   if (error || !data) return <PageError title="이전 결과" onNav={back} onRetry={reload} />;
   const [subject, page] = data;
   const records = page.items;
   if (!subject) return <NotFound />;
+  if (subject.id !== subjectId) return <PageLoading title="이전 결과" nav="back" onNav={back} />;
+  const appliedSort = page.sort ?? 'newest';
 
 
   if (page.total === 0) {
@@ -57,14 +60,22 @@ export function ResultListPage() {
         <p style={{ fontSize: 'var(--text-body)', fontWeight: 700 }}>
           분석 기록 <span className="primary">{page.total}건</span>
         </p>
-        <p style={{ fontSize: 'var(--text-caption)', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 4 }} className="muted">
-          <SortIcon size={16} /> 최신순
-        </p>
+        <label className="record-sort">
+          <SortIcon size={16} />
+          <select aria-label="결과 정렬" aria-describedby={page.sort ? undefined : 'result-sort-note'} value={appliedSort} onChange={event => {
+            setSort(event.target.value === 'oldest' ? 'oldest' : 'newest');
+            setOffset(0);
+          }}>
+            <option value="newest">최신순</option>
+            <option value="oldest" disabled={!page.sort}>오래된 순</option>
+          </select>
+        </label>
       </div>
+      {!page.sort && <p id="result-sort-note" className="muted" style={{ margin: '0 20px 12px' }}>현재 서버에서는 최신순으로만 조회할 수 있습니다.</p>}
 
-      <ul className="record-cards">
+      <ul className="record-cards" aria-busy={loading}>
         {records.map((r, i) => {
-          const isLatest = offset === 0 && i === 0;
+          const isLatest = page.offset + i === (appliedSort === 'newest' ? 0 : page.total - 1);
           const partial = Object.keys(r.missing).length > 0;
           const gap = r.stepTimeGapSeconds;
           const hasGapMetric = gap !== undefined;
@@ -141,9 +152,9 @@ export function ResultListPage() {
           else reload();
         }} />}
       <nav aria-label="결과 목록 페이지" className="record-pagination">
-        <button className="btn btn-outline" disabled={offset === 0} onClick={()=>setOffset(Math.max(0,offset-20))}>이전 페이지</button>
-        <span>{Math.floor(offset/20)+1} / {Math.max(1,Math.ceil(page.total/20))}</span>
-        <button className="btn btn-outline" disabled={offset+20 >= page.total} onClick={()=>setOffset(offset+20)}>다음 페이지</button>
+        <button className="btn btn-outline" disabled={loading || page.offset === 0} onClick={()=>setOffset(Math.max(0,page.offset-20))}>이전 페이지</button>
+        <span>{Math.floor(page.offset/20)+1} / {Math.max(1,Math.ceil(page.total/20))}</span>
+        <button className="btn btn-outline" disabled={loading || page.offset+20 >= page.total} onClick={()=>setOffset(page.offset+20)}>다음 페이지</button>
       </nav>
     </div>
   );
