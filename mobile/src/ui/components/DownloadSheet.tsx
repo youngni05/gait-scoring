@@ -3,15 +3,29 @@
  * 파일 형식이 아직 정해지지 않았다. 지금은 가상 데이터 구현이 진행 모습만 흉내 낸다.
  */
 import { useEffect, useState } from 'react';
+import { ApiError } from '../../api/client';
 import { dataSource, fmtCompact, fmtDate, type ResultRecord } from '../data';
 import { LoadingMark } from './brand';
 import { CheckCircleIcon, CheckIcon, CloseIcon, FileIcon, RotateIcon } from './icons';
 
 type Phase = 'preparing' | 'done' | 'fail';
 
+function downloadGuidance(error: unknown): string {
+  if (error instanceof ApiError) {
+    if (error.status >= 500 && error.status < 600) {
+      return '서버에서 결과를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.';
+    }
+    if (error.code === 'NETWORK' && navigator.onLine === false) {
+      return '인터넷 연결을 확인한 뒤 다시 시도해 주세요.';
+    }
+  }
+  return '다시 시도해 주세요.';
+}
+
 export function DownloadSheet({ record, name, onClose }: { record: ResultRecord; name: string; onClose: () => void }) {
   const [phase, setPhase] = useState<Phase>('preparing');
   const [attempt, setAttempt] = useState(0);
+  const [guidance, setGuidance] = useState('');
   const fileName = record.live ? "gait-"+record.id+".json" : `${name}_보행분석결과_${fmtCompact(record.measuredAt)}`;
 
   useEffect(() => {
@@ -19,7 +33,12 @@ export function DownloadSheet({ record, name, onClose }: { record: ResultRecord;
     setPhase('preparing');
     Promise.resolve().then(() => alive ? dataSource.downloadResult(record.id) : undefined)
       .then(() => alive && setPhase('done'))
-      .catch(() => alive && setPhase('fail'));
+      .catch((error: unknown) => {
+        if (alive) {
+          setGuidance(downloadGuidance(error));
+          setPhase('fail');
+        }
+      });
     return () => {
       alive = false;
     };
@@ -74,12 +93,8 @@ export function DownloadSheet({ record, name, onClose }: { record: ResultRecord;
           <div
             style={{ marginTop: 24, borderRadius: 'var(--r-md)', border: '2px solid rgb(244 33 46 / .25)', background: 'rgb(244 33 46 / .05)', padding: 16 }}
           >
-            <p style={{ fontSize: 'var(--text-caption)', fontWeight: 700, color: 'var(--danger)' }}>원인</p>
             <p style={{ marginTop: 4, fontSize: 'var(--text-body)', fontWeight: 700, lineHeight: 1.4 }}>
-              휴대폰 저장 공간이 부족하거나 네트워크 연결이 불안정합니다.
-            </p>
-            <p style={{ marginTop: 8, fontSize: 'var(--text-caption)', lineHeight: 1.6, color: 'var(--fg-70)' }}>
-              저장 공간과 인터넷 연결을 확인한 뒤 다시 시도해 주세요.
+              {guidance}
             </p>
           </div>
         ) : (
