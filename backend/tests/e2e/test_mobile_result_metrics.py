@@ -319,7 +319,7 @@ class MobileResultMetricTests(unittest.TestCase):
         expect(sort).to_be_focused()
 
     def test_favorite_moves_within_search_and_survives_reload(self):
-        rows = [dict(id=name, name=name, birth='', latestMeasuredAt=None, resultCount=0, isFavorite=False)
+        rows = [dict(id=name, name=name, birth='', latestMeasuredAt=None, latestCapturedAt=None, resultCount=0, isFavorite=False)
                 for name in ('김민수', '김영수', '박지수')]
         self.page.route('**/api/team/participant-summaries', lambda route: route.fulfill(json=rows))
 
