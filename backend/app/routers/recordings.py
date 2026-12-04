@@ -201,11 +201,11 @@ def recording_summaries(participant_id: UUID, offset: int = Query(0, ge=0),
                         limit: int = Query(20, ge=1, le=20), sort: Literal["newest", "oldest"] = "newest",
                         db: Session = Depends(get_db)):
     require_participant(db, participant_id)
-    total = db.scalar(select(func.count(GaitMeasurement.id)).where(GaitMeasurement.participant_id == participant_id))
-    rows = db.execute(text(summary_sql(sort)), dict(participant_id=participant_id, offset=offset, limit=limit)).mappings()
+    rows = db.execute(text(summary_sql(sort)), dict(participant_id=participant_id, offset=offset, limit=limit)).mappings().all()
+    total = rows[0]["total"]
     items = [dict(id=m["id"], subjectId=m["participant_id"], measuredAt=m["corrected_day"] or m["measured_at"] or "",
                   dateBasis=m["date_basis"], ageAtCapture=m["age"], heightAtCapture=m["height_cm"],
                   fileName=m["file_name"] or "", serverState=m["analysis_status"] or "legacy",
                   gdi=m["gdi_score"], cadence=m["cadence_spm"], symmetry=None, curves={}, missing={},
-                  preview=m["preview"]) for m in rows]
+                  preview=m["preview"]) for m in rows if m["id"] is not None]
     return dict(items=items, total=total, offset=offset, limit=limit, sort=sort)

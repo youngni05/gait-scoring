@@ -27,10 +27,11 @@ os.environ.setdefault("JWT_SECRET_KEY", secrets.token_urlsafe(32))
 
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import create_engine, select, func, text
+from sqlalchemy import create_engine, event, select, func, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
 from app.models import GaitAnalysisResult, GaitMeasurement, MeasurementRequest, Participant, User
+from app.routers.recordings import recording_summaries
 from app.security import create_access_token, hash_password
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -293,6 +294,42 @@ class MeasurementPostgresTests(unittest.TestCase):
         self.assertEqual(self.http(f"/measurements/{self.key}/result")[1]["analysis_result"]["report_json"], row["live"])
         self.assertEqual(self.http(path + "/" + self.key, "DELETE")[0], 204)
         self.assertEqual(self.http(detail)[0], 404)
+
+    def test_recording_summary_total_and_rows_share_a_snapshot(self):
+        def add_record(record_id, day):
+            with Session(self.engine) as writer:
+                writer.add(GaitMeasurement(id=record_id, participant_id=self.participant_id,
+                    created_by=self.user_id, keypoints_json={}, extractor_name="synthetic", extractor_version="1",
+                    measured_at=datetime(2026, 1, day, tzinfo=timezone.utc)))
+                writer.commit()
+
+        first_id, latest_id = uuid4(), uuid4()
+        inserted = False
+
+        def insert_after_measurement_read(conn, cursor, statement, parameters, context, executemany):
+            nonlocal inserted
+            if not inserted and "gait_measurements" in statement.lower():
+                add_record(latest_id, 2)
+                inserted = True
+
+        with self.engine.connect() as connection, Session(connection) as reader:
+            def page(offset=0):
+                return recording_summaries(self.participant_id, offset=offset, limit=20, sort="oldest", db=reader)
+
+            empty = page()
+            self.assertEqual((empty["total"], empty["items"]), (0, []))
+            add_record(first_id, 1)
+            event.listen(connection, "after_cursor_execute", insert_after_measurement_read)
+            try:
+                during_insert = page()
+            finally:
+                event.remove(connection, "after_cursor_execute", insert_after_measurement_read)
+            self.assertTrue(inserted)
+            self.assertEqual((during_insert["total"], [m["id"] for m in during_insert["items"]]), (1, [first_id]))
+            refreshed = page()
+            self.assertEqual((refreshed["total"], [m["id"] for m in refreshed["items"]]), (2, [first_id, latest_id]))
+            past_end = page(offset=20)
+            self.assertEqual((past_end["total"], past_end["items"]), (2, []))
 
     def test_team_summary_projection_and_legacy_compatibility(self):
         from app.models import GaitAnalysisResult

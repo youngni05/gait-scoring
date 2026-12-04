@@ -50,7 +50,7 @@ _VISIT_PREVIEW = _PREVIEW % dict(
 )
 
 _SUMMARY_SELECT = """
-SELECT m.id, m.participant_id, CAST(m.corrected_capture_at AT TIME ZONE 'Asia/Seoul' AS date) AS corrected_day,
+SELECT m.id, m.participant_id, m.received_at, CAST(m.corrected_capture_at AT TIME ZONE 'Asia/Seoul' AS date) AS corrected_day,
        CASE WHEN m.corrected_capture_at IS NOT NULL THEN m.corrected_capture_age ELSE m.age END AS age, m.analysis_status,
        coalesce(m.corrected_capture_at, m.analysis_started_at, m.measured_at) AS measured_at,
        CASE WHEN m.corrected_capture_at IS NOT NULL THEN 'capture'
@@ -67,9 +67,18 @@ WHERE m.participant_id = :participant_id
 
 def summary_sql(sort):
     date_order, id_order = ("ASC NULLS FIRST", "DESC") if sort == "oldest" else ("DESC NULLS LAST", "ASC")
-    return _SUMMARY_SELECT + f"""
-ORDER BY measured_at {date_order}, m.received_at {date_order}, m.id {id_order}
-LIMIT :limit OFFSET :offset
+    order = f"measured_at {date_order}, received_at {date_order}, id {id_order}"
+    return f"""
+WITH page AS (
+    {_SUMMARY_SELECT}
+    ORDER BY {order}
+    LIMIT :limit OFFSET :offset
+), totals AS (
+    SELECT count(*) AS total FROM gait_measurements WHERE participant_id = :participant_id
+)
+SELECT totals.total, page.*
+FROM totals LEFT JOIN page ON TRUE
+ORDER BY {order}
 """
 
 # Only dated, analyzed captures enter the compact subject card. The full history
