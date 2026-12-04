@@ -6,6 +6,20 @@ export { reportFilename } from './report-pdf-data.mjs';
 const finite = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n);
 const number = (n: unknown, digits = 1) => finite(n) ? n.toFixed(digits) : '—';
 
+let reportFont: Promise<FontFace> | undefined;
+async function loadReportFont() {
+  if (!reportFont) {
+    const base = new URL(import.meta.env.BASE_URL, document.baseURI);
+    const url = new URL('fonts/wanted-sans/WantedSansVariable.woff2', base);
+    // A failed CSS FontFace cannot be loaded again. A fresh report face lets the
+    // download retry recover after a transient network failure without reloading.
+    reportFont = new FontFace('HappyWalk Report', `url("${url.href}")`, {weight: '100 900'}).load()
+      .then(face => { document.fonts.add(face); return face; })
+      .catch(error => { reportFont = undefined; throw error; });
+  }
+  await reportFont;
+}
+
 // A single portrait page in the reference design’s proportions with a JPEG image XObject. Offsets are PDF byte offsets.
 async function pdfPage(canvas: HTMLCanvasElement) {
   const jpg = await new Promise<Blob>((resolve,reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(Error('JPEG encoding failed')), 'image/jpeg', 0.95));
@@ -43,10 +57,7 @@ export async function createReportPdf(subject: Subject, record: ResultRecord, re
   const history = reportHistory(subject.id, record, records);
   // Rasterize with the app's bundled Korean font, then embed the image in the PDF.
   // PDF viewers do not need Korean fonts installed and no remote font service is used.
-  for (const weight of [400, 700]) {
-    const faces = await document.fonts.load(weight + ' 16px "Wanted Sans"', '보행 검사 결과 보고서');
-    if (!faces.length) throw Error('보고서 한글 글꼴을 불러오지 못했습니다.');
-  }
+  await loadReportFont();
   const canvas = document.createElement('canvas');
   canvas.width = 1588;
   canvas.height = 2482;
@@ -62,7 +73,7 @@ export async function createReportPdf(subject: Subject, record: ResultRecord, re
     if (border) { ctx!.strokeStyle = '#e5e7eb'; ctx!.stroke(); }
   }
   function label(value: string, x: number, y: number, size = 16, bold = false, color = ink, width = 700) {
-    ctx!.font = (bold ? '700 ' : '400 ') + size + 'px "Wanted Sans", sans-serif';
+    ctx!.font = (bold ? '700 ' : '400 ') + size + 'px "HappyWalk Report", sans-serif';
     ctx!.fillStyle = color;
     ctx!.fillText(value, x, y, width);
   }

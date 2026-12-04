@@ -7,7 +7,7 @@ import json
 import os
 from pathlib import Path
 import unittest
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
 from playwright.sync_api import sync_playwright, expect
 
@@ -77,7 +77,8 @@ class PdfDownloadTests(unittest.TestCase):
                         return route.fulfill(status=500, json=dict(detail='synthetic unavailable'))
                     return route.fulfill(json=fixture(selected))
                 if path.endswith('/recordings'):
-                    return route.fulfill(status=500, json={}) if history_failure else route.fulfill(json=rows)
+                    offset = int(parse_qs(urlparse(route.request.url).query).get('offset', ['0'])[0])
+                    return route.fulfill(status=500, json={}) if history_failure else route.fulfill(json=rows[offset:offset+20])
                 if path.endswith('/me'):
                     return route.fulfill(json=dict(id='synthetic-user', login_id='PDF 검증'))
                 return route.fulfill(status=404, json={})
@@ -101,9 +102,9 @@ class PdfDownloadTests(unittest.TestCase):
         expect(page.get_by_role('button', name='결과 다운로드', exact=True)).to_be_visible()
         return page, requests
 
-    def download(self, page, name):
+    def download(self, page, name, button='결과 다운로드'):
         with page.expect_download() as pending:
-            page.get_by_role('button', name='결과 다운로드', exact=True).click()
+            page.get_by_role('button', name=button, exact=True).click()
         downloaded = pending.value
         self.assertEqual(downloaded.suggested_filename, '보행 검사 결과 보고서.pdf')
         path = self.output/(name+'.pdf')
@@ -116,7 +117,7 @@ class PdfDownloadTests(unittest.TestCase):
         return page.evaluate('window.pdfLabels')
 
     def test_single_and_four_and_ten_history(self):
-        for total, selected, count in [(1,1,1), (4,4,4), (14,14,10), (14,4,4)]:
+        for total, selected, count in [(1,1,1), (4,4,4), (14,14,10), (14,4,4), (24,24,10)]:
             with self.subTest(total=total, selected=selected):
                 page, requests = self.open_report(total, selected)
                 labels = self.download(page, f'history-{total}-selected-{selected}')
@@ -145,18 +146,25 @@ class PdfDownloadTests(unittest.TestCase):
     def test_detail_failure_does_not_export_stale_values(self):
         page, _ = self.open_report(4,4,detail_failure=True)
         downloads = []
-        page.on('download', downloads.append)
+        page.on('download', lambda download: downloads.append(download))
         page.get_by_role('button', name='결과 다운로드', exact=True).click()
         expect(page.get_by_role('heading', name='다운로드하지 못했습니다')).to_be_visible()
         self.assertEqual(downloads, [])
+        page.route('**/recordings/pdf-exam-4', lambda route: route.fulfill(json=fixture(4)))
+        labels = self.download(page, 'detail-retry', button='다시 시도')
+        self.assertIn('좌 84.0  /  우 80.0', labels)
 
     def test_font_failure_does_not_export_unreadable_korean(self):
         page, _ = self.open_report(4,4,font_failure=True)
         downloads = []
-        page.on('download', downloads.append)
+        page.on('download', lambda download: downloads.append(download))
         page.get_by_role('button', name='결과 다운로드', exact=True).click()
         expect(page.get_by_role('heading', name='다운로드하지 못했습니다')).to_be_visible()
         self.assertEqual(downloads, [])
+        page.route('**/*.woff2', lambda route: route.fulfill(
+            path=ROOT/'mobile/dist/fonts/wanted-sans/WantedSansVariable.woff2'))
+        labels = self.download(page, 'font-retry', button='다시 시도')
+        self.assertIn(PERSON['name'], labels)
 
 
 if __name__ == '__main__':
