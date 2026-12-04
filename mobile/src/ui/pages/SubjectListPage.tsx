@@ -32,14 +32,15 @@ export function SubjectListPage() {
       setSaving(null);
     }
   }
-  const list = (data ?? []).map(s => ({ ...s, isFavorite: saved[s.id] ?? s.isFavorite ?? false }));
+  const list = data ?? [];
   const codes = useMemo(() => namesakeCodes(data ?? []), [data]);
   const empty = !loading && !error && list.length === 0;
   const keyword = q.trim();
   const searched = keyword ? list.filter(s => s.name.includes(keyword)) : list;
   const today = displayDay(new Date().toISOString());
   const shown = searched.filter(s => matchesSubject(s, filters, today)).sort((a, b) => {
-    if (a.isFavorite !== b.isFavorite) return a.isFavorite ? -1 : 1;
+    const favoriteOrder = Number(!!b.isFavorite) - Number(!!a.isFavorite);
+    if (favoriteOrder) return favoriteOrder;
     if (order !== 'name') {
       if (!!a.latestMeasuredAt !== !!b.latestMeasuredAt) return a.latestMeasuredAt ? -1 : 1;
       if (a.latestMeasuredAt && b.latestMeasuredAt) {
@@ -48,7 +49,7 @@ export function SubjectListPage() {
       }
     }
     return a.name.localeCompare(b.name, 'ko') || a.id.localeCompare(b.id);
-  });
+  }).map(s => ({ ...s, isFavorite: saved[s.id] ?? s.isFavorite ?? false }));
 
   return (
     <div className={`screen ${empty ? '' : 'has-cta'}`}>

@@ -206,9 +206,10 @@ ol, ul { list-style: none; }
 }
 .subject-cards { padding: 16px 20px 0; }
 .subject-card { position: relative; }
-.subject-card .list-btn { padding-right: 60px; }
-.subject-card .favorite-btn { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; font-size: 1.5rem; }
-.favorite-btn[aria-pressed="true"] { color: var(--primary); }
+.subject-card .list-btn { padding-right: 48px; }
+.subject-card .chev { position: absolute; right: 16px; bottom: 14px; }
+.subject-card .favorite-btn { position: absolute; right: 3px; top: 1px; width: 44px; height: 44px; font-size: 1rem; line-height: 1; color: var(--fg-50); }
+.subject-card .favorite-btn[aria-pressed="true"] { color: var(--primary); }
 .record-cards { padding: 0 20px; }
 .subject-cards, .record-cards {
   display: grid; gap: 12px; align-items: start;
