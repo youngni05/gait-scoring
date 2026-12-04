@@ -81,9 +81,11 @@ class MobileResultMetricTests(unittest.TestCase):
             summary['measuredAt'] = f'2026-01-{day}T12:00:00Z'
             rows.append(summary)
         pending = []
+        requested_sorts = []
 
         def summaries(route):
             sort = parse_qs(urlsplit(route.request.url).query)['sort'][0]
+            requested_sorts.append(sort)
             body = dict(items=rows, total=2, offset=0, limit=20)
             if supported:
                 body['sort'] = sort
@@ -98,22 +100,28 @@ class MobileResultMetricTests(unittest.TestCase):
             json=dict(id='p1', name='합성 대상자', gender='F', birth_date=None, height_cm=None)))
         self.page.add_init_script("sessionStorage.setItem('team-access-token','synthetic-test')")
         self.page.goto(self.ui+'/#/subjects/p1/results')
-        return pending
+        return pending, requested_sorts
 
     def test_legacy_server_only_offers_newest_sort(self):
-        self.open_sort_list(supported=False)
+        _, requested_sorts = self.open_sort_list(supported=False)
         sort = self.page.get_by_role('combobox', name='결과 정렬')
         cards = self.page.locator('.record-btn')
+        expect(sort.get_by_role('option', name='오래된 순')).to_have_js_property('disabled', True)
+        expect(self.page.get_by_text('현재 서버에서는 최신순으로만 조회할 수 있습니다.')).to_be_visible()
+        self.assertTrue(requested_sorts)
+        self.assertEqual(set(requested_sorts), {'newest'})
+        before_keypress = requested_sorts.copy()
+        sort.focus()
+        sort.press('ArrowDown')
         expect(sort).to_have_value('newest')
         expect(cards.first).to_contain_text('2026.01.02')
         expect(cards.last).to_contain_text('2026.01.01')
         expect(cards.first.get_by_text('최신', exact=True)).to_be_visible()
         expect(cards.last.get_by_text('최신', exact=True)).to_have_count(0)
-        expect(sort.get_by_role('option', name='오래된 순')).to_be_disabled()
-        expect(self.page.get_by_text('현재 서버에서는 최신순으로만 조회할 수 있습니다.')).to_be_visible()
+        self.assertEqual(requested_sorts, before_keypress)
 
     def test_keyboard_sort_keeps_focus_while_loading_and_after_results_arrive(self):
-        pending = self.open_sort_list(supported=True)
+        pending, _ = self.open_sort_list(supported=True)
         sort = self.page.get_by_role('combobox', name='결과 정렬')
         cards = self.page.locator('.record-btn')
         expect(cards.first).to_contain_text('2026.01.02')
