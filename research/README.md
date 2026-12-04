@@ -18,4 +18,6 @@
 | [점수와 변화는 얼마나 잘 맞았나?](questions/04-validation.md) | 별도 평가 222명에서 검사실 GDI와의 평균 절대오차는 6.25점이었다. 반복 방문에서는 검사실 GDI의 큰 변화를 일부 따라갔지만 작은 변화는 구별하기 어려웠다. 보호자 설문에서 보행능력이 떨어졌을 때 예측도 낮아진 비율은 사람별 평균 39.7%였다. |
 | [GDI와 함께 무엇을 보면 좋을까?](questions/05-complementary-measures.md) | 비슷한 속도에서도 GDI가 기능 차이를 일부 구별했고, GDI가 비슷한 사람도 속도·리듬·무릎 움직임은 달랐다. |
 
+**짧은 왕복에서 GDI가 비는 이유.** 팀 촬영 36편 중 10편은 한 방향으로 이어지는 124프레임이 부족했다. 직선을 확인한 중앙 64프레임으로 1편에서 연구용 점수를 추가로 얻었다. [두 모델의 적용 기준과 검사실 GDI 비교](experiments/20261204-segment-hold.md)
+
 [실험 등록부 · 진행 상태와 상세 기록](experiments/README.md) · [전체 실험 기록](archive/README.md) · [논문 관련 실험](paper-related/README.md) · [모델 비교 결과](selected/README.md) · [모델 다운로드](https://github.com/youngni05/gait-scoring/releases/tag/research-snapshot-20261106)
