@@ -15,7 +15,7 @@ from app.capture_day import capture_day, corrected_report, edit_capture_day
 from app.db import get_db
 from app.recording_views import legacy_curves, RECENT_VISITS_SQL, summary_sql
 from app.deps import get_current_user
-from app.models import GaitAnalysisResult, GaitMeasurement, Participant, User
+from app.models import GaitAnalysisResult, GaitMeasurement, Participant, ParticipantFavorite, User
 from app.routers.measurements import require_participant
 
 router = APIRouter(prefix="/team", tags=["Shared recordings"], dependencies=[Depends(get_current_user)])
@@ -121,10 +121,34 @@ def subject_summary_query():
 
 
 @router.get("/participant-summaries")
-def summaries(db: Session = Depends(get_db)):
+def summaries(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    favorite = select(ParticipantFavorite.user_id).where(
+        ParticipantFavorite.user_id == user.id, ParticipantFavorite.participant_id == Participant.id
+    ).exists()
+    rows = db.execute(subject_summary_query().add_columns(favorite).order_by(Participant.name, Participant.id))
     return [dict(id=p.id, name=p.name, sex={"F": "여", "M": "남"}.get(p.gender), birth=p.birth_date or "",
-                 heightCm=p.height_cm and float(p.height_cm), latestMeasuredAt=latest, resultCount=count)
-            for p, latest, count in db.execute(subject_summary_query().order_by(Participant.name, Participant.id))]
+                 heightCm=p.height_cm and float(p.height_cm), latestMeasuredAt=latest, resultCount=count, isFavorite=starred)
+            for p, latest, count, starred in rows]
+
+
+@router.put("/participants/{participant_id}/favorite", status_code=204, response_class=Response)
+def add_favorite(participant_id: UUID, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    person = db.scalar(select(Participant.id).where(Participant.id == participant_id)
+                       .with_for_update(read=True, key_share=True))
+    if person is None:
+        raise HTTPException(404, "Participant not found")
+    db.execute(insert(ParticipantFavorite).values(user_id=user.id, participant_id=participant_id)
+               .on_conflict_do_nothing())
+    db.commit()
+    return Response(status_code=204)
+
+
+@router.delete("/participants/{participant_id}/favorite", status_code=204, response_class=Response)
+def remove_favorite(participant_id: UUID, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    db.execute(delete(ParticipantFavorite).where(
+        ParticipantFavorite.user_id == user.id, ParticipantFavorite.participant_id == participant_id))
+    db.commit()
+    return Response(status_code=204)
 
 
 def record_query():

@@ -9,6 +9,8 @@ import { AnalysisFailedError, LoginFailedError, type GaitDataSource, type Subjec
 let subjects: Subject[] = [...SEED_SUBJECTS];
 let records: ResultRecord[] = [...SEED_RECORDS];
 let seq = 1;
+const favorites = new Map<string, Set<string>>();
+let account = '';
 
 /** 서버 응답을 기다리는 시간을 흉내 낸다. 취소 신호가 오면 바로 멈춘다. */
 function wait(ms: number, signal?: AbortSignal): Promise<void> {
@@ -31,12 +33,19 @@ const FAIL_AT = 38;
 const RUN_MS = 6000;
 
 export const mockSource: GaitDataSource = {
-  async login() {
+  async login(username) {
     await wait(500);
     if (getDemo().login === 'fail') throw new LoginFailedError('아이디 또는 비밀번호가 올바르지 않습니다.');
+    account = username;
   },
 
-  logout() {},
+  logout() { account = ''; },
+  async setFavorite(id, favorite) {
+    const mine = favorites.get(account) ?? new Set<string>();
+    if (favorite) mine.add(id);
+    else mine.delete(id);
+    favorites.set(account, mine);
+  },
   async discardRejectedCapture() { return null; },
   async pendingCapture() { return null; },
 
@@ -49,7 +58,7 @@ export const mockSource: GaitDataSource = {
       const mine = records.filter(r => r.subjectId === s.id);
       const starts = mine.flatMap(r => r.analysisStartedAt ? [r.analysisStartedAt] : []);
       const resultCount = mine.filter(r => r.serverState !== 'pending' && r.serverState !== 'failed').length;
-      return { ...s, latestMeasuredAt: starts.sort((a,b) => Date.parse(b) - Date.parse(a))[0] ?? null, resultCount };
+      return { ...s, isFavorite: favorites.get(account)?.has(s.id) ?? false, latestMeasuredAt: starts.sort((a,b) => Date.parse(b) - Date.parse(a))[0] ?? null, resultCount };
     });
   },
 
