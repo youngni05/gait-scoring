@@ -39,14 +39,12 @@ export function SubjectListPage() {
   const searched = keyword ? list.filter(s => s.name.includes(keyword)) : list;
   const today = displayDay(new Date().toISOString());
   const shown = searched.filter(s => matchesSubject(s, filters, today)).sort((a, b) => {
+    if (order !== 'name' && !!a.latestCapturedAt !== !!b.latestCapturedAt) return a.latestCapturedAt ? -1 : 1;
     const favoriteOrder = Number(!!b.isFavorite) - Number(!!a.isFavorite);
     if (favoriteOrder) return favoriteOrder;
-    if (order !== 'name') {
-      if (!!a.latestCapturedAt !== !!b.latestCapturedAt) return a.latestCapturedAt ? -1 : 1;
-      if (a.latestCapturedAt && b.latestCapturedAt) {
-        const difference = captureTimeValue(a.latestCapturedAt) - captureTimeValue(b.latestCapturedAt);
-        if (difference) return order === 'old' ? difference : -difference;
-      }
+    if (order !== 'name' && a.latestCapturedAt && b.latestCapturedAt) {
+      const difference = captureTimeValue(a.latestCapturedAt) - captureTimeValue(b.latestCapturedAt);
+      if (difference) return order === 'old' ? difference : -difference;
     }
     return a.name.localeCompare(b.name, 'ko') || a.id.localeCompare(b.id);
   }).map(s => ({ ...s, isFavorite: saved[s.id] ?? s.isFavorite ?? false }));
