@@ -76,20 +76,21 @@ class MobileResultMetricTests(unittest.TestCase):
 
     def test_capture_sort_preserves_time_while_cards_show_only_korean_day(self):
         rows = [dict(id=name, name=name, birth='', sex=None, heightCm=None,
-                     latestCapturedAt=stamp, latestMeasuredAt="2026-12-01T00:00:00Z", resultCount=1) for name, stamp in [
-                         ('김오전', '2026-12-04T09:00:00+09:00'),
-                         ('이오후', '2026-12-04T07:00:00Z'),  # 16:00 on the same Korean day
-                         ('강미상', None)]]
+                     isFavorite=favorite, latestCapturedAt=stamp, latestMeasuredAt="2026-12-01T00:00:00Z", resultCount=1) for name, stamp, favorite in [
+                         ('김오전', '2026-12-04T09:00:00+09:00', False),
+                         ('이오후', '2026-12-04T07:00:00Z', False),  # 16:00 on the same Korean day
+                         ('홍미상', None, True)]]
         self.page.route('**/api/team/participant-summaries', lambda route: route.fulfill(json=rows))
         self.page.add_init_script("sessionStorage.setItem('team-access-token','synthetic-test')")
         self.page.goto(self.ui+'/#/subjects')
         sort = self.page.get_by_role('combobox', name='목록 정렬')
         cards = self.page.locator('.subject-cards .list-btn')
-        expect(cards).to_contain_text(['강미상', '김오전', '이오후'])
+        expect(sort).to_have_value('name')
+        expect(cards).to_contain_text(['홍미상', '김오전', '이오후'])
         sort.select_option('recent')
-        expect(cards).to_contain_text(['이오후', '김오전', '강미상'])
+        expect(cards).to_contain_text(['이오후', '김오전', '홍미상'])
         sort.select_option('old')
-        expect(cards).to_contain_text(['김오전', '이오후', '강미상'])
+        expect(cards).to_contain_text(['김오전', '이오후', '홍미상'])
         expect(cards.first).to_contain_text('최근 촬영일 2026.12.04')
         expect(cards.first).not_to_contain_text('09:00')
         expect(cards.last).to_contain_text('촬영일 미확인')
