@@ -65,6 +65,8 @@ jobs:
           npx --no-install tsc -p legacy-ui/tsconfig.json
           npx --no-install vite build legacy-ui
           node scripts/check-production-e2e.mjs --include-legacy
+      - name: Verify PDF downloads with synthetic records
+        run: python tests/report_pdf_browser.py
       - name: Run Chromium UI against real API and PostgreSQL
         working-directory: backend
         run: python -m unittest discover -s tests/e2e -v
