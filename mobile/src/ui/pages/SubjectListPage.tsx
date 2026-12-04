@@ -4,7 +4,7 @@ import { Avatar } from '../components/layout';
 import { AccountMenu } from '../components/AccountMenu';
 import { LoadingMark } from '../components/brand';
 import { ChevronRightIcon, ClearIcon, ClockIcon, PlusIcon, RotateIcon, SearchIcon, UserPlusIcon, UsersIcon } from '../components/icons';
-import { ageOn, dataSource, displayDay, fmtBirth, fmtDate } from '../data';
+import { ageOnDay, dataSource, displayDay, fmtBirth, fmtDate } from '../data';
 import { allSubjects, matchesSubject, SubjectFilters } from '../components/SubjectFilters';
 import { namesakeCodes } from '../data/namesakes';
 import { useNavigate } from '../router';
@@ -133,7 +133,7 @@ export function SubjectListPage() {
                     </span>
                   )}
                   <span style={{ display: 'block', marginTop: 2, fontSize: 'var(--text-body)', color: 'var(--fg-70)' }}>
-                    {[s.sex,s.birth && ageOn(s.birth)+'세',s.heightCm && s.heightCm+'cm'].filter(Boolean).join(' · ') || '등록 정보 미확인'}
+                    {[s.sex,s.birth && ageOnDay(s.birth, today)+'세',s.heightCm && s.heightCm+'cm'].filter(Boolean).join(' · ') || '등록 정보 미확인'}
                   </span>
                   {s.latestMeasuredAt ? (
                     <span className="primary" style={{ display: 'flex', alignItems: 'center', gap: 4, marginTop: 4, fontSize: 'var(--text-caption)', fontWeight: 600 }}>

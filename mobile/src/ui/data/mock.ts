@@ -61,6 +61,10 @@ export function ageOn(birth: string, on: Date = new Date()): number {
   return age;
 }
 
+export function ageOnDay(birth: string, day: string): number {
+  return ageOn(birth, new Date(day + 'T12:00:00'));
+}
+
 const pad = (n: number) => String(n).padStart(2, '0');
 
 // 촬영 날짜는 한국 날짜로 표시한다. 시간대가 없는 예시 기록은 입력된 날짜를 유지한다.

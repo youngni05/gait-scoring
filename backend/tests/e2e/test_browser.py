@@ -59,6 +59,7 @@ def seed_shared_birthday_record(engine, participant_id, user_id):
         conn.execute(text("""INSERT INTO gait_analysis_results
             (id,measurement_id,gdi_score,model_version,analyzed_at) VALUES (:id,:mid,85,'synthetic',now())"""),
             dict(id=uuid4(), mid=mid))
+    return mid
 
 
 class BrowserIntegrationTests(unittest.TestCase):

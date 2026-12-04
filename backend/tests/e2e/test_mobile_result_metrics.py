@@ -90,6 +90,29 @@ class MobileResultMetricTests(unittest.TestCase):
         sort.select_option('old')
         expect(cards).to_contain_text(['김오전', '이오후', '강미상'])
 
+    def test_age_filter_and_cards_use_korean_birthday_on_a_device_still_on_previous_day(self):
+        page = self.browser.new_page(timezone_id='America/Los_Angeles', viewport=dict(width=390, height=844))
+        self.addCleanup(page.close)
+        page.clock.set_fixed_time('2026-12-04T16:00:00Z')
+        rows = [dict(id=name, name=name, birth=birth, sex=None, heightCm=None,
+                     latestMeasuredAt=None, resultCount=0) for name, birth in [
+                         ('오늘생일', '1956-12-05'), ('내일생일', '1956-12-06')]]
+        page.route('**/api/team/participant-summaries', lambda route: route.fulfill(json=rows))
+        page.add_init_script("sessionStorage.setItem('team-access-token','synthetic-test')")
+        page.goto(self.ui+'/#/subjects')
+        self.assertEqual(page.evaluate('new Date().getDate()'), 4)
+        cards = page.locator('.subject-cards .list-btn')
+        expect(cards.filter(has_text='오늘생일')).to_contain_text('70세')
+        expect(cards.filter(has_text='내일생일')).to_contain_text('69세')
+        for band, name, age in [('70대', '오늘생일', '70세'), ('60대', '내일생일', '69세')]:
+            page.get_by_role('button', name='필터', exact=False).click()
+            dialog = page.get_by_role('dialog')
+            dialog.get_by_label('연령대').select_option(band)
+            dialog.get_by_role('button', name='1명 보기').click()
+            expect(cards).to_have_count(1)
+            expect(cards).to_contain_text(name)
+            expect(cards).to_contain_text(age)
+
     def test_namesakes_keep_their_identity_through_search_and_detail(self):
         examples = [
             ('abcdef10', ' 김민수 ', '1954-03-12'),

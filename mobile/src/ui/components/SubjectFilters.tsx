@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { ageOn, displayDay, type SubjectSummary } from '../data';
+import { ageOnDay, displayDay, type SubjectSummary } from '../data';
 import './subject-filters.css';
 
 export const allSubjects = { period: '전체', count: '전체', sex: '전체', age: '전체', start: '', end: '' };
@@ -9,7 +9,7 @@ export function matchesSubject(s: SubjectSummary, filters: Filters, today: strin
   if (filters.sex !== '전체' && s.sex !== filters.sex) return false;
   if (filters.age !== '전체') {
     if (!s.birth) return false;
-    const age = ageOn(s.birth, new Date(today + 'T12:00:00'));
+    const age = ageOnDay(s.birth, today);
     const group = age < 60 ? '60세 미만' : age < 70 ? '60대' : age < 80 ? '70대' : '80세 이상';
     if (!Number.isFinite(age) || group !== filters.age) return false;
   }

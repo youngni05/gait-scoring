@@ -74,9 +74,9 @@ export function ResultListPage() {
                   <div>
                     <p style={{ fontSize: 19, fontWeight: 800 }}>
                       {fmtDate(r.measuredAt)}{' '}
-                      <span style={{ fontSize: 15, fontWeight: 600 }} className="muted">({fmtWeekday(r.measuredAt)})</span>
+                      {r.measuredAt && <span style={{ fontSize: 15, fontWeight: 600 }} className="muted">({fmtWeekday(r.measuredAt)})</span>}
                     </p>
-                    <p style={{ fontSize: 14, marginTop: 2 }} className="muted">{fmtTime(r.measuredAt)} {r.dateBasis === 'legacy_capture' ? '촬영 (기존 기록)' : '분석 시작'}</p>
+                    {r.measuredAt && <p style={{ fontSize: 14, marginTop: 2 }} className="muted">{fmtTime(r.measuredAt)} {r.dateBasis === 'legacy_capture' ? '촬영 (기존 기록)' : '분석 시작'}</p>}
                   </div>
                   <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
                     {isLatest && <span className="pill pill-primary">최신</span>}
