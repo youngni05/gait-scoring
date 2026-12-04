@@ -152,6 +152,38 @@ class MobileResultMetricTests(unittest.TestCase):
         self.page.get_by_role('combobox', name='목록 정렬').select_option('recent')
         expect(cards).to_contain_text(['p3', 'p1', 'p2'])
 
+    def test_old_server_deletion_reloads_only_the_affected_subject(self):
+        rows = [dict(id=id, name=id, birth='', sex=None, heightCm=None, resultCount=1)
+                for id in ['affected', 'healthy']]
+        requests = []
+        def participants(route):
+            requests.append('participants')
+            route.fulfill(json=rows)
+        def summaries(route):
+            id = urlsplit(route.request.url).path.split('/')[-2]
+            offset = int(parse_qs(urlsplit(route.request.url).query)['offset'][0])
+            requests.append((id, offset))
+            if id == 'affected' and requests.count((id, 0)) == 1:
+                items = [dict(id='stale', dateBasis='capture', measuredAt='2026-06-10')] if offset == 0 else [dict(id='deleted')]
+                total = 2
+            else:
+                day = '2026-06-01' if id == 'affected' else '2026-06-05'
+                items, total = [dict(id=id+'-remaining', dateBasis='capture', measuredAt=day)], 1
+            route.fulfill(json=dict(offset=offset, limit=20, total=total, items=items))
+        self.page.route('**/api/team/participant-summaries', participants)
+        self.page.route('**/recording-summaries?*', summaries)
+        self.page.route('**/recordings/deleted', lambda route: route.fulfill(
+            status=404, json=dict(detail='Measurement not found')))
+        self.page.add_init_script("sessionStorage.setItem('team-access-token','synthetic-test')")
+        self.page.goto(self.ui+'/#/subjects')
+        cards = self.page.locator('.subject-cards .list-btn')
+        expect(cards.filter(has_text='affected')).to_contain_text('최근 촬영일 2026.06.01')
+        expect(cards.filter(has_text='healthy')).to_contain_text('최근 촬영일 2026.06.05')
+        self.page.get_by_role('combobox', name='목록 정렬').select_option('recent')
+        expect(cards).to_contain_text(['healthy', 'affected'])
+        self.assertCountEqual(requests, ['participants', ('affected', 0), ('affected', 1),
+                                         ('affected', 0), ('healthy', 0)])
+
     def open_sort_list(self, supported):
         rows = []
         for day in ['02', '01']:

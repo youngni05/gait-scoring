@@ -131,7 +131,7 @@ export const mockSource: GaitDataSource = {
     const rec: ResultRecord = {
       id: `GA-${fmtCompact(now.toISOString())}-${String(Math.floor(Math.random() * 9000) + 1000)}`,
       subjectId,
-      measuredAt: capture?.day || now.toISOString(),
+      measuredAt: (capture?.daySource === 'metadata' && capture.metadataTime) || capture?.day || now.toISOString(),
       analysisStartedAt: new Date(start).toISOString(),
       captureDay: capture?.day || null,
       ageAtCapture: capture?.day ? ageOn(subject.birth, new Date(capture.day + 'T12:00:00')) : null,

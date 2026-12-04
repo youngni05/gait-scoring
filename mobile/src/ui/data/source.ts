@@ -70,7 +70,7 @@ export interface GaitDataSource {
     video: File | null,
     onProgress: AnalysisProgress,
     signal?: AbortSignal,
-    capture?: {day:string; daySource?:CaptureDaySource; mode:"guided"|"fixed"; height:number|null; extractor?:"mediapipe"|"openpose"; serverPose?:boolean; poseModel?:PoseModel},
+    capture?: {day:string; metadataTime?:string|null; daySource?:CaptureDaySource; mode:"guided"|"fixed"; height:number|null; extractor?:"mediapipe"|"openpose"; serverPose?:boolean; poseModel?:PoseModel},
   ): Promise<ResultRecord>;
 
   /** 결과지를 파일로 내려받는다. 파일 형식은 추후 확정. */

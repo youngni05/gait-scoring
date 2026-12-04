@@ -1,4 +1,5 @@
 import { ApiError, errorMessage, type Participant } from '../../api/client';
+import { resolveRecordedAt } from '../../pose/recorded-at';
 import { extractCapture } from './analysis';
 import { teamApi } from './teamApi';
 import { readPending, keepPending, clearPending, markDelivery, withPendingLock, checkLease } from './pending-capture';
@@ -25,7 +26,7 @@ function captureStamp(record: ResultRecord): string | null | undefined {
   return record.captureDay;
 }
 
-async function legacyLatestCapture(id: string, signal?: AbortSignal) {
+async function legacyLatestCapture(id: string, signal?: AbortSignal, retryDeleted = true): Promise<string | null> {
   let latest: string | null = null;
   let offset = 0;
   for (;;) {
@@ -36,7 +37,13 @@ async function legacyLatestCapture(id: string, signal?: AbortSignal) {
     for (const row of page.items) {
       let stamp = captureStamp(row);
       if (stamp === undefined) {
-        const record = await getRecord(row.id, signal);
+        let record: ResultRecord;
+        try { record = await getRecord(row.id, signal); }
+        catch (error) {
+          if (!isMissing(error)) throw error;
+          if (retryDeleted) return legacyLatestCapture(id, signal, false);
+          continue;
+        }
         stamp = captureStamp(record);
         if (stamp === undefined) stamp = record.live?.record?.captured_at ?? record.live?.captured_at;
       }
@@ -164,7 +171,9 @@ export const liveSource:GaitDataSource = {
       await check();
       if (!pending) {
         if (!file) throw Error('복구할 요청이 없습니다. 영상을 선택해 주세요.');
-        const packet = await extractCapture(file,id,capture?.day ?? '',capture?.mode ?? 'guided',
+        const metadataTime = capture?.daySource === 'metadata' ? capture.metadataTime : null;
+        const { recordedAt } = resolveRecordedAt(metadataTime ? '' : capture?.day ?? '', metadataTime ?? null);
+        const packet = await extractCapture(file,id,recordedAt || null,capture?.mode ?? 'guided',
           signal ?? new AbortController().signal,progress,capture?.height ?? null,capture?.daySource,capture?.serverPose,capture?.poseModel);
         await check();
         const body = JSON.stringify({fileName:'촬영-'+packet.requestId,packet});

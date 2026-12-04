@@ -2,7 +2,7 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const {FrameAudit}=require('../.stage1-build/mobile/src/pose/frame-audit.js');
 const {CompleteFrameAudit}=require('../.stage1-build/mobile/src/pose/complete-frame-audit.js');
-const {readCaptureDay} = require('../.stage1-build/mobile/src/pose/browser-video-source.js');
+const {readCaptureTime} = require('../.stage1-build/mobile/src/pose/browser-video-source.js');
 
 test('preview reads the recording tag before the movie header and leaves undated videos blank', async t => {
   const uint32 = value => {
@@ -26,17 +26,17 @@ test('preview reads the recording tag before the movie header and leaves undated
     return new File([ftyp, box('moov', ...atoms)], 'selected-video');
   }
   const created = (Date.parse('2025-05-01T23:30:00Z') - Date.parse('1904-01-01T00:00:00Z')) / 1000;
-  assert.equal(await readCaptureDay(movie('qt  ', created, '2024-04-03T00:20:00+0900')), '2024-04-03');
-  assert.equal(await readCaptureDay(movie('isom', created)), '2025-05-02');
-  assert.equal(await readCaptureDay(movie('isom', 0)), null);
+  assert.equal(await readCaptureTime(movie('qt  ', created, '2024-04-03T00:20:00+0900')), '2024-04-03T00:20:00.000+09:00');
+  assert.equal(await readCaptureTime(movie('isom', created)), '2025-05-02T08:30:00.000+09:00');
+  assert.equal(await readCaptureTime(movie('isom', 0)), null);
   await t.test('hour-only offsets preserve the recording instant across Korean midnight', async () => {
-    assert.equal(await readCaptureDay(movie('qt  ', created, '2024-04-03T00:20:00+09')), '2024-04-03');
-    assert.equal(await readCaptureDay(movie('qt  ', created, '2024-04-03T23:20:00-05')), '2024-04-04');
+    assert.equal(await readCaptureTime(movie('qt  ', created, '2024-04-03T00:20:00+09')), '2024-04-03T00:20:00.000+09:00');
+    assert.equal(await readCaptureTime(movie('qt  ', created, '2024-04-03T23:20:00-05')), '2024-04-04T13:20:00.000+09:00');
   });
   await t.test('impossible calendar days fall back to the header or remain unknown', async () => {
-    assert.equal(await readCaptureDay(movie('qt  ', created, '2025-02-30T12:00:00+09:00')), '2025-05-02');
-    assert.equal(await readCaptureDay(movie('qt  ', 0, '2025-02-29')), null);
-    assert.equal(await readCaptureDay(movie('qt  ', 0, '2024-02-29')), '2024-02-29');
+    assert.equal(await readCaptureTime(movie('qt  ', created, '2025-02-30T12:00:00+09:00')), '2025-05-02T08:30:00.000+09:00');
+    assert.equal(await readCaptureTime(movie('qt  ', 0, '2025-02-29')), null);
+    assert.equal(await readCaptureTime(movie('qt  ', 0, '2024-02-29')), '2024-02-29T00:00:00.000+09:00');
   });
 });
 test('frame audit preserves VFR media times and only counts gaps in presented numbers',()=>{
