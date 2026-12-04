@@ -318,7 +318,7 @@ class MobileResultMetricTests(unittest.TestCase):
         expect(sort).to_have_value('oldest')
         expect(sort).to_be_focused()
 
-    def test_favorite_moves_within_search_and_survives_reload(self):
+    def test_favorite_order_changes_only_after_reload(self):
         rows = [dict(id=name, name=name, birth='', latestMeasuredAt=None, latestCapturedAt=None, resultCount=0, isFavorite=False)
                 for name in ('김민수', '김영수', '박지수')]
         self.page.route('**/api/team/participant-summaries', lambda route: route.fulfill(json=rows))
@@ -335,12 +335,17 @@ class MobileResultMetricTests(unittest.TestCase):
         expect(cards).to_have_count(2)
         star = self.page.get_by_role('button', name='김영수 즐겨찾기')
         star.click()
-        expect(cards.first).to_contain_text('김영수')
+        expect(star).to_have_attribute('aria-pressed', 'true')
+        expect(cards.first).to_contain_text('김민수')
         self.page.reload()
         expect(cards).to_have_count(3)
         expect(cards.first).to_contain_text('김영수')
         expect(star).to_have_attribute('aria-pressed', 'true')
         star.click()
+        expect(star).to_have_attribute('aria-pressed', 'false')
+        expect(cards.first).to_contain_text('김영수')
+        self.page.reload()
+        expect(star).to_have_attribute('aria-pressed', 'false')
         expect(cards.first).to_contain_text('김민수')
 
     def test_namesakes_keep_their_identity_through_search_and_detail(self):

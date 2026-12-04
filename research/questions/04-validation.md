@@ -14,6 +14,8 @@
 
 ## 실험 이력
 
+2026-12-04 · 4.1 Pisa 검산 완료. 파킨슨병 18명의 광학 측면 투영에서 고관절 모음각이 클수록 검사실 GDI보다 낮게 예측하는 경향이 있었다. 발 진행각에 따른 평균 편향은 뚜렷하지 않았다. Stanford 공개 자료에는 두 각도가 없다. [각도 구간별 결과](../experiments/20261204-gdi-angle-residuals.md)
+
 2026-12-04 · 4.1 진행 중. 발 진행각과 고관절 모음각에 따라 Pisa의 고정 모델 GDI가 실측과 얼마나 다른지 살핀다. [실험 조건](../experiments/20261204-gdi-angle-residuals.md)
 
 2026-12-04 · 4.2 진행 중. Maastricht 건강 성인 246명에서 3D 계산 GDI와 연속 124프레임을 모두 확보할 수 있는지 확인한다. [Maastricht 비교](../experiments/20261204-segment-hold.md)
