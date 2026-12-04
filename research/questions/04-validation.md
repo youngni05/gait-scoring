@@ -14,6 +14,8 @@
 
 ## 실험 이력
 
+2026-12-04 · 4.1 진행 중. 발 진행각과 고관절 모음각에 따라 Pisa의 고정 모델 GDI가 실측과 얼마나 다른지 살핀다. [실험 조건](../experiments/20261204-gdi-angle-residuals.md)
+
 2026-12-04 · 4.2 진행 중. Maastricht 건강 성인 246명에서 3D 계산 GDI와 연속 124프레임을 모두 확보할 수 있는지 확인한다. [Maastricht 비교](../experiments/20261204-segment-hold.md)
 
 2026-12-04 · 4.2. 다른 기관인 Fukuchi 자료에서 같은 성인 참조의 계산 GDI가 90 이상인 17명은 4명 추가 모델의 오차가 3.01점으로 가장 작았다. Van Criekinge 20명에서 가장 가까웠던 32명 모델은 5.13점이었다. [Fukuchi 추가 비교](../experiments/20261204-segment-hold.md#fukuchi-dose)
