@@ -1,14 +1,17 @@
 import { useEffect, useState } from 'react';
 import { ApiError } from '../../api/client';
-import { dataSource, isDemo, fmtDate, type Subject, type ResultRecord } from '../data';
+import { dataSource, isDemo, type Subject } from '../data';
 import { createReportPdf, reportFilename } from '../report-pdf';
+import { latestReportRecord } from '../report-pdf-data.mjs';
 import { getDemo } from '../data/demo';
 import { LoadingMark } from './brand';
 import { CheckCircleIcon, CheckIcon, CloseIcon, FileIcon, RotateIcon } from './icons';
 
 type Phase = 'preparing' | 'done' | 'fail';
+class NoReportError extends Error {}
 
 function downloadGuidance(error: unknown): string {
+  if (error instanceof NoReportError) return '아직 다운로드할 완료된 분석 결과가 없습니다.';
   if (error instanceof ApiError) {
     if (error.status >= 500 && error.status < 600) {
       return '서버에서 결과를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.';
@@ -20,12 +23,11 @@ function downloadGuidance(error: unknown): string {
   return '다시 시도해 주세요.';
 }
 
-export function DownloadSheet({ record, subject, onClose }: { record: ResultRecord; subject: Subject; onClose: () => void }) {
+export function DownloadSheet({ subject, onClose }: { subject: Subject; onClose: () => void }) {
   const [phase, setPhase] = useState<Phase>('preparing');
   const [attempt, setAttempt] = useState(0);
   const [guidance, setGuidance] = useState('');
-  const [fileUrl, setFileUrl] = useState('');
-  const fileName = reportFilename();
+  const [fileName, setFileName] = useState('');
 
   useEffect(() => {
     const controller = new AbortController();
@@ -33,26 +35,34 @@ export function DownloadSheet({ record, subject, onClose }: { record: ResultReco
     let url: string | undefined;
     async function prepare() {
       if (isDemo && getDemo().download === 'fail') throw Error('demo');
-      const selected = await dataSource.getResult(subject.id, record.id, signal);
-      if (!selected || selected.subjectId !== subject.id || selected.id !== record.id || selected.serverState === 'pending' || selected.serverState === 'failed') {
+      const [currentSubject, rows] = await Promise.all([
+        dataSource.getSubject(subject.id, signal),
+        dataSource.listResults(subject.id, signal),
+      ]);
+      signal.throwIfAborted();
+      if (!currentSubject || currentSubject.id !== subject.id) throw Error('대상자를 확인할 수 없습니다.');
+      const latest = latestReportRecord(subject.id, rows);
+      if (!latest) throw new NoReportError();
+      const selected = await dataSource.getResult(subject.id, latest.id, signal);
+      if (!selected || selected.subjectId !== subject.id || selected.id !== latest.id || selected.serverState === 'pending' || selected.serverState === 'failed') {
         throw Error('결과를 확인할 수 없습니다.');
       }
-      const rows = await dataSource.listResults(subject.id, signal).catch(() => null);
       signal.throwIfAborted();
-      const pdf = await createReportPdf(subject, selected, rows);
+      const pdf = await createReportPdf(currentSubject, selected, rows);
       signal.throwIfAborted();
+      const name = reportFilename(currentSubject, selected);
+      setFileName(name);
       url = URL.createObjectURL(pdf);
-      setFileUrl(url);
       const link = document.createElement('a');
       link.href = url;
-      link.download = fileName;
+      link.download = name;
       document.body.append(link);
       link.click();
       link.remove();
       setPhase('done');
     }
     setPhase('preparing');
-    setFileUrl('');
+    setFileName('');
     void prepare().catch(error => {
       if (!signal.aborted) {
         setGuidance(downloadGuidance(error));
@@ -63,7 +73,7 @@ export function DownloadSheet({ record, subject, onClose }: { record: ResultReco
       controller.abort();
       if (url) URL.revokeObjectURL(url);
     };
-  }, [attempt, record.id, subject, fileName]);
+  }, [attempt, subject.id]);
 
   // 준비 중에는 바깥을 눌러도 닫히지 않게 한다(작업이 끝나기 전에 사라지는 혼란 방지).
   const closable = phase !== 'preparing';
@@ -75,7 +85,7 @@ export function DownloadSheet({ record, subject, onClose }: { record: ResultReco
         className="sheet"
         role={phase === 'fail' ? 'alert' : 'status'}
         aria-live="polite"
-        aria-label="결과 다운로드"
+        aria-label="보행 분석 보고서 다운로드"
       >
         <div className="grip" />
         <div style={{ paddingTop: 28, textAlign: 'center' }}>
@@ -104,7 +114,7 @@ export function DownloadSheet({ record, subject, onClose }: { record: ResultReco
               </span>
               <h2 style={{ marginTop: 16, fontSize: '1.3125rem', fontWeight: 800 }}>다운로드하지 못했습니다</h2>
               <p style={{ marginTop: 6, fontSize: 'var(--text-body)' }} className="muted">
-                {subject.name} · {fmtDate(record.measuredAt)} 측정 결과지
+                {subject.name} · 보행 분석 보고서
               </p>
             </>
           )}
@@ -130,7 +140,7 @@ export function DownloadSheet({ record, subject, onClose }: { record: ResultReco
               <FileIcon size={22} />
             </span>
             <div style={{ minWidth: 0, flex: 1 }}>
-              <p style={{ fontSize: 'var(--text-body)', fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{fileName}</p>
+              <p style={{ fontSize: 'var(--text-body)', fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{fileName || '보행 분석 보고서.pdf'}</p>
               <p style={{ marginTop: 2, fontSize: 'var(--text-caption)', color: 'var(--fg-60)', display: 'flex', alignItems: 'center', gap: 6 }}>
                 파일 형식 <span className="pill pill-draft">PDF</span>
               </p>
@@ -144,7 +154,6 @@ export function DownloadSheet({ record, subject, onClose }: { record: ResultReco
             <div />
           </div>
         )}
-        {phase === 'done' && fileUrl && <a className="btn btn-outline" href={fileUrl} download={fileName}>PDF 다시 다운로드</a>}
         {phase === 'done' && (
           <button className="btn btn-primary" style={{ marginTop: 24 }} onClick={onClose}>
             확인

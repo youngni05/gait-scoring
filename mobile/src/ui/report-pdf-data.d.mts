@@ -1,7 +1,9 @@
-import type { ResultRecord } from './data/mock';
+import type { ResultRecord, Subject } from './data/mock';
 
-export function reportFilename(): string;
+export function reportFilename(subject: Subject, record: ResultRecord): string;
 export function reportExamDay(record: ResultRecord): string;
+export function reportAnalysisDay(record: ResultRecord): string;
+export function latestReportRecord(subjectId: string, records: ResultRecord[]): ResultRecord | null;
 export interface ReportMeasurements {
   left: number | null;
   right: number | null;
