@@ -154,6 +154,27 @@ class MeasurementPostgresTests(unittest.TestCase):
                 pass
             return response.status, data, response.headers
 
+    def test_favorites_are_private_and_repeatable(self):
+        path = f"/team/participants/{self.participant_id}/favorite"
+
+        def favorite(token):
+            status, rows, _ = self.http("/team/participant-summaries", token=token)
+            self.assertEqual(status, 200)
+            return next(row["isFavorite"] for row in rows if row["id"] == str(self.participant_id))
+
+        self.assertFalse(favorite(self.token))
+        self.assertEqual(self.http(path, "PUT", token=None)[0], 401)
+        for _ in range(2):
+            self.assertEqual(self.http(path, "PUT")[0], 204)
+        self.assertTrue(favorite(self.token))
+        self.assertFalse(favorite(self.other_token))
+        self.assertEqual(self.http(path, "PUT", token=self.other_token)[0], 204)
+        for _ in range(2):
+            self.assertEqual(self.http(path, "DELETE")[0], 204)
+        self.assertFalse(favorite(self.token))
+        self.assertTrue(favorite(self.other_token))
+        self.assertEqual(self.http(f"/participants/{self.participant_id}", "DELETE")[0], 204)
+
     def count(self):
         with Session(self.engine) as db:
             return db.scalar(select(func.count()).select_from(GaitMeasurement).where(GaitMeasurement.participant_id == self.participant_id))
