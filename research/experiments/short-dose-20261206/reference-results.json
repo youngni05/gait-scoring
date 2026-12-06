@@ -1,0 +1,198 @@
+{
+  "member_count": {
+    "baseline": 54,
+    "normal100": 55
+  },
+  "members_sha256": "59466aa157d54e086d140cca5d91cdb0d721a3c90e099542345ccf89709f8d9b",
+  "model_manifests_sha256": {
+    "baseline": "0b7d97e19ed5b5e06341828c4b20ee610527d32398063f73b01984b43464a6e9",
+    "normal100": "3a4a979697acb4412c13a43ecf567145804a188d7ef6b231b52a610a1a700457"
+  },
+  "scoring_code_sha256": {
+    "frozen_core.py": "b35efceb70432033a02308e9a100eb8fdc12e3800af161ebdbb01ff396eda5f5",
+    "study.py": "20678d19da073377c4a4e212e3c60ea8e4d325b7fbce4a1f1b3c189d94367252"
+  },
+  "input_sha256": {
+    "stanford_multi": "32534be26ee4433ba456099dc2ae6b38345dbbaf4918e2f617a12976f627ad5c",
+    "stanford_center": "f8603b007ef4624d4d203aac1299befa91f9a18d424bed9296f9c04f08fffc81",
+    "pisa_center": "2d947bf2284ad963e0e47266a50d32eee0f59e8dec7c941d8bb6d0d0ef20b838",
+    "maastricht": "99db07b843f43057ea290d0a66fada05f5e160367deba2ae4f4479bb892c4b66",
+    "fukuchi": "17a366fc843bb82299492133bba98dfe7087f848b0bb42891b57208729591d66",
+    "van_criekinge": "f217c970f70d1eb302a1903e4126b0de101c37a75ee413241934325a283a6d3e"
+  },
+  "original_archive_sha256": "306f6f2139a58c0b7716175b6edb05d5072e35f98fdaec0f01b9d40693a08ca9",
+  "window_count": 11261,
+  "fallback_window_count": 4,
+  "results": {
+    "stanford_multi": {
+      "people": 692,
+      "records": 1061,
+      "scores": {
+        "baseline": {
+          "mae": 6.515816587423699,
+          "left_mae": 6.301067993672222,
+          "right_mae": 6.730565181175177,
+          "bias": 0.09763173736533792
+        },
+        "normal100": {
+          "mae": 6.654577662827267,
+          "left_mae": 6.418474149175157,
+          "right_mae": 6.890681176479375,
+          "bias": 0.37939365412706844
+        }
+      }
+    },
+    "stanford_center": {
+      "people": 628,
+      "records": 903,
+      "scores": {
+        "baseline": {
+          "mae": 6.996981657112353,
+          "left_mae": 6.8204132711414545,
+          "right_mae": 7.173550043083251,
+          "bias": -0.23900579285589646
+        },
+        "normal100": {
+          "mae": 6.922260718110452,
+          "left_mae": 6.816398792354011,
+          "right_mae": 7.028122643866893,
+          "bias": -0.05868378922725568
+        }
+      }
+    },
+    "pisa_center": {
+      "people": 18,
+      "records": 70,
+      "scores": {
+        "baseline": {
+          "mae": 8.166442403317037,
+          "left_mae": 9.35522009945373,
+          "right_mae": 6.977664707180343,
+          "bias": -6.22983429691919
+        },
+        "normal100": {
+          "mae": 7.703946950491101,
+          "left_mae": 9.72699156255974,
+          "right_mae": 5.680902338422462,
+          "bias": -1.2975839374325084
+        }
+      }
+    },
+    "maastricht": {
+      "people": 246,
+      "records": 246,
+      "scores": {
+        "baseline": {
+          "mae": 14.535575034723752,
+          "left_mae": 14.918385784663988,
+          "right_mae": 14.152764284783517,
+          "bias": -14.305763981540267
+        },
+        "normal100": {
+          "mae": 7.748246393288049,
+          "left_mae": 8.057890729895608,
+          "right_mae": 7.43860205668049,
+          "bias": -5.313980009674806
+        }
+      }
+    },
+    "fukuchi": {
+      "people": 37,
+      "records": 37,
+      "scores": {
+        "baseline": {
+          "mae": 6.468983435726319,
+          "left_mae": 6.6093054584437905,
+          "right_mae": 6.328661413008846,
+          "bias": -2.5718599680743943
+        },
+        "normal100": {
+          "mae": 9.961811412115681,
+          "left_mae": 9.31620811468491,
+          "right_mae": 10.607414709546452,
+          "bias": 9.73122601764151
+        }
+      }
+    },
+    "van_criekinge": {
+      "people": 57,
+      "records": 135,
+      "scores": {
+        "baseline": {
+          "mae": 13.44067914361485,
+          "left_mae": 12.245828045331644,
+          "right_mae": 14.635530241898056,
+          "bias": -12.855882580044707
+        },
+        "normal100": {
+          "mae": 11.570134077612783,
+          "left_mae": 11.115886908643796,
+          "right_mae": 12.024381246581765,
+          "bias": -9.394116335829198
+        }
+      }
+    },
+    "stanford_multi_common": {
+      "people": 629,
+      "records": 912,
+      "scores": {
+        "baseline": {
+          "mae": 6.483122865054975,
+          "left_mae": 6.210451955999874,
+          "right_mae": 6.755793774110079,
+          "bias": 0.0798429819914407
+        },
+        "normal100": {
+          "mae": 6.599563113064535,
+          "left_mae": 6.315703498922671,
+          "right_mae": 6.883422727206399,
+          "bias": 0.3092168111478362
+        }
+      }
+    },
+    "stanford_multi_center_common": {
+      "people": 628,
+      "records": 903,
+      "scores": {
+        "baseline": {
+          "mae": 6.478768396115741,
+          "left_mae": 6.2110758402993795,
+          "right_mae": 6.7464609519321,
+          "bias": 0.08653860924969144
+        },
+        "normal100": {
+          "mae": 6.5911582113064044,
+          "left_mae": 6.30933312963665,
+          "right_mae": 6.872983292976157,
+          "bias": 0.3190661722125798
+        }
+      }
+    }
+  },
+  "private_npz_sha256": {
+    "stanford-windows": "8c0639628ec1c9ef9d4d06b077f7ca17938042caa8f39a775ebd993470e73e60",
+    "stanford_multi": "776f6ab0cc56ca53b03ad63839d2dd129970b37555a92e70cd2fed37d4ce6475",
+    "stanford_center": "1656eafed049b13a76e93e19b049598138235d730a79902e3d1106322cd698ef",
+    "pisa_center": "e2a1e873a1a3690abe635f69112863f43e78f0cd25ae72e1d28ca8bc0701ff8d",
+    "maastricht": "e6cbbd94542704c4f52120d83b8ea1356f739255c102d40d6c18ff8e61b25fbe",
+    "fukuchi": "cfdeaf70ee98392d8b5dcbb55499443e00fc90d73ad22e5c7aaf106385a9a18c",
+    "van_criekinge": "3c4e07542570d960f656c9506b233b4afe6594b0552f675d82ce19d8ad40a8dc",
+    "stanford_multi_common": "362164e49a8938337b939d29fa1a3c3212224b5fc5ffae54e67651d9df36d223",
+    "stanford_multi_center_common": "be31b9ecb6b0501f7226d924cc3a82f2a297f8b52a79fa133aa9d910f8062183"
+  },
+  "max_diff_prior_oof": {
+    "baseline": 1.0575002221457908e-05,
+    "normal100": 9.741029771248577e-06
+  },
+  "max_diff_prior_pisa": 1.8491065816306218e-06,
+  "index_sha256": {
+    "stanford_multi": "56b53012803ea945ea08b3a17ec7874670451f14d82fa6eb570f69b406e9de91",
+    "stanford_center": "059aef6f664b15268719e11c715fc8b1f0517081a0f53f70c84ad6de24109988",
+    "pisa_center": "3b2738ac679e9f66cd6a43a0fa19b17452bcd175174aeeb373d284c8329c686c",
+    "maastricht": "5652f55f2dfe626801cf18433a60c73e690068bcb93c0fd3de9ced45db467b4e",
+    "fukuchi": "fd1d0b6371bec2b0e96d185deab39ce43ff73fa8117bc0bf270d2bece78ae5d5",
+    "van_criekinge": "4fe15b25fbec48a4e5e2cdeb45608f730f4a7440b1a36c4aa9945efe10c08876",
+    "stanford_multi_common": "763ce7e498d43b3757a3270dc9948f9e089b52fbfb32ef2f362a9a9c4de8a25c",
+    "stanford_multi_center_common": "059aef6f664b15268719e11c715fc8b1f0517081a0f53f70c84ad6de24109988"
+  }
+}
