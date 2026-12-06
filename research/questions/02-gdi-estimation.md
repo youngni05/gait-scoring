@@ -12,6 +12,8 @@
 
 ## 실험 이력
 
+2026-12-06 · 2.2 진행 중. MoVi 직선 22명·30주기와 Dijon 9명·11주기에서 공식 MonocularBiomechanics와 기존 2D 및 다른 사람의 평균 파형을 같은 걸음의 광학 회전각과 비교한다. [후속 비교 조건](../experiments/20261206-rgb-hip-rotation.md#공식-monocularbiomechanics-후속-비교)
+
 2026-12-06 · 2.2 각도 검산 완료. MoVi 직선 22명에서 2D 관절점의 회전각 오차는 7.01°, 넓적다리·발 윤곽을 더한 오차는 7.09°였다. Dijon 9명에서도 개선을 확인하지 못했다. [결과와 자료 조건](../experiments/20261206-rgb-hip-rotation.md)
 
 2026-12-06 · 2.2·4.1 진행 중. 실제 측면 영상의 관절점에 윤곽을 더해 고관절 안팎 회전과 검사실 GDI 예측이 달라지는지 확인한다. [실험 조건](../experiments/20261206-rgb-hip-rotation.md)
