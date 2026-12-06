@@ -81,7 +81,10 @@ function AnalyzeContent({subjectId}: {subjectId: string}) {
   const metadataDay = picked?.metadataTime?.slice(0, 10);
   const fileDay = picked?.file ? displayDay(picked.fileDate.toISOString()) : '';
   const day = editedDay ?? metadataDay ?? fileDay;
-  const daySource = !day ? 'unknown' : day === metadataDay ? 'metadata' : 'user_entered';
+  const daySource = !day ? 'unknown'
+    : day === metadataDay ? 'metadata'
+    : editedDay !== null ? 'user_entered'
+    : 'file_modified';
   const registeredHeight = subject?.heightCm;
   const usableHeight = registeredHeight != null && registeredHeight >= 100 && registeredHeight <= 220;
   const height = editedHeight ?? (usableHeight ? String(registeredHeight) : '');

@@ -8,7 +8,7 @@ import type { ResultRecord, Subject } from './mock';
 import type { PoseModel } from '../../pose/mediapipe-model';
 
 export type SubjectInput = Omit<Subject, 'id'>;
-export type CaptureDaySource = 'metadata' | 'user_entered' | 'unknown';
+export type CaptureDaySource = 'metadata' | 'file_modified' | 'user_entered' | 'unknown';
 export type AnalysisProgress = (percent:number, detail?:string, assetPercent?:number)=>void;
 
 export interface SubjectSummary extends Subject {

@@ -4,7 +4,9 @@ The replacement extraction module is served only by Playwright routing; no test
 controls or fake analysis code are added to the product bundle.
 """
 import json
+import os
 import struct
+import tempfile
 import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -12,6 +14,7 @@ from uuid import uuid4
 
 from playwright.sync_api import expect
 from sqlalchemy import text
+from sqlalchemy.orm import Session
 import test_browser as support
 
 
@@ -84,9 +87,17 @@ class MobileUiTests(unittest.TestCase):
         self.page.locator('input[type=file]').set_input_files(dict(name='synthetic.mp4', mimeType='video/mp4', buffer=b'synthetic'))
         expect(self.page.get_by_role('button', name='분석 시작', exact=True)).to_be_enabled()
 
-    def test_uploaded_video_times_survive_storage_and_sort_on_the_same_day(self):
+    def stub_device_pose(self):
         from app.ai_module import POSE_MODEL_SHA256
+        pose = dict(width=1280, height=720, orientation='landscape', rotationAppliedDegrees=0,
+                    frames=[dict(t=0, lm=None)], inputObject='ImageData', sourceHash='unknown',
+                    modelHash=POSE_MODEL_SHA256, profile='team-browser-full-cpu-video/1',
+                    configuration=dict(model='pose_landmarker_full', engine_version='1.2.3', delegate='CPU'))
+        self.page.route('**/src/ui/data/device-capture.ts*', lambda route: route.fulfill(
+            content_type='application/javascript', body='export async function extractOnDevice(){return '+json.dumps(pose)+'}'))
+        self.page.reload()
 
+    def test_uploaded_video_times_survive_storage_and_sort_on_the_same_day(self):
         def box(name, data):
             return struct.pack('>I4s', 8 + len(data), name) + data
 
@@ -96,13 +107,7 @@ class MobileUiTests(unittest.TestCase):
             header = struct.pack('>4I', 0, seconds, 0, 1000) + bytes(84)
             return box(b'ftyp', b'isom' + bytes(4) + b'isom') + box(b'moov', box(b'mvhd', header))
 
-        pose = dict(width=1280, height=720, orientation='landscape', rotationAppliedDegrees=0,
-                    frames=[dict(t=0, lm=None)], inputObject='ImageData', sourceHash='unknown',
-                    modelHash=POSE_MODEL_SHA256, profile='team-browser-full-cpu-video/1',
-                    configuration=dict(model='pose_landmarker_full', engine_version='1.2.3', delegate='CPU'))
-        self.page.route('**/src/ui/data/device-capture.ts*', lambda route: route.fulfill(
-            content_type='application/javascript', body='export async function extractOnDevice(){return '+json.dumps(pose)+'}'))
-        self.page.reload()
+        self.stub_device_pose()
         prefix = self.name
         for suffix, hour in [('가오전', 0), ('나오후', 7)]:
             self.name = prefix + suffix
@@ -134,6 +139,50 @@ class MobileUiTests(unittest.TestCase):
         for card in cards.all():
             expect(card).to_contain_text('최근 촬영일 2025.06.10')
             expect(card).not_to_contain_text(':12')
+
+    def test_file_date_and_explicit_same_day_reach_the_saved_report(self):
+        from app.analysis_worker import process_one
+
+        self.stub_device_pose()
+        prefix = self.name
+        with tempfile.TemporaryDirectory() as directory:
+            video = Path(directory) / 'undated.mp4'
+            video.write_bytes(struct.pack('>I4s4sI4s', 20, b'ftyp', b'isom', 0, b'isom'))
+            mtime = datetime(2025, 6, 9, 15, 30, tzinfo=timezone.utc).timestamp()
+            os.utime(video, (mtime, mtime))
+            for source in ('file_modified', 'user_entered'):
+                with self.subTest(source=source):
+                    self.name = prefix + ('자동' if source == 'file_modified' else '직접')
+                    self.create_person()
+                    self.page.get_by_role('button', name='새 보행 영상 분석').click()
+                    self.page.locator('input[type=file]').set_input_files(video)
+                    day = self.page.get_by_label('촬영일', exact=True)
+                    expect(day).to_have_text('2025.06.10')
+                    if source == 'user_entered':
+                        day.click()
+                        self.page.get_by_role('button', name='2025-06-10', exact=True).click()
+
+                    endpoint = self.api+'/team/participants/'+self.person_id+'/recordings'
+                    with self.page.expect_response(lambda r: r.url == endpoint and r.request.method == 'POST') as saved:
+                        self.page.get_by_role('button', name='분석 시작', exact=True).click()
+                    self.assertEqual(saved.value.status, 202)
+                    rid = saved.value.json()['id']
+                    # The schema is shared across this test class. Keep other tests' pending uploads out of this run.
+                    with self.engine.begin() as locks, Session(self.engine) as worker:
+                        locks.execute(text("SELECT id FROM gait_measurements WHERE analysis_status='pending' "
+                                           "AND id<>:rid FOR UPDATE"), dict(rid=rid))
+                        self.assertTrue(process_one(worker))
+
+                    token = self.page.evaluate("sessionStorage.getItem('team-access-token')")
+                    detail = self.context.request.get(self.api+'/team/recordings/'+rid,
+                                                      headers={'Authorization': 'Bearer '+token})
+                    self.assertEqual(detail.status, 200)
+                    row = detail.json()
+                    self.assertEqual(row['serverState'], 'ready')
+                    record = row['live']['record']
+                    self.assertEqual(record['recorded_at_source'], source)
+                    self.assertEqual(record['captured_at'], '2025-06-10T00:00:00+09:00')
+                    self.page.goto(self.ui+'/?list='+source+'#/subjects')
 
     def count(self):
         with self.engine.connect() as conn:

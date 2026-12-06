@@ -77,7 +77,7 @@ def to_request(body):
             landmarks=None if lm is None else [[*point,None] for point in lm],why_unavailable='no_pose' if lm is None else None))
     checked_marks(c['marks'],'$.coords.marks',frames[-1]['t'])
     m=body['metadata'];fields(m,('recordedAtSource','rotationAppliedDegrees'),'$.metadata',('detection','modelAssetVersion'))
-    require(m['recordedAtSource'] in ('metadata','user_entered','unknown'),'Invalid date source','$.metadata.recordedAtSource')
+    require(m['recordedAtSource'] in ('metadata','file_modified','user_entered','unknown'),'Invalid date source','$.metadata.recordedAtSource')
     require((date is None)==(m['recordedAtSource']=='unknown'),'Unknown capture date must remain null with source unknown','$.metadata.recordedAtSource')
     require(m['rotationAppliedDegrees'] is None or finite(m['rotationAppliedDegrees']) and m['rotationAppliedDegrees'] in (0,90,180,270,-90,-180,-270),
             'Invalid rotation metadata','$.metadata.rotationAppliedDegrees')
