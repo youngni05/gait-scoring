@@ -6,6 +6,12 @@
 
 2026-12-06 · Peiffer 등의 MonocularBiomechanics는 원영상에서 관절점을 추정하고 보행 구간 전체에 생체역학 인체 모델을 맞춘다. 연구진이 공개한 프리프린트 보충표 1의 BML-MoVi 고정 카메라 고관절 회전 중앙절대오차는 3.30°였다. 광학 마커를 기준으로 썼지만, 이번 연구의 측면 직선 22명·30주기만 평가한 수치는 아니다. 우리 실험은 사람별 평균절대오차를 썼고 참조각 계산법도 다르다. OpenCap Monocular는 고정 스마트폰 영상에서 WHAM의 3D 자세를 근골격 모델로 보정한다. 연구진의 4.8°는 평가한 회전 자유도 전체의 평균절대오차다. 두 전문 모델을 우리 표본에서 실행한 결과는 아직 없다. [PBL 논문](https://doi.org/10.1038/s41746-026-02825-w) · [PBL 프리프린트 보충표 1](https://intelligentsensingandrehabilitation.github.io/MonocularBiomechanics/static/preprint.pdf#page=13) · [OpenCap Monocular](https://utahmobl.github.io/OpenCap-monocular-project-page/)
 
+## 스마트폰 CPU에서 동작하는 단안 모델은 무엇을 출력하나?
+
+2026-12-06 · InstantHMR-Nano는 한 사람을 잘라낸 영상에서 MHR 인체 표면과 자세를 추정한다. 논문 표 3에서 Galaxy S23의 모델 실행 시간은 사람당 CPU 31.5 ms, NPU 4.60 ms였다. 사람 검출과 앱 전체 전처리는 이 시간에 포함되지 않는다. 검사실 고관절의 회전축과 중립 기준에 맞추는 변환을 구현하고 같은 시행에서 광학 회전각과 대조해야 한다. 이번 연구에서는 그 변환과 각도 오차를 검증하지 않았다. 공개 Nano 가중치의 모델 카드는 비상업용으로 표시한다. [InstantHMR 논문 표 3](https://arxiv.org/pdf/2611.09195#page=6) · [가중치와 모델 카드](https://huggingface.co/momolesang/InstantHMR)
+
+Google의 BlazePose GHUM Lite는 3 MB 모델로 Pixel 3 CPU의 TFLite XNNPACK에서 초당 약 44프레임을 처리한다. 출력은 몸의 33개 지점이며, 고관절 안팎 회전각을 얻으려면 별도 계산과 검증이 필요하다. [BlazePose GHUM 3D 모델 카드](https://storage.googleapis.com/mediapipe-assets/Model%20Card%20BlazePose%20GHUM%203D.pdf)
+
 ## 어느 자료에서 측면 원영상과 같은 걸음의 3D 회전각을 대조할 수 있나?
 
 2026-12-06 · [회전각 실험과 자료 제약](../experiments/20261206-rgb-hip-rotation.md). MoVi의 90명 동작 자료 중 실제 측면 영상과 동기화된 광학 마커에서 고관절 회전각을 재구성했다. Dijon의 건강 성인 30명 연구에서는 힘판을 확인하는 50 Hz 측면 카메라와 100 Hz 광학 검사를 함께 기록했으며, 제공자의 관절각과 대조했다. 별도 Dijon 고관절염 자료는 촬영과 공개 구도가 다를 수 있어 실제 파일에서 카메라 방향을 확인해야 한다. [MoVi 원 논문](https://doi.org/10.1371/journal.pone.0253157) · [Dijon 건강 성인](https://doi.org/10.1038/s41597-024-03420-y) · [Dijon 고관절염](https://doi.org/10.1038/s41597-022-01483-3)
