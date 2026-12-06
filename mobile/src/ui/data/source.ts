@@ -12,8 +12,10 @@ export type CaptureDaySource = 'metadata' | 'user_entered' | 'unknown';
 export type AnalysisProgress = (percent:number, detail?:string, assetPercent?:number)=>void;
 
 export interface SubjectSummary extends Subject {
-  /** 가장 최근 측정 시각(ISO). 기록이 없으면 null */
+  /** 가장 최근 분석 시작 시각(ISO). 미확인이면 null */
   latestMeasuredAt: string | null;
+  /** 정정 내용을 반영한 최근 촬영 시각 또는 날짜. 촬영일 미확인이면 null */
+  latestCapturedAt: string | null;
   resultCount: number;
   isFavorite?: boolean;
   recentVisits?: unknown[];
@@ -70,7 +72,7 @@ export interface GaitDataSource {
     video: File | null,
     onProgress: AnalysisProgress,
     signal?: AbortSignal,
-    capture?: {day:string; daySource?:CaptureDaySource; mode:"guided"|"fixed"; height:number|null; extractor?:"mediapipe"|"openpose"; serverPose?:boolean; poseModel?:PoseModel},
+    capture?: {day:string; metadataTime?:string|null; daySource?:CaptureDaySource; mode:"guided"|"fixed"; height:number|null; extractor?:"mediapipe"|"openpose"; serverPose?:boolean; poseModel?:PoseModel},
   ): Promise<ResultRecord>;
 
   /** 결과지를 파일로 내려받는다. 파일 형식은 추후 확정. */

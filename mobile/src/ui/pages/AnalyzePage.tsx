@@ -23,7 +23,7 @@ import {
 } from '../components/icons';
 import { LoadingMark } from '../components/brand';
 import { AnalysisFailedError, isDemo, dataSource, fmtDate, type ResultRecord } from '../data';
-import { readCaptureDay } from '../../pose/browser-video-source';
+import { readCaptureTime } from '../../pose/browser-video-source';
 import { poseModels, type PoseModel } from '../../pose/mediapipe-model';
 import { useLeaveGuard, useNavigate, useParams } from '../router';
 import { useAsync } from '../session';
@@ -39,7 +39,7 @@ interface Picked {
   url: string | null;
   durationSec: number | null;
   fileDate: Date;
-  metadataDay: string | null | undefined; // undefined while reading
+  metadataTime: string | null | undefined; // undefined while reading
 }
 
 const STAGES = ['영상 확인', '보행 구간 찾기', '관절 움직임 분석', '결과지 만들기'];
@@ -78,8 +78,9 @@ function AnalyzeContent({subjectId}: {subjectId: string}) {
   const [resultId, setResultId] = useState<string | null>(null);
   const [failure, setFailure] = useState<{ code: string; reason: string } | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
-  const day = editedDay ?? picked?.metadataDay ?? '';
-  const daySource = !day ? 'unknown' : editedDay === null ? 'metadata' : 'user_entered';
+  const metadataDay = picked?.metadataTime?.slice(0, 10);
+  const day = editedDay ?? metadataDay ?? '';
+  const daySource = !day ? 'unknown' : day === metadataDay ? 'metadata' : 'user_entered';
   const registeredHeight = subject?.heightCm;
   const usableHeight = registeredHeight != null && registeredHeight >= 100 && registeredHeight <= 220;
   const height = editedHeight ?? (usableHeight ? String(registeredHeight) : '');
@@ -111,7 +112,7 @@ function AnalyzeContent({subjectId}: {subjectId: string}) {
     if (phase !== 'running') return;
     const abort = new AbortController();
     dataSource
-      .analyzeVideo(subjectId, picked?.file ?? null, (p,detail,asset) => {if(!abort.signal.aborted){setPct(p);setAssetPercent(asset);setProgressText(detail??'');}}, abort.signal, {day,daySource,mode:'guided',height:height ? Number(height) : null,serverPose,poseModel})
+      .analyzeVideo(subjectId, picked?.file ?? null, (p,detail,asset) => {if(!abort.signal.aborted){setPct(p);setAssetPercent(asset);setProgressText(detail??'');}}, abort.signal, {day,daySource,metadataTime:picked?.metadataTime ?? null,mode:'guided',height:height ? Number(height) : null,serverPose,poseModel})
       .then((rec) => {
         if (abort.signal.aborted) return;
         showRecord(rec);
@@ -197,16 +198,16 @@ function AnalyzeContent({subjectId}: {subjectId: string}) {
     setPoseModel('full');
     setEditedDay(null);
     setEditedHeight(null);
-    setPicked({ file, name: file.name, url, durationSec: null, fileDate: new Date(file.lastModified), metadataDay: undefined });
+    setPicked({ file, name: file.name, url, durationSec: null, fileDate: new Date(file.lastModified), metadataTime: undefined });
     setPhase('preview');
-    void readCaptureDay(file).catch(() => null).then(metadataDay => {
-      setPicked(current => current?.url === url ? { ...current, metadataDay } : current);
+    void readCaptureTime(file).catch(() => null).then(metadataTime => {
+      setPicked(current => current?.url === url ? { ...current, metadataTime } : current);
     });
   };
 
   const useSample = () => {
     setEditedDay(null);
-    setPicked({ file: null, name: 'walk_sample.mp4', url: null, durationSec: 24, fileDate: new Date(), metadataDay: null });
+    setPicked({ file: null, name: 'walk_sample.mp4', url: null, durationSec: 24, fileDate: new Date(), metadataTime: null });
     setPhase('preview');
   };
 
@@ -316,7 +317,7 @@ function AnalyzeContent({subjectId}: {subjectId: string}) {
               </select>
               {poseModel === 'heavy' && <p className="muted" id="heavy-model-note">{serverPose ? '분석에 시간이 더 걸릴 수 있습니다.' : '모델 파일이 더 크고 분석에 시간이 더 걸릴 수 있습니다.'}</p>}
             </div>}
-            {picked.metadataDay === undefined
+            {picked.metadataTime === undefined
               ? <p role="status">촬영일 확인 중…</p>
               : <CaptureDateField value={day} min={subject.birth} onChange={setEditedDay} />}
             {invalidDay && <p className="field-error" role="alert">생년월일부터 오늘까지의 날짜를 선택해 주세요.</p>}
@@ -440,7 +441,7 @@ function AnalyzeContent({subjectId}: {subjectId: string}) {
           </>
         )}
         {phase === 'preview' && (
-          <button className="btn btn-primary" disabled={invalidHeight || invalidDay || picked?.metadataDay === undefined} onClick={start}>
+          <button className="btn btn-primary" disabled={invalidHeight || invalidDay || picked?.metadataTime === undefined} onClick={start}>
             <PlayIcon size={16} /> 분석 시작
           </button>
         )}

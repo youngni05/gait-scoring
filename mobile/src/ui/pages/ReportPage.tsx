@@ -8,7 +8,7 @@ import { useEffect, useState } from 'react';
 import { JointChart } from '../components/JointChart';
 import { AxisNote, LegendLR, PageError, PageLoading, TopBar } from '../components/layout';
 import { ChartLineIcon, ExpandIcon, InfoIcon, TriangleAlertIcon } from '../components/icons';
-import { JOINTS, JOINT_LABEL, MISSING_LABEL, dataSource, fmtDate, fmtTime, fmtWeekday, type MissingKey } from '../data';
+import { JOINTS, JOINT_LABEL, MISSING_LABEL, dataSource, fmtDate, fmtWeekday, type MissingKey } from '../data';
 import { useNavigate, useParams } from '../router';
 import { useReport } from './useReport';
 import { LiveMetrics, VisitHistory } from './VisitMetrics';
@@ -99,7 +99,6 @@ function ReportContent({subjectId, recordId}: {subjectId: string; recordId: stri
           {rec.dateBasis === 'analysis_start' && <div style={{ textAlign: 'right', flexShrink: 0 }}>
             <p style={{ fontSize: 'var(--text-caption)', fontWeight: 600 }} className="muted">분석 시작일</p>
             <p style={{ fontSize: '1.0625rem', fontWeight: 700 }}>{fmtDate(rec.measuredAt)}{rec.measuredAt && ` (${fmtWeekday(rec.measuredAt)})`}</p>
-            <p style={{ fontSize: 'var(--text-caption)' }} className="muted">{!rec.live && fmtTime(rec.measuredAt)}</p>
           </div>}
         </div>
         <CaptureDayEditor key={rec.id} record={rec} birth={subject.birth} reload={reload} />

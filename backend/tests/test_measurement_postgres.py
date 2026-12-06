@@ -282,6 +282,34 @@ class MeasurementPostgresTests(unittest.TestCase):
             self.assertIsNone(db.get(GaitMeasurement, first).measured_at)
             self.assertEqual(db.scalar(select(GaitAnalysisResult).where(GaitAnalysisResult.measurement_id == first)).report_json, report)
 
+    def test_latest_capture_ignores_analysis_start_and_recomputes_after_correction(self):
+        def latest_capture():
+            code, rows, _ = self.http("/team/participant-summaries")
+            self.assertEqual(code, 200)
+            stamp = next(row["latestCapturedAt"] for row in rows if row["id"] == str(self.participant_id))
+            return datetime.fromisoformat(stamp.replace("Z", "+00:00")) if stamp else None
+
+        def add_record(captured):
+            with Session(self.engine) as db:
+                m = GaitMeasurement(id=uuid4(), participant_id=self.participant_id, created_by=self.user_id,
+                    keypoints_json={}, extractor_name="test", extractor_version="1", measured_at=captured,
+                    analysis_started_at=datetime(2026, 1, 1, tzinfo=timezone.utc), analysis_status="ready")
+                mid = m.id
+                db.add(m)
+                db.commit()
+                return mid
+
+        add_record(None)
+        self.assertIsNone(latest_capture())
+        add_record(datetime(2025, 7, 1, 16, tzinfo=timezone.utc))  # July 2 in Korea
+        latest_id = add_record(datetime(2025, 8, 1, tzinfo=timezone.utc))
+        self.assertEqual(latest_capture(), datetime(2025, 8, 1, tzinfo=timezone.utc))
+        endpoint = f"/team/participants/{self.participant_id}/recordings/{latest_id}/capture-day"
+        self.assertEqual(self.http(endpoint, "PATCH", {"previous_day": "2025-08-01", "day": "2025-06-01"})[0], 204)
+        self.assertEqual(latest_capture(), datetime(2025, 7, 1, 16, tzinfo=timezone.utc))
+        self.assertEqual(self.http(endpoint, "PATCH", {"previous_day": "2025-06-01", "day": "2025-09-01"})[0], 204)
+        self.assertEqual(latest_capture(), datetime(2025, 9, 1, tzinfo=timezone(timedelta(hours=9))))
+
     def test_shared_capture_survives_disconnect_and_replay(self):
         from unittest.mock import patch
         from app.ai_module import POSE_MODEL_SHA256

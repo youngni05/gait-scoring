@@ -27,7 +27,7 @@ function History({ client, participant, revision }: { client: ApiClient; partici
   return <section className="card"><h2>측정 기록</h2><button className="secondary" disabled={busy} onClick={() => { setOffset(0); setRefresh(v => v + 1); }}>새로고침</button><p role="status">{message}</p>
     <ul>{rows.map(row => {
       const { measuredAt } = measurementDate(row);
-      return <li key={row.id}><button className="secondary" onClick={() => void show(row.id)}>{measuredAt ? new Date(measuredAt).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul' }) : '촬영일 미확인'} · {row.has_analysis_result ? '결과 보기' : '저장 기록 보기'}</button></li>;
+      return <li key={row.id}><button className="secondary" onClick={() => void show(row.id)}>{measuredAt ? new Date(measuredAt).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul' }) : '촬영일 미확인'} · {row.has_analysis_result ? '결과 보기' : '저장 기록 보기'}</button></li>;
     })}</ul>
     <div className="actions"><button disabled={busy || offset === 0} onClick={() => setOffset(v => Math.max(0, v - 20))}>이전</button><button disabled={busy || rows.length < 20} onClick={() => setOffset(v => v + 20)}>다음</button></div>
     {result && <article><h3>측정 상세</h3><p>측정 ID: {result.measurement.id}</p><p>{measurementDate(result.measurement).dateBasis === 'analysis_start' ? '분석 시작 당시' : '촬영 당시'} {result.measurement.age == null ? '나이 미확인' : '만 '+result.measurement.age+'세'}</p>
@@ -46,7 +46,7 @@ function Recording({ participant }: { participant: Participant }) {
     <label>촬영 당시 키 (cm)<input type="number" min="100" max="220" step="0.1" value={height} onChange={e => setHeight(e.target.value)} /></label>
     <label>촬영일 (직접 입력 시 우선 적용)<input placeholder="YYYY-MM-DD" value={day} onChange={e => setDay(e.target.value)} /></label>
     <small>날짜만 입력하면 한국 시간 00:00로 기록합니다. 비워 두면 영상 메타데이터를 사용합니다.</small>
-    <p>촬영 시각: {recordedAt || '영상 선택 또는 날짜 입력 필요'} · {recordedAtSource === 'metadata' ? '영상 메타데이터' : '직접 입력'}</p>
+    <p>촬영일: {recordedAt.slice(0,10) || '영상 선택 또는 날짜 입력 필요'} · {recordedAtSource === 'metadata' ? '영상 메타데이터' : '직접 입력'}</p>
     <VideoTrial input={{ subjectId: participant.id, heightCm: Number(height), recordedAt, recordedAtSource }} onMetadata={setMetadata} onSelection={() => { setDay(''); setMetadata(null); }} />
     {SyntheticMeasurement && <Suspense fallback={<p>테스트 준비 중…</p>}><SyntheticMeasurement participantId={participant.id} /></Suspense>}
   </section>;

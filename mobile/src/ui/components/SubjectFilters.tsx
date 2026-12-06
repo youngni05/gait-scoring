@@ -16,8 +16,8 @@ export function matchesSubject(s: SubjectSummary, filters: Filters, today: strin
   const count = s.resultCount === 0 ? '기록 없음' : s.resultCount === 1 ? '1건' : '2건 이상';
   if (filters.count !== '전체' && filters.count !== count) return false;
   if (filters.period === '전체') return true;
-  if (!s.latestMeasuredAt) return false;
-  const day = displayDay(s.latestMeasuredAt);
+  if (!s.latestCapturedAt) return false;
+  const day = displayDay(s.latestCapturedAt);
   if (filters.period === '직접 지정') return day >= filters.start && day <= filters.end;
   const days = (Date.parse(today) - Date.parse(day)) / 86400000;
   const limit = filters.period === '오늘' ? 1 : filters.period === '최근 7일' ? 7 : 30;
@@ -45,7 +45,7 @@ export function SubjectFilters({ value, onApply, subjects, today }: {
     }}>필터{active > 0 && ' ' + active}</button>
     <dialog className="sheet subject-filter-sheet" ref={dialog} aria-labelledby="subject-filter-title" onClose={() => setOpen(false)}>
       <header><h2 id="subject-filter-title">필터</h2><button onClick={() => dialog.current?.close()}>닫기</button></header>
-      {choices('period', '최근 분석일', ['전체', '오늘', '최근 7일', '최근 30일', '직접 지정'])}
+      {choices('period', '최근 촬영일', ['전체', '오늘', '최근 7일', '최근 30일', '직접 지정'])}
       {custom && <div className="subject-range">
         <label>시작일<input type="date" value={draft.start} max={draft.end || undefined} onChange={e => change('start', e.target.value)} /></label>
         <label>종료일<input type="date" value={draft.end} min={draft.start || undefined} onChange={e => change('end', e.target.value)} /></label>

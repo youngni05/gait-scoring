@@ -3,7 +3,7 @@
  * 메모리에만 저장하므로 새로고침하면 예시 데이터로 돌아간다.
  */
 import { getDemo } from './demo';
-import { SEED_RECORDS, SEED_SUBJECTS, ageOn, fmtCompact, makeCurves, type ResultRecord, type Subject } from './mock';
+import { SEED_RECORDS, SEED_SUBJECTS, ageOn, captureTimeValue, fmtCompact, makeCurves, type ResultRecord, type Subject } from './mock';
 import { AnalysisFailedError, LoginFailedError, type GaitDataSource, type SubjectSummary } from './source';
 
 let subjects: Subject[] = [...SEED_SUBJECTS];
@@ -57,8 +57,10 @@ export const mockSource: GaitDataSource = {
     return subjects.map<SubjectSummary>((s) => {
       const mine = records.filter(r => r.subjectId === s.id);
       const starts = mine.flatMap(r => r.analysisStartedAt ? [r.analysisStartedAt] : []);
+      const captures = mine.flatMap(r => r.captureDay ? [r.measuredAt] : []);
+      const latestCapturedAt = captures.sort((a,b) => captureTimeValue(b) - captureTimeValue(a))[0] ?? null;
       const resultCount = mine.filter(r => r.serverState !== 'pending' && r.serverState !== 'failed').length;
-      return { ...s, isFavorite: favorites.get(account)?.has(s.id) ?? false, latestMeasuredAt: starts.sort((a,b) => Date.parse(b) - Date.parse(a))[0] ?? null, resultCount };
+      return { ...s, isFavorite: favorites.get(account)?.has(s.id) ?? false, latestMeasuredAt: starts.sort((a,b) => Date.parse(b) - Date.parse(a))[0] ?? null, latestCapturedAt, resultCount };
     });
   },
 
@@ -138,7 +140,7 @@ export const mockSource: GaitDataSource = {
     const rec: ResultRecord = {
       id: `GA-${fmtCompact(now.toISOString())}-${String(Math.floor(Math.random() * 9000) + 1000)}`,
       subjectId,
-      measuredAt: capture?.day || now.toISOString(),
+      measuredAt: (capture?.daySource === 'metadata' && capture.metadataTime) || capture?.day || now.toISOString(),
       analysisStartedAt: new Date(start).toISOString(),
       captureDay: capture?.day || null,
       ageAtCapture: capture?.day ? ageOn(subject.birth, new Date(capture.day + 'T12:00:00')) : null,
