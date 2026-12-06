@@ -62,6 +62,9 @@ OpenCode에서 `@github-issues 앱의 개선안을 이슈 초안으로 작성해
 | 테스트·CI | Node.js Test Runner, Python unittest, Playwright, GitHub Actions | 단위 테스트, PostgreSQL·API 통합 테스트 및 브라우저 검증 |
 | 버전 관리·협업 | Git, GitHub | 코드 관리, 이슈·PR 검토 및 변경 이력 관리 |
 
+## 시스템 구조
+<img width="2562" height="1439" alt="image" src="https://github.com/user-attachments/assets/c6ed72d8-dfa9-462c-83d7-7e1e57a85958" />
+
 
 
 ## 구버전 서버 연동 화면과 백엔드
