@@ -80,7 +80,7 @@ function AnalyzeContent({subjectId}: {subjectId: string}) {
   const fileInput = useRef<HTMLInputElement>(null);
   const metadataDay = picked?.metadataTime?.slice(0, 10);
   const fileDay = picked?.file ? displayDay(picked.fileDate.toISOString()) : '';
-  const day = editedDay ?? metadataDay ?? fileDay;
+  const day = editedDay ?? (metadataDay || fileDay);
   const daySource = !day ? 'unknown'
     : day === metadataDay ? 'metadata'
     : editedDay !== null ? 'user_entered'
@@ -321,9 +321,8 @@ function AnalyzeContent({subjectId}: {subjectId: string}) {
               </select>
               {poseModel === 'heavy' && <p className="muted" id="heavy-model-note">{serverPose ? '분석에 시간이 더 걸릴 수 있습니다.' : '모델 파일이 더 크고 분석에 시간이 더 걸릴 수 있습니다.'}</p>}
             </div>}
-            {picked.metadataTime === undefined
-              ? <p role="status">촬영일 확인 중…</p>
-              : <CaptureDateField value={day} min={subject.birth} onChange={setEditedDay} />}
+            <CaptureDateField value={day} min={subject.birth} onChange={setEditedDay} />
+            {picked.metadataTime === undefined && <p role="status">영상의 촬영일을 확인하고 있습니다.</p>}
             {invalidDay && <p className="field-error" role="alert">생년월일부터 오늘까지의 날짜를 선택해 주세요.</p>}
             <div className="field">
               <label htmlFor="capture-height">촬영 당시 키</label>

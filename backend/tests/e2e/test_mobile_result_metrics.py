@@ -513,6 +513,43 @@ class MobileResultMetricTests(unittest.TestCase):
         self.page.get_by_role('button', name='선택 해제').click()
         expect(field).to_have_text('촬영일 선택')
 
+    def test_file_pick_shows_date_before_metadata_finishes(self):
+        self.page.route('**/src/pose/browser-video-source.ts*', lambda route: route.fulfill(
+            content_type='application/javascript',
+            body="export class BrowserVideoSource {} "
+                 "export function readCaptureTime(){return new Promise(r=>window.finishDateRead=r)}"))
+        self.page.goto(self.ui+'/?demo=ui#/login')
+        self.page.get_by_label('아이디', exact=True).fill('demo')
+        self.page.get_by_label('비밀번호', exact=True).fill('demo')
+        self.page.get_by_role('button', name='로그인', exact=True).click()
+        self.page.wait_for_url('**#/subjects')
+        self.page.evaluate("location.hash='/subjects/s1/analyze'")
+        field = self.page.get_by_label('촬영일', exact=True)
+        start = self.page.get_by_role('button', name='분석 시작', exact=True)
+        for action, stamp, expected in [
+            ('auto', None, '2025.06.10'),
+            ('auto', '2025-06-07T08:15:00+09:00', '2025.06.07'),
+            ('edit', '2025-06-07T08:15:00+09:00', '2025.06.08'),
+            ('clear', '2025-06-07T08:15:00+09:00', '촬영일 선택'),
+        ]:
+            with self.subTest(action=action, stamp=stamp):
+                self.page.locator('input[type=file]').evaluate("""input => {
+                  const data = new DataTransfer();
+                  data.items.add(new File([new Uint8Array(8)], 'selected.mp4',
+                      {type:'video/mp4', lastModified:Date.parse('2025-06-09T15:30:00Z')}));
+                  input.files = data.files;
+                  input.dispatchEvent(new Event('change', {bubbles:true}));
+                }""")
+                expect(start).to_be_disabled()
+                expect(field).to_have_text('2025.06.10')
+                if action != 'auto':
+                    field.click()
+                    label = '2025-06-08' if action == 'edit' else '선택 해제'
+                    self.page.get_by_role('button', name=label, exact=True).click()
+                self.page.evaluate('stamp => window.finishDateRead(stamp)', stamp)
+                expect(start).to_be_enabled()
+                expect(field).to_have_text(expected)
+
     def test_demo_keeps_its_original_symmetry_metric(self):
         self.page.goto(self.ui+'/?demo=ui#/login')
         self.page.get_by_label('아이디', exact=True).fill('demo')
