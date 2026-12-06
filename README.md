@@ -46,6 +46,22 @@ OpenCode에서 `@github-issues 앱의 개선안을 이슈 초안으로 작성해
 | 팀명 | TRICYCLE |
 | 산학연계기업 | 해피에이징 |
 
+## 기술 스택
+
+| 구분 | 사용 기술 | 활용 |
+|---|---|---|
+| 프론트엔드 | TypeScript, React, Vite, HTML, CSS | 대상자 관리, 영상 분석 요청, 결과 조회 화면 구현 |
+| 영상 처리·자세 추출 | MediaPipe Pose Landmarker, Mediabunny, WebAssembly | 브라우저에서 영상 프레임 처리 및 관절 좌표 추출 |
+| 모바일 지원 | PWA, Service Worker, Capacitor (Android) | 웹 앱 설치·캐시 및 Android 앱 패키징 구성 |
+| 백엔드 | Python 3.12, FastAPI, Uvicorn, Pydantic | REST API, 요청 검증 및 분석 워커 구현 |
+| 데이터베이스 | PostgreSQL 17, SQLAlchemy, Psycopg, Alembic | 대상자·검사·분석 결과 저장, ORM 및 DB 마이그레이션 |
+| AI·수치 분석 | PyTorch, NumPy, SciPy, einops | CNN·STT 기반 GDI 예측과 관절 좌표·보행 지표 계산 |
+| 인증 | JWT (PyJWT), Argon2 (pwdlib) | 계정 인증, 토큰 검증 및 비밀번호 해싱 |
+| 그래프·보고서 | SVG, Canvas API, Blob API | 보행 지표 시각화 및 한글 PDF 보고서 생성·다운로드 |
+| 실행·배포 | Node.js, npm, Docker, Docker Compose, Nginx | 프론트엔드 빌드, 서비스 컨테이너 실행 및 웹·API 프록시 |
+| 테스트·CI | Node.js Test Runner, Python unittest, Playwright, GitHub Actions | 단위 테스트, PostgreSQL·API 통합 테스트 및 브라우저 검증 |
+| 버전 관리·협업 | Git, GitHub | 코드 관리, 이슈·PR 검토 및 변경 이력 관리 |
+
 
 
 ## 구버전 서버 연동 화면과 백엔드
