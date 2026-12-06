@@ -4,7 +4,7 @@ import { ChevronRightIcon, DownloadIcon, HistoryIcon, PenIcon, VideoIcon } from 
 import { DownloadSheet } from '../components/DownloadSheet';
 import { useState } from 'react';
 import { ageOn, dataSource, fmtBirth, fmtDate } from '../data';
-import { namesakeCodes } from '../data/namesakes';
+import { subjectCodes } from '../data/namesakes';
 import { useNavigate, useParams } from '../router';
 import { useAsync } from '../session';
 import { fmtDay, subjectOverview, type SubjectOverview } from '../data/visit-summary.mjs';
@@ -22,12 +22,12 @@ export function SubjectDetailPage() {
     (signal) => dataSource.getSubjectSummary(subjectId, signal),
     [subjectId],
   );
-  const namesakes = useAsync(async (signal) => namesakeCodes(await dataSource.listSubjects(signal)), [subjectId]);
+  const codes = useAsync(async (signal) => subjectCodes(await dataSource.listSubjects(signal)), [subjectId]);
   const back = () => navigate('/subjects');
   if (loading) return <PageLoading title="대상자 상세" nav="back" onNav={back} />;
   if (error) return <PageError title="대상자 상세" onNav={back} onRetry={reload} />;
   if (!subject) return <NotFound />;
-  const code = namesakes.data?.get(subject.id);
+  const code = codes.data?.get(subject.id);
 
   const previews = subject.recentVisits ?? [];
   const overview = previews.length ? subjectOverview(previews) : null;
@@ -40,7 +40,10 @@ export function SubjectDetailPage() {
       <section className="subject-identity" aria-label="대상자 정보">
         <div className="subject-identity-head">
           <Avatar name={subject.name} size="sm" />
-          <h2>{subject.name}</h2>
+          <div className="subject-identity-title">
+            <h2>{subject.name}</h2>
+            {code && <span className="subject-code" aria-label={`대상자 코드 ${code}`}>{code}</span>}
+          </div>
           <button className="subject-edit" aria-label="대상자 정보 수정" onClick={() => navigate(`/subjects/${subject.id}/edit`)}>
             <PenIcon size={16} />수정
           </button>
@@ -50,13 +53,12 @@ export function SubjectDetailPage() {
           <div><dt>성별</dt><dd>{subject.sex ?? '미확인'}</dd></div>
           <div><dt>키</dt><dd>{subject.heightCm == null ? '미확인' : `${subject.heightCm} cm`}</dd></div>
           <div><dt>생년월일</dt><dd>{fmtBirth(subject.birth) || '미확인'}</dd></div>
-          {!namesakes.loading && !namesakes.error && code && <div><dt>대상자 코드</dt><dd style={{ overflowWrap: 'anywhere' }}>{code}</dd></div>}
         </dl>
-        {namesakes.loading && <p role="status">동명이인 구분 정보를 확인하고 있어요.</p>}
-        {Boolean(namesakes.error) && (
+        {codes.loading && <p role="status">대상자 코드를 확인하고 있어요.</p>}
+        {Boolean(codes.error) && (
           <div>
-            <p role="status">동명이인 구분 정보를 불러오지 못했어요.</p>
-            <button className="btn btn-outline" onClick={namesakes.reload}>구분 정보 다시 불러오기</button>
+            <p role="status">대상자 코드를 불러오지 못했어요.</p>
+            <button className="btn btn-outline" onClick={codes.reload}>대상자 코드 다시 불러오기</button>
           </div>
         )}
       </section>

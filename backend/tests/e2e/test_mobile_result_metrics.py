@@ -422,7 +422,47 @@ class MobileResultMetricTests(unittest.TestCase):
         cards.filter(has_text='ABCDEF2').click()
         self.page.wait_for_url('**#/subjects/'+rows[1]['id'])
         self.page.reload()
-        expect(self.page.locator('.subject-facts dd', has_text='ABCDEF2')).to_be_visible()
+        expect(self.page.locator('.subject-identity-head .subject-code')).to_have_text('ABCDEF2')
+        expect(self.page.locator('.subject-facts')).not_to_contain_text('대상자 코드')
+
+    def test_all_subject_codes_appear_beside_names_on_detail(self):
+        examples = [
+            ('46c85900', '김지환', '2003-01-28', '46C859'),
+            ('abcdef10', '김민수', '1954-03-12', 'ABCDEF1'),
+            ('abcdef20', '박영수', '', 'ABCDEF2'),
+            ('11111111', '이정희', '1958-06-21', '111111'),
+            ('22222222', '이정희', '1958-06-22', '222222'),
+            ('33333333', '가나다라마바사아자차카타파하가나다라마바사아자차카타파하', '', '333333'),
+        ]
+        rows = [dict(id=prefix+'-0000-4000-8000-000000000001', name=name, birth=birth,
+                     sex='남', heightCm=180, latestMeasuredAt=None, latestCapturedAt=None, resultCount=0)
+                for prefix, name, birth, _ in examples]
+        listing = '**/api/team/participant-summaries'
+        self.page.route(listing, lambda route: route.fulfill(json=rows))
+        self.page.route(listing+'/*', lambda route: route.fulfill(
+            json=next(row for row in rows if row['id'] == route.request.url.rsplit('/', 1)[1])))
+        self.page.add_init_script("sessionStorage.setItem('team-access-token','synthetic-test')")
+        for index, row in enumerate(rows):
+            with self.subTest(name=row['name']):
+                self.page.set_viewport_size(dict(width=320 if index == len(rows)-1 else 390, height=844))
+                self.page.goto(self.ui+'/#/subjects/'+row['id'])
+                code = self.page.locator('.subject-identity-head .subject-code')
+                expect(code).to_have_text(examples[index][3])
+                expect(code).to_have_attribute('aria-label', '대상자 코드 '+examples[index][3])
+                expect(self.page.locator('.subject-facts > div')).to_have_count(4)
+                expect(self.page.get_by_role('button', name='대상자 정보 수정')).to_be_visible()
+                self.assertTrue(self.page.evaluate('document.documentElement.scrollWidth <= window.innerWidth'))
+                if index == 0:
+                    heading = self.page.get_by_role('heading', name=row['name']).bounding_box()
+                    code_box = code.bounding_box()
+                    self.assertGreater(code_box['x'], heading['x']+heading['width'])
+                    self.assertLess(abs((code_box['y']+code_box['height']/2)-(heading['y']+heading['height']/2)), 4)
+                if index in (0, len(rows)-1):
+                    expect(self.page.locator('.splash')).to_have_count(0)
+                    self.page.evaluate('document.fonts.ready')
+                    output = ROOT/'mobile/local-output'
+                    output.mkdir(parents=True, exist_ok=True)
+                    self.page.screenshot(path=str(output/f'subject-code-{index}.png'), full_page=True)
 
     def test_detail_stays_visible_when_namesake_lookup_fails(self):
         subject = dict(id='abcdef10-0000-4000-8000-000000000001', name='김민수', birth='',
@@ -440,13 +480,13 @@ class MobileResultMetricTests(unittest.TestCase):
         self.page.add_init_script("sessionStorage.setItem('team-access-token','synthetic-test')")
         self.page.goto(self.ui+'/#/subjects/'+subject['id'])
         expect(self.page.get_by_role('heading', name=subject['name'])).to_be_visible()
-        expect(self.page.get_by_text('동명이인 구분 정보를 불러오지 못했어요.')).to_be_visible()
+        expect(self.page.get_by_text('대상자 코드를 불러오지 못했어요.')).to_be_visible()
         request_count = len(details)
         self.page.unroute(listing)
         self.page.route(listing, lambda route: route.fulfill(json=[subject, namesake]))
-        self.page.get_by_role('button', name='구분 정보 다시 불러오기').click()
+        self.page.get_by_role('button', name='대상자 코드 다시 불러오기').click()
         expect(self.page.get_by_text('ABCDEF', exact=True)).to_be_visible()
-        expect(self.page.get_by_text('동명이인 구분 정보를 불러오지 못했어요.')).to_have_count(0)
+        expect(self.page.get_by_text('대상자 코드를 불러오지 못했어요.')).to_have_count(0)
         self.assertEqual(len(details), request_count)
 
     def test_recording_list_and_detail_agree_on_unsigned_seconds_zero_and_missing(self):
