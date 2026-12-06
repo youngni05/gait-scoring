@@ -405,7 +405,9 @@ ol, ul { list-style: none; }
 .check-mt { margin-top: 4px; flex-shrink: 0; }
 .subject-identity { margin: 12px 20px 0; padding: 8px 12px 12px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--card); }
 .subject-identity-head { display: flex; align-items: center; gap: 8px; }
-.subject-identity-head h2 { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 1.125rem; line-height: 1.35; }
+.subject-identity-title { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; flex: 1; min-width: 0; }
+.subject-identity-head h2 { min-width: 0; overflow-wrap: anywhere; font-size: 1.125rem; line-height: 1.35; }
+.subject-code { color: var(--fg-70); font-size: var(--text-caption); font-weight: 600; overflow-wrap: anywhere; }
 .subject-edit { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 44px; min-width: 48px; color: #126595; font-size: var(--text-caption); font-weight: 700; }
 .subject-facts { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px; margin-top: 4px; line-height: 1.35; }
 .subject-facts div { padding: 6px 12px; border: 1px solid var(--border); background: var(--bg); border-radius: var(--r-sm); }
