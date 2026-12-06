@@ -2,13 +2,12 @@ import { CaptureDayEditor } from '../components/CaptureDayEditor';
 /**
  * 07 분석 결과지 · 07-1 결과지 일부 누락.
  * 새 분석 직후와 이전 기록 조회 모두 이 화면 하나를 쓴다(디자인 원칙: 결과지는 같은 모양).
- * 구성: 1) 대상자 정보(촬영 당시 값) → 2) 핵심 지표 → 3) 관절별 그래프 → 다운로드.
+ * 구성: 1) 대상자 정보(촬영 당시 값) → 2) 핵심 지표 → 3) 관절별 그래프.
  */
 import { useEffect, useState } from 'react';
-import { DownloadSheet } from '../components/DownloadSheet';
 import { JointChart } from '../components/JointChart';
 import { AxisNote, LegendLR, PageError, PageLoading, TopBar } from '../components/layout';
-import { ChartLineIcon, DownloadIcon, ExpandIcon, InfoIcon, TriangleAlertIcon } from '../components/icons';
+import { ChartLineIcon, ExpandIcon, InfoIcon, TriangleAlertIcon } from '../components/icons';
 import { JOINTS, JOINT_LABEL, MISSING_LABEL, dataSource, fmtDate, fmtWeekday, type MissingKey } from '../data';
 import { useNavigate, useParams } from '../router';
 import { useReport } from './useReport';
@@ -26,7 +25,6 @@ function ReportContent({subjectId, recordId}: {subjectId: string; recordId: stri
   const [openInfo, setOpenInfo] = useState<{ gdi?: boolean; sym?: boolean }>({});
   const [history,setHistory]=useState(false);
   const [selected,setSelected]=useState(()=>Number(sessionStorage.getItem('segment-'+recordId)??0));
-  const [downloading, setDownloading] = useState(false);
   const { data, refreshing, retrying, error, retryFailed, reload, retry } = useReport(subjectId, recordId);
   const toList = () => navigate(`/subjects/${subjectId}/results`);
   const pending = data?.[1]?.serverState === 'pending';
@@ -64,7 +62,7 @@ function ReportContent({subjectId, recordId}: {subjectId: string; recordId: stri
   const base = `/subjects/${subject.id}`;
 
   return (
-    <div className="screen" style={{ paddingBottom: partial ? 150 : 128 }}>
+    <div className="screen" style={{ paddingBottom: 40 }}>
       <TopBar
         title="분석 결과지"
         nav="back"
@@ -248,14 +246,6 @@ function ReportContent({subjectId, recordId}: {subjectId: string; recordId: stri
       </section>
 
       </>}
-      <div className="bottom-cta" style={partial ? { paddingTop: 12 } : undefined}>
-        {partial && <p className="hint sm">누락된 항목은 ‘—’로 표시되어 저장됩니다</p>}
-        <button className="btn btn-primary" onClick={() => setDownloading(true)}>
-          <DownloadIcon /> 결과 다운로드
-        </button>
-      </div>
-
-      {downloading && <DownloadSheet record={rec} subject={subject} onClose={() => setDownloading(false)} />}
     </div>
   );
 }

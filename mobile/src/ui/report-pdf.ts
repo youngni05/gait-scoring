@@ -1,6 +1,6 @@
 import reportLogo from '../../brand/happywalk-icon.svg?inline';
 import { displayDay, fmtDate, type Subject, type ResultRecord } from './data/mock';
-import { reportExamDay as examDay, reportHistory, reportMeasurements as measurements } from './report-pdf-data.mjs';
+import { reportAnalysisDay, reportExamDay as examDay, reportHistory, reportMeasurements as measurements } from './report-pdf-data.mjs';
 export { reportFilename } from './report-pdf-data.mjs';
 
 const finite = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n);
@@ -78,7 +78,7 @@ export async function createReportPdf(subject: Subject, record: ResultRecord, re
     ctx!.fillText(value, x, y, width);
   }
   const day = examDay(record);
-  const rows = history.map(r => ({date: examDay(r), ...measurements(r)}));
+  const rows = history.map(r => ({date: reportAnalysisDay(r), ...measurements(r)}));
   const now = rows[rows.length - 1]!;
   ctx.fillStyle = '#fff';
   ctx.fillRect(0, 0, 794, 1241);
@@ -97,7 +97,7 @@ export async function createReportPdf(subject: Subject, record: ResultRecord, re
   label('대상자 정보', 42, 103, 22, true);
   box(32, 115, 730, 105, '#f9fafb');
   const fields = [
-    ['이름', subject.name], ['대상자 ID', subject.id], ['생년월일', subject.birth || '미확인'],
+    ['이름', subject.name], ['성별', subject.sex ?? '미확인'], ['생년월일', subject.birth || '미확인'],
     [record.dateBasis === 'analysis_start' ? '분석 시작일 기준 나이' : '촬영 당시 나이', finite(record.ageAtCapture) ? '만 '+record.ageAtCapture+'세' : '미확인'],
     ['신장', finite(record.heightAtCapture) ? record.heightAtCapture+' cm' : '미확인'], ['검사일자', fmtDate(day)]
   ];

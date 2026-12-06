@@ -162,6 +162,7 @@ def record_dict(m, result):
     uses_start = m.analysis_status is None and m.analysis_started_at is not None
     stamp = m.analysis_started_at if uses_start else m.measured_at
     return dict(id=m.id, subjectId=m.participant_id, measuredAt=capture_day(m) if m.corrected_capture_at else stamp or "",
+                analysisStartedAt=m.analysis_started_at,
                 captureDay=capture_day(m), ageAtCapture=m.corrected_capture_age if m.corrected_capture_at else m.age,
                 dateBasis="capture" if m.corrected_capture_at else "analysis_start" if uses_start else "legacy_capture" if m.analysis_status is None else "capture",
                 heightAtCapture=meta.get("height_cm"), fileName=meta.get("file_name", ""),

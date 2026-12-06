@@ -12,6 +12,16 @@
 
 ## 실험 이력
 
+2026-12-06 · 2.2 진행 중. InstantHMR-Nano를 CPU로 실행해 MoVi 30주기와 Dijon 11주기의 고관절 회전각 오차와 영상 처리 시간을 확인한다. [비교 조건](../experiments/20261206-rgb-hip-rotation.md#instanthmr-nano-cpu-후속-비교)
+
+2026-12-06 · 2.2 공식 단안 모델 검산 완료. 같은 주기의 회전각 오차는 PBL·2D·다른 사람 평균 순서로 MoVi 22명에서 9.76°·7.01°·6.51°, Dijon 9명에서 12.47°·8.87°·6.56°였다. [결과와 검산 범위](../experiments/20261206-rgb-hip-rotation.md#공식-모델-결과와-검산)
+
+2026-12-06 · 2.2 진행 중. MoVi 직선 22명·30주기와 Dijon 9명·11주기에서 공식 MonocularBiomechanics와 기존 2D 및 다른 사람의 평균 파형을 같은 걸음의 광학 회전각과 비교한다. [후속 비교 조건](../experiments/20261206-rgb-hip-rotation.md#공식-monocularbiomechanics-후속-비교)
+
+2026-12-06 · 2.2 각도 검산 완료. MoVi 직선 22명에서 2D 관절점의 회전각 오차는 7.01°, 넓적다리·발 윤곽을 더한 오차는 7.09°였다. Dijon 9명에서도 개선을 확인하지 못했다. [결과와 자료 조건](../experiments/20261206-rgb-hip-rotation.md)
+
+2026-12-06 · 2.2·4.1 진행 중. 실제 측면 영상의 관절점에 윤곽을 더해 고관절 안팎 회전과 검사실 GDI 예측이 달라지는지 확인한다. [실험 조건](../experiments/20261206-rgb-hip-rotation.md)
+
 2026-12-05 · 2.2 검산 완료. 앱의 CNN·STT 조합을 같은 692명의 같은 구간에서 재학습하자 팔꿈치·손목을 넣은 모델의 양측 GDI 오차가 0.219점 줄었다(95% 구간 0.138~0.303). [좌우 오차와 검산](../experiments/20261204-app-arm-fusion.md)
 
 2026-12-04 · 2.2 진행 중. 앱의 CNN·STT 조합에 같은 구간의 팔꿈치·손목을 더해 좌우 GDI를 비교한다. [실험 기록](../experiments/20261204-app-arm-fusion.md)
