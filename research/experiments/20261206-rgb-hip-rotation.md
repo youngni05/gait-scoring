@@ -57,3 +57,13 @@ DIS01의 RTX A6000에서 공개 데모와 같은 MeTRAbs-L 가중치로 87개 �
 31개 출력 파일을 회수해 XML에서 좌우 회전 관절과 내회전 양수 방향을 다시 확인했다. 저장한 자세의 라디안 값을 도로 환산하고 원 영상 시각에서 2,091개 시점의 회전각을 독립적으로 재계산했다. 주 집계와의 최대 차이는 3.55×10⁻¹⁴°였다. 기준 예측, 검출 범위와 사람별 MAE 및 95% 구간도 재현했다. 작업본 `studies/20261206-rgb-hip-rotation/monocular/`의 `protocol.md`, `runtime/README.md`, `results.json`, `verification.json`에 실행 조건과 검산값을 남겼다.
 
 MoVi는 PBL 논문의 검증 자료이며 MeTRAbs-ACAE 논문의 학습 자료에도 포함됐다. 이번 22명과 공개 가중치 학습 목록의 정확한 중복은 확인하지 못했다. PBL 프리프린트 보충표의 MoVi 회전 중앙절대오차 3.30°는 이번 측면 직선 주기의 사람별 평균절대오차와 표본·참조각 산출법·집계 방식이 다르다. 이번 결과는 선택한 두 자료에서 같은 시행의 고관절 회전각을 비교한 범위까지다. [MeTRAbs-ACAE 학습 자료 표 1](https://openaccess.thecvf.com/content/WACV2023/papers/Sarandi_Learning_3D_Human_Pose_Estimation_From_Dozens_of_Datasets_Using_WACV_2023_paper.pdf#page=3) · [PBL 프리프린트 보충표 1](https://intelligentsensingandrehabilitation.github.io/MonocularBiomechanics/static/preprint.pdf#page=13)
+
+## InstantHMR-Nano CPU 후속 비교
+
+2026-12-06 · 질문 2.2 · RGB 회전 실험 담당 · **진행 중**. 공식 단안 모델 실험에서 사용한 측면 영상에 경량 인체 모델 InstantHMR-Nano를 적용한다. 같은 걸음의 회전각 정확도와 실제 CPU 처리 시간을 확인한다. [공식 구현](https://github.com/Naturalpad-studio/InstantHMR) · [공개 가중치](https://huggingface.co/momolesang/InstantHMR)
+
+- MoVi 직선 22명·30주기와 Dijon 건강 성인 9명·11주기의 영상, 다리, 원본 프레임 시각과 기존 광학 참조 시점 51개를 고정한다. 영상의 사람 검출·추적과 추론을 CPU에서 수행한다. 검출한 사람의 RGB 영역 한 개를 공식 Nano 기본 모델에 넣고 선택형 자세 보정은 끈다.
+- Momentum Human Rig(MHR)의 골반과 허벅지 방향으로 고관절의 내회전·외회전을 계산한다. 좌우·축·회전 순서·양의 방향·중립각은 공식 구현과 인체 모델 기하에서 정하고 코드와 근거를 참조각 대조 전에 고정한다. 영상-광학 시각은 이전 실험의 동기화를 그대로 쓴다. 광학 참조에 맞춘 시간차나 각도 상수 보정 없이 각도 오차를 계산한다.
+- 저장된 사람 분리 2D 예측과 같은 다리의 다른 사람 평균 파형을 대조하고, 이전 PBL 결과도 동일한 평가 시점에서 함께 본다. 유효 시점의 절대오차를 사람별로 평균한 뒤 자료별로 사람을 같은 비중으로 평균한다. 고정 예측의 사람별 차이로 개선량과 95% 구간을 구한다. 전체 사람·주기·시점을 분모로 남기고 누락과 실패 사유 및 실제 공통 평가 시점 수를 함께 보고한다.
+- 새 프로세스의 첫 실행과 모델을 불러온 뒤 반복한 실행 시간을 따로 측정한다. 사람 영역이 주어진 Nano 모델 단계와 영상 읽기부터 검출·추적·각도 산출까지의 전체 처리 시간을 구분한다. CPU 모델, 실행 환경과 스레드 수, 입력 수, 시간의 시작·끝 조건과 반복에서 얻은 분포를 기록한다. 논문의 Galaxy S23 수치는 별도로 인용한다. [논문 표 3](https://arxiv.org/pdf/2611.09195#page=6)
+- 모델 가중치와 입력의 지문, 광학 자료와의 시각 대응, 좌우 각도와 사람별 오차 및 속도 집계를 검산한다. 로컬 코드와 실행 기록은 작업본의 `studies/20261206-rgb-hip-rotation/`에 둔다.

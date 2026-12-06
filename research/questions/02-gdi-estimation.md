@@ -12,6 +12,8 @@
 
 ## 실험 이력
 
+2026-12-06 · 2.2 진행 중. InstantHMR-Nano를 CPU로 실행해 MoVi 30주기와 Dijon 11주기의 고관절 회전각 오차와 영상 처리 시간을 확인한다. [비교 조건](../experiments/20261206-rgb-hip-rotation.md#instanthmr-nano-cpu-후속-비교)
+
 2026-12-06 · 2.2 공식 단안 모델 검산 완료. 같은 주기의 회전각 오차는 PBL·2D·다른 사람 평균 순서로 MoVi 22명에서 9.76°·7.01°·6.51°, Dijon 9명에서 12.47°·8.87°·6.56°였다. [결과와 검산 범위](../experiments/20261206-rgb-hip-rotation.md#공식-모델-결과와-검산)
 
 2026-12-06 · 2.2 진행 중. MoVi 직선 22명·30주기와 Dijon 9명·11주기에서 공식 MonocularBiomechanics와 기존 2D 및 다른 사람의 평균 파형을 같은 걸음의 광학 회전각과 비교한다. [후속 비교 조건](../experiments/20261206-rgb-hip-rotation.md#공식-monocularbiomechanics-후속-비교)
