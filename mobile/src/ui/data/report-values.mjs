@@ -86,10 +86,21 @@ export function cardMetric(segment, report, kind) {
   const withheld = reason => ({ value: null, unit, reason, status: "withheld" });
   if (!narrative || narrative.status === "withheld") return withheld(narrative?.sentence ?? "이 기록에는 표시 가능 여부를 확인할 관측 설명이 없습니다.");
   if (segment.direction === "unknown") return withheld("직선 구간의 진행 방향을 확인하지 못했습니다.");
-  if (!metric || metric.unit !== unit || !finite(metric.value)) return withheld(narrative.sentence || "이 구간의 측정값을 확인하지 못했습니다.");
   if (kind !== "cadence") {
-    const events = segment.gait.events ?? [], sides = segment.gait.metrics.step_time;
-    if (!["left", "right"].every(side => events.some(e => e.side === side) && sides?.[side]?.valid_count >= 2 && finite(sides[side].value))) return withheld("같은 직선 구간에서 양발 접촉과 각 발의 유효 간격을 충분히 확인하지 못했습니다.");
+    const events = segment.gait?.events ?? [], sides = segment.gait?.metrics?.step_time;
+    const counts = ["left", "right"].map(side => sides?.[side]?.valid_count);
+    const both = ["left", "right"].every(side => events.some(e => e.side === side));
+    if (both && counts.every(n => Number.isInteger(n) && n >= 1)) {
+      const reference = narrative.evidence?.reference_difference_s;
+      const short = Math.min(...counts) === 1;
+      if (short && finite(reference) && reference >= 0 && narrative.reasons?.includes("single_interval_reference"))
+        return {value: reference, unit, status: "reference", sentence: `참고값 · 관측된 차이 ${reference.toFixed(2)}초 · 왼발 ${counts[0]}회, 오른발 ${counts[1]}회`};
+      if (!short && metric?.unit === unit && finite(metric.value) && finite(sides.left.value) && finite(sides.right.value))
+        return {value: metric.value, unit, status: narrative.status, valid_count: metric.valid_count,
+          sentence: `관측된 차이 ${Math.abs(metric.value).toFixed(2)}초 · 왼발 ${counts[0]}회, 오른발 ${counts[1]}회`};
+    }
+    return withheld("같은 직선 구간에서 양발 접촉과 각 발의 유효 간격을 충분히 확인하지 못했습니다.");
   }
+  if (!metric || metric.unit !== unit || !finite(metric.value)) return withheld(narrative.sentence || "이 구간의 측정값을 확인하지 못했습니다.");
   return { value: metric.value, unit, status: narrative.status, sentence: narrative.sentence, valid_count: metric.valid_count };
 }

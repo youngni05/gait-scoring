@@ -13,7 +13,6 @@ import { visitKneeSummary } from './report-values.mjs';
 import { conditionNote, priorVisits, walkingEstimate } from './visit-walking.mjs';
 
 export const DIRECTIONS = ['image_left', 'image_right'];
-const SIDES = ['left', 'right'];
 const finite = v => typeof v === 'number' && Number.isFinite(v);
 const mean = a => a.reduce((s, v) => s + v, 0) / a.length;
 
@@ -32,6 +31,18 @@ export function visitDirections(visit) {
 
 // ── 이번 기록 종합 ─────────────────────────────
 
+export function segmentGdi(segment) {
+  const models = segment.gdi?.models;
+  const n8 = models?.n8_s0;
+  const model = n8 ?? models?.normal100;
+  const score = side => model?.status === 'available' && finite(model.value?.[side]) ? model.value[side] : null;
+  return {
+    left: score('left'), right: score('right'),
+    modelVersion: typeof n8?.model_version === 'string' ? n8.model_version : null,
+    framesUsed: [48, 64, 124].includes(n8?.frames_used) ? n8.frames_used : null,
+  };
+}
+
 /** 한 방향의 GDI. 겹치는 구간은 먼저 나온 것만 남긴다(분석 서버와 같은 규칙). */
 export function directionGdi(visit, direction) {
   const kept = [], intervals = [];
@@ -41,9 +52,9 @@ export function directionGdi(visit, direction) {
     if (!finite(low) || !finite(high) || high <= low) continue;
     if (intervals.some(([a, b]) => low < b && a < high)) continue;
     intervals.push([low, high]);
-    const model = s.gdi?.models?.normal100;
-    if (model?.status !== 'available' || !SIDES.every(side => finite(model.value?.[side]))) continue;
-    kept.push({ segmentId: s.segment_id, start: low, stop: high, weight: high - low, left: model.value.left, right: model.value.right });
+    const { left, right, framesUsed } = segmentGdi(s);
+    if (left === null || right === null) continue;
+    kept.push({ segmentId: s.segment_id, start: low, stop: high, weight: high - low, left, right, framesUsed });
   }
   if (!kept.length) return null;
   const total = kept.reduce((sum, s) => sum + s.weight, 0);
@@ -54,9 +65,12 @@ export function directionGdi(visit, direction) {
 
 export function visitGdi(visit, directions = visitDirections(visit)) {
   const rows = directions.map(d => directionGdi(visit, d)).filter(Boolean);
-  if (!rows.length) return { value: null, left: null, right: null, directions: [], byDirection: [] };
+  const version = visit.analysis.gdi?.model_version;
+  const modelVersion = typeof version === 'string' ? version : visit.analysis.segments.map(s => segmentGdi(s).modelVersion).find(Boolean) ?? null;
+  const frameLengths = [...new Set(rows.flatMap(r => r.segments.map(s => s.framesUsed)).filter(n => n !== null))].sort((a, b) => b - a);
+  if (!rows.length) return { value: null, left: null, right: null, directions: [], byDirection: [], modelVersion, frameLengths };
   const left = mean(rows.map(r => r.left)), right = mean(rows.map(r => r.right));
-  return { value: (left + right) / 2, left, right, directions: rows.map(r => r.direction), byDirection: rows };
+  return { value: (left + right) / 2, left, right, directions: rows.map(r => r.direction), byDirection: rows, modelVersion, frameLengths };
 }
 
 /**
@@ -120,7 +134,7 @@ export function describeVisit(summary) {
     if (Math.abs(sideGap) > EXAMPLE_BAND.gdi) add('GDI 좌우', `${sideGap < 0 ? '왼쪽' : '오른쪽'} 다리가 ${Math.abs(sideGap).toFixed(1)}점 낮음`, true);
     if (summary.available.length > g.directions.length) add('GDI', '한쪽 걷기 방향 구간만 사용');
   } else {
-    add('GDI', '계산할 만큼 긴 보행 구간 없음');
+    add('GDI', g.modelVersion ? '유효한 측면 보행 구간에서 점수를 계산하지 못함' : '계산할 만큼 긴 보행 구간 없음');
   }
   const t = summary.gap;
   if (finite(t.value)) {
@@ -179,6 +193,10 @@ export function compareVisits(current, prior) {
     }
     const cur = m.read(now), prev = m.read(before);
     if (!finite(cur) || !finite(prev)) return [];
+    if (m.key === 'gdi' && now.gdi.modelVersion !== before.gdi.modelVersion) {
+      notes.push('두 기록의 GDI 모델 버전이 달라 GDI 비교를 보류했습니다.');
+      return [];
+    }
     const delta = cur - prev, v = verdict(delta, m);
     return [{ key: m.key, label: m.label, unit: m.unit, digits: m.digits, band: m.band, current: cur, previous: prev, delta,
       ...(side ? { kneeDirection: now.knee[side].direction } : {}),

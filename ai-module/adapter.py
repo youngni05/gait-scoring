@@ -7,7 +7,7 @@ from uuid import UUID
 from schema import fields,finite,require,text,strict_value,LIMITS
 from prepare_assets import POSE_MODELS
 
-SAMPLING='native-video-pts-no-resampling/1'
+SAMPLING='native-video-pts-gdi-30hz/1'
 POSE_VARIANTS={asset.filename.removesuffix('.task'):variant for variant,asset in POSE_MODELS.items()}
 SETTINGS=dict(runningMode='VIDEO',numPoses=1,minPoseDetectionConfidence=.5,minPosePresenceConfidence=.5,
               minTrackingConfidence=.5,outputSegmentationMasks=False)

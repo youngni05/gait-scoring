@@ -54,11 +54,16 @@ services:
     environment:
       DATABASE_URL: ${DATABASE_URL}
       GAIT_MODEL_ASSETS: /models
-      GAIT_STT_SOURCE: /models/transformer-gait-analysis
+      GAIT_N8_PACKAGE: /n8-package
     volumes:
       - type: bind
         source: ${GAIT_MODEL_DIR:-./local_data/models}
         target: /models
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${GAIT_N8_PACKAGE_DIR:-./local_data/models/n8-native-package-20261206}
+        target: /n8-package
         read_only: true
         bind: {create_host_path: false}
     depends_on:

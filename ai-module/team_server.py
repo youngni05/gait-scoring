@@ -45,21 +45,21 @@ class TeamHandler(SimpleHTTPRequestHandler, Handler):
             super().do_GET()
 
 
-def make_server(assets, stt_source, port):
+def make_server(assets, n8_package, port):
     model_path = assets / POSE_MODEL
     verify(model_path, POSE_MODEL_SHA256)
-    configure(assets, stt_source)
+    configure(assets, n8_package)
     return ThreadingHTTPServer(("127.0.0.1", port), partial(TeamHandler, pose_model=model_path.read_bytes()))
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--assets", type=Path, required=True)
-    parser.add_argument("--stt-source", type=Path, required=True)
+    parser.add_argument("--n8-package", type=Path, required=True)
     parser.add_argument("--port", type=int, default=8881)
     args = parser.parse_args()
     try:
-        server = make_server(args.assets.resolve(), args.stt_source.resolve(), args.port)
+        server = make_server(args.assets.resolve(), args.n8_package.resolve(), args.port)
     except (ImportError, OSError, ValueError) as error:
         parser.exit(1, f"Could not start team analysis: {error}\n")
     with server:

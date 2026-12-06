@@ -3,11 +3,12 @@ from math import hypot, nextafter, inf
 from collections import Counter
 import numpy as np
 
-METHOD = "sidewalk-orientation-native/2"
+METHOD = "sidewalk-orientation-motion-native/3"
 SETTINGS = dict(visibility=0.5, foot_horizontal_fraction=0.5, min_cue_leg_fraction=0.02,
                 vote_window_frames=5, minimum_votes=3, turn_margin_ms=200,
                 max_heading_gap_frames=2, max_heading_anchor_span_ms=150,
-                min_frames=7, min_span_ms=500, min_motion_leg_fraction=0.10, max_gap_factor=2)
+                min_frames=7, min_span_ms=500, min_motion_leg_fraction=0.10, max_gap_factor=2,
+                max_gap_ms=150, stationary_window_ms=500)
 
 
 def point(points, i, w, h, visible=False):
@@ -30,6 +31,9 @@ def cue(frame, w, h):
     scale = sum(hypot(a[0]-b[0], a[1]-b[1]) for a, b in zip(hips, ankles)) / 2
     if scale <= 1e-9:
         return None, "degenerate_leg_scale", None, None
+    if not any(all(point(points, j, w, h, True) is not None for j in leg)
+               for leg in ((23, 25, 27), (24, 26, 28))):
+        return None, "legs_occluded", None, None
     relative = (ankles[0][0] - ankles[1][0]) / scale
     feet = []
     for heel, toe in ((29, 31), (30, 32)):
@@ -72,7 +76,7 @@ def detect(pose, max_segments=16):
     boundary_rows = []
     start = 0
     for i in range(1, len(frames)):
-        if indices[i] != indices[i-1] + 1 or times[i]-times[i-1] > SETTINGS["max_gap_factor"] * median_gap:
+        if indices[i] != indices[i-1] + 1 or times[i]-times[i-1] > min(SETTINGS["max_gap_ms"], SETTINGS["max_gap_factor"] * median_gap):
             blocks.append((start, i))
             boundary_rows.append(dict(after_frame_index=indices[i-1], before_frame_index=indices[i], reason="source_frame_gap",
                                       gap_ms=float(times[i]-times[i-1])))
@@ -110,6 +114,26 @@ def detect(pose, max_segments=16):
             for j in range(left+1, right):
                 bridged.append(dict(frame_index=indices[j], reason=reasons[j]))
                 labels[j], reasons[j] = labels[left], None
+    # The original direction test spans the whole passage. Remove complete, locally
+    # stationary windows inside it before numbering segments or selecting a model.
+    # Relative ankle separation still measures stepping when the camera follows the walker.
+    for begin, end in blocks:
+        i = begin
+        while i < end:
+            stop = i + 1
+            while stop < end and labels[stop] == labels[i]:
+                stop += 1
+            if labels[i] is not None:
+                last = np.searchsorted(times, times[i:stop] + SETTINGS["stationary_window_ms"] - 1e-7)
+                motion = np.array([c[2] for c in cues[i:stop]], float)
+                for first, final in enumerate(last, start=i):
+                    if final >= stop:
+                        break
+                    window = motion[first-i:final-i+1]
+                    if np.ptp(window) < SETTINGS["min_motion_leg_fraction"]:
+                        for j in range(first, final + 1):
+                            labels[j], reasons[j] = None, "stationary_leg_motion"
+            i = stop
     segments = []
     for begin, end in blocks:
         i = begin

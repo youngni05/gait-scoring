@@ -130,9 +130,18 @@ def gait_items(segment, frames, image):
                          f"이번 구간에서는 {SIDE_LABELS[available_sides[0]]} 발로 내딛는 시간을 확인했습니다.")
         side_reasons.append("side_direction_requires_reproduction")
     side_state = "available" if len(available_sides) == 2 else "partial" if available_sides else "unavailable"
-    side_result = item("step_time", "좌우 걸음 시간", "limited" if side_values else "withheld", side_state,
-                       side_sentence, dict(step_time=sides, left_minus_right=difference,
-                                           sign_convention="left_minus_right", tracking=tracking),
+    side_evidence = dict(step_time=sides, left_minus_right=difference, sign_convention="left_minus_right", tracking=tracking)
+    if (not unreliable and not timing_only and min(sides[s]["valid_count"] for s in SIDES) == 1
+            and any(a["stop_ms"] == b["start_ms"] and a["landing_side"] != b["landing_side"]
+                    for a, b in zip(steps, steps[1:]))):
+        left, right = (mean(t["seconds"] for t in steps if t["landing_side"] == side) for side in SIDES)
+        side_evidence["reference_difference_s"] = abs(left - right)
+        side_reasons = ["single_interval_reference"]
+        side_sentence = "한쪽 발의 걸음 간격이 한 번만 관측되어 참고값으로 표시합니다."
+        side_state = "partial"
+    side_status = "limited" if side_values or "reference_difference_s" in side_evidence else "withheld"
+    side_result = item("step_time", "좌우 걸음 시간", side_status, side_state,
+                       side_sentence, side_evidence,
                        side_values, side_reasons, [gait["method_id"], "first-visit-gait-results/step-time"])
     return [rhythm, side_result]
 
@@ -189,13 +198,14 @@ def knee_item(segment, frames):
 def gdi_item(gdi):
     models = {}
     values = []
-    for name, label in (("baseline", "기존 모델"), ("normal100", "정상100 모델")):
-        row = gdi["models"][name]
+    for name, row in gdi["models"].items():
+        label = {"baseline": "기존 모델", "normal100": "정상100 모델", "n8_s0": "정상 성인 8명 모델"}[name]
         models[name] = {key: row[key] for key in ("status", "value", "unit", "unavailable_reason")}
+        models[name].update({k: row[k] for k in ("model_version", "frames_used") if k in row})
         if row["status"] == "available":
             values.extend(value(f"{label} · {SIDE_LABELS[side]}", row["value"][side], row["unit"], None)
                           for side in SIDES if row["value"][side] is not None)
-    state = "available" if len(values) == 4 else "partial" if values else "unavailable"
+    state = "available" if values and len(values) == 2 * len(models) else "partial" if values else "unavailable"
     sentence = ("보행 패턴의 모델 추정값은 연구용 상세에서 볼 수 있습니다." if values else
                 "이 구간의 보행 패턴 추정값은 연구용 상세에서도 계산값이 없습니다.")
     return item("gdi", "보행 패턴 추정값 (GDI)", "research_only", state, sentence,

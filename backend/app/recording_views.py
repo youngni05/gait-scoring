@@ -17,7 +17,7 @@ def legacy_curves(result):
 
 
 # Project only the fields used by the existing visitGdi/walkingEstimate functions.
-# Curve arrays, raw coordinates and model provenance never leave PostgreSQL here.
+# Curve arrays and raw coordinates never leave PostgreSQL here.
 _PREVIEW = """CASE WHEN r.report_json IS NULL THEN NULL ELSE jsonb_build_object(
          %(identity)s
          'local_step_intervals_by_segment', r.report_json->'local_step_intervals_by_segment',
@@ -26,7 +26,11 @@ _PREVIEW = """CASE WHEN r.report_json IS NULL THEN NULL ELSE jsonb_build_object(
              'segment_id', s->'segment_id', 'direction', s->'direction',
              'start_ms', s->'start_ms', 'stop_ms', s->'stop_ms',
              'gdi', jsonb_build_object('models', jsonb_build_object('normal100', jsonb_build_object(
-               'status', s#>'{gdi,models,normal100,status}', 'value', s#>'{gdi,models,normal100,value}'))),
+               'status', s#>'{gdi,models,normal100,status}', 'value', s#>'{gdi,models,normal100,value}'))
+               || CASE WHEN jsonb_typeof(s#>'{gdi,models,n8_s0}') = 'object' THEN jsonb_build_object('n8_s0', jsonb_build_object(
+                 'status', s#>'{gdi,models,n8_s0,status}', 'value', s#>'{gdi,models,n8_s0,value}',
+                 'model_version', s#>'{gdi,models,n8_s0,model_version}', 'frames_used', s#>'{gdi,models,n8_s0,frames_used}'))
+                 ELSE '{}'::jsonb END),
              'gait', jsonb_build_object('method_id', s#>'{gait,method_id}', 'steps', s#>'{gait,steps}', 'quality_reasons', s#>'{gait,quality_reasons}')
            ) ORDER BY ordinal) FROM jsonb_array_elements(coalesce(r.report_json#>'{analysis,segments}', '[]'))
              WITH ORDINALITY AS segments(s, ordinal)), '[]'),
@@ -35,7 +39,9 @@ _PREVIEW = """CASE WHEN r.report_json IS NULL THEN NULL ELSE jsonb_build_object(
              'metrics', jsonb_path_query_array(c, '$.metrics[*] ? (@.id == "rhythm")') %(knee)s
            ) ORDER BY ordinal) FROM jsonb_array_elements(coalesce(r.report_json#>'{analysis,current_report,segments}', '[]'))
              WITH ORDINALITY AS reports(c, ordinal)), '[]'))
-         )
+         ) || CASE WHEN jsonb_typeof(r.report_json#>'{analysis,gdi,model_version}') = 'string'
+           THEN jsonb_build_object('gdi', jsonb_build_object('model_version', r.report_json#>'{analysis,gdi,model_version}'))
+           ELSE '{}'::jsonb END
        ) END"""
 _LIST_PREVIEW = _PREVIEW % dict(identity="", source="", knee="")
 _VISIT_PREVIEW = _PREVIEW % dict(

@@ -17,21 +17,11 @@ $teamAssets = Join-Path $env:USERPROFILE 'gait-scoring-models'
 & $teamPython ai-module/prepare_assets.py --assets $teamAssets
 ```
 
-설치 도구는 MediaPipe Full·Heavy 모델, 기존·정상100 GDI의 공개 가중치, 고정된 Stanford 전처리 원본을 내려받고 파일별 SHA-256을 확인한다. 가중치 압축에 출처와 이용 조건이 함께 들어 있다. [모델 릴리스](https://github.com/youngni05/gait-scoring/releases/tag/research-snapshot-20261106)
-
-기존 서버에 관절 모델만 준비하려면 `--pose-only`를 붙여 실행한다. `GAIT_MODEL_DIR`에 `pose_landmarker_full.task`와 `pose_landmarker_heavy.task`가 준비된다.
-
-두 GDI의 결합 모델에는 원 제공자의 STT 코드가 필요하다. 이용 조건을 확인하고 아래 커밋을 별도로 받아 사용한다. [STT 원본](https://github.com/vinuni-vishc/transformer-gait-analysis/tree/549d58bc32449b24a0eae0c37ca573f9aa58a1dd)
-
-```powershell
-$teamStt = Join-Path $teamAssets 'transformer-gait-analysis'
-git clone https://github.com/vinuni-vishc/transformer-gait-analysis.git $teamStt
-git -C $teamStt checkout --detach 549d58bc32449b24a0eae0c37ca573f9aa58a1dd
-```
+설치 도구가 MediaPipe Full·Heavy 모델과 Stanford 전처리 원본을 내려받아 SHA-256을 검사한다. 관절 모델만 준비하려면 `--pose-only`를 붙인다.
 
 ## 모델 폴더 연결
 
-준비한 `$teamAssets` 경로를 서버 `.env`의 `GAIT_MODEL_DIR`로 설정한다. 워커가 시작할 때 고정된 모델과 소스의 파일 해시를 검증한다.
+서버 `.env`에서 `GAIT_MODEL_DIR`를 위 모델·전처리 폴더로, `GAIT_N8_PACKAGE_DIR`를 별도 보관한 `n8-native-package-20261206` 폴더로 지정한다. 워커는 시작할 때 n8_s0 패키지의 코드, 모델 목록, 앱에서 쓰는 162개 가중치를 검증한다. 앱은 측면 보행 한 구간의 관측 시각 안에서 30 Hz 좌표를 만들고 124·64·48프레임 중 가능한 가장 긴 길이로 중앙을 잘라 좌우 점수를 계산한다. 48프레임 미만이면 보류한다. 같은 유효 구간에 원본 124프레임이 있고 `GAIT_MODEL_DIR/gdi-frozen54-20261106`에 기존 54개 가중치가 있으면 종전 중앙 124프레임으로 참고 점수도 계산한다. 참고 가중치가 없으면 대표 점수만 제공한다. 기존 참고 가중치는 위 설치 명령에 `--with-baseline`을 추가해 받을 수 있다.
 
 ## 합성 좌표로 연결 시험
 
