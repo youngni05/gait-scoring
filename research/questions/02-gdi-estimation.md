@@ -12,6 +12,8 @@
 
 ## 실험 이력
 
+2026-12-06 · 2.2 InstantHMR-Nano CPU 검산 완료. 같은 주기의 각도 오차는 MoVi 7.31°와 Dijon 9.45°로 앞선 PBL보다 작았고 기존 2D와 평균 파형보다 컸다. 영상 전체 속도는 각각 10.46·11.31 fps였다. [각도 오차·속도와 검산 범위](../experiments/20261206-rgb-hip-rotation.md#nano-회전각과-cpu-측정-결과)
+
 2026-12-06 · 2.2 진행 중. InstantHMR-Nano를 CPU로 실행해 MoVi 30주기와 Dijon 11주기의 고관절 회전각 오차와 영상 처리 시간을 확인한다. [비교 조건](../experiments/20261206-rgb-hip-rotation.md#instanthmr-nano-cpu-후속-비교)
 
 2026-12-06 · 2.2 공식 단안 모델 검산 완료. 같은 주기의 회전각 오차는 PBL·2D·다른 사람 평균 순서로 MoVi 22명에서 9.76°·7.01°·6.51°, Dijon 9명에서 12.47°·8.87°·6.56°였다. [결과와 검산 범위](../experiments/20261206-rgb-hip-rotation.md#공식-모델-결과와-검산)

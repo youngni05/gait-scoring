@@ -8,7 +8,7 @@
 
 ## 스마트폰 CPU에서 동작하는 단안 모델은 무엇을 출력하나?
 
-2026-12-06 · InstantHMR-Nano는 한 사람을 잘라낸 영상에서 MHR 인체 표면과 자세를 추정한다. 논문 표 3에서 Galaxy S23의 모델 실행 시간은 사람당 CPU 31.5 ms, NPU 4.60 ms였다. 사람 검출과 앱 전체 전처리는 이 시간에 포함되지 않는다. 검사실 고관절의 회전축과 중립 기준에 맞추는 변환을 구현하고 같은 시행에서 광학 회전각과 대조해야 한다. 이번 연구에서는 그 변환과 각도 오차를 검증하지 않았다. 공개 Nano 가중치의 모델 카드는 비상업용으로 표시한다. [InstantHMR 논문 표 3](https://arxiv.org/pdf/2611.09195#page=6) · [가중치와 모델 카드](https://huggingface.co/momolesang/InstantHMR)
+2026-12-06 · InstantHMR-Nano는 한 사람을 잘라낸 영상에서 MHR 인체 표면과 자세를 추정한다. 논문 표 3에서 Galaxy S23의 모델 실행 시간은 사람당 CPU 31.5 ms, NPU 4.60 ms였다. 사람 검출과 앱 전체 전처리는 이 시간에 포함되지 않는다. 검사실 고관절의 회전축과 중립 기준에 맞추는 변환을 구현하고 같은 시행에서 광학 회전각과 대조해야 한다. 이후 우리 측면 영상 41주기에서 해당 변환과 같은 걸음의 광학 회전각 비교를 진행했다. [Nano의 회전각 오차와 노트북 CPU 속도](../experiments/20261206-rgb-hip-rotation.md#nano-회전각과-cpu-측정-결과) 공개 Nano 가중치의 모델 카드는 비상업용으로 표시한다. [InstantHMR 논문 표 3](https://arxiv.org/pdf/2611.09195#page=6) · [가중치와 모델 카드](https://huggingface.co/momolesang/InstantHMR)
 
 Google의 BlazePose GHUM Lite는 3 MB 모델로 Pixel 3 CPU의 TFLite XNNPACK에서 초당 약 44프레임을 처리한다. 출력은 몸의 33개 지점이며, 고관절 안팎 회전각을 얻으려면 별도 계산과 검증이 필요하다. [BlazePose GHUM 3D 모델 카드](https://storage.googleapis.com/mediapipe-assets/Model%20Card%20BlazePose%20GHUM%203D.pdf)
 
