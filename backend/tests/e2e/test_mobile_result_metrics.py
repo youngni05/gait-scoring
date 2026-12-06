@@ -103,6 +103,23 @@ class MobileResultMetricTests(unittest.TestCase):
         expect(cards).to_have_count(2)
         expect(cards).to_contain_text(['김오전', '이오후'])
 
+    def test_age_sort_uses_displayed_age_and_puts_unknown_birth_last(self):
+        rows = [dict(id=name, name=name, birth=birth, isFavorite=favorite, latestCapturedAt=stamp,
+                     resultCount=0) for name, birth, favorite, stamp in [
+            ('가동갑', '1980-05-02', False, None), ('나동갑', '1980-06-01', False, None),
+            ('다어림', '2000-01-01', True, None), ('라연장', '1950-01-01', False, '2025-01-01'),
+            ('마미상', '', True, '2026-01-01')]]
+        self.page.clock.set_fixed_time('2026-08-01T00:00:00Z')
+        self.page.route('**/api/team/participant-summaries', lambda route: route.fulfill(json=rows))
+        self.page.add_init_script("sessionStorage.setItem('team-access-token','synthetic-test')")
+        self.page.goto(self.ui+'/#/subjects')
+        sort = self.page.get_by_role('combobox', name='목록 정렬')
+        expect(sort).to_have_value('name')
+        expect(sort.get_by_role('option')).to_have_text(['이름순', '나이순', '최근 촬영 순', '오래된 촬영 순'])
+        sort.select_option('age')
+        expect(self.page.locator('.subject-cards .list-btn')).to_contain_text(
+            ['라연장', '가동갑', '나동갑', '다어림', '마미상'])
+
     def test_age_filter_and_cards_use_korean_birthday_on_a_device_still_on_previous_day(self):
         page = self.browser.new_page(timezone_id='America/Los_Angeles', viewport=dict(width=390, height=844))
         self.addCleanup(page.close)
