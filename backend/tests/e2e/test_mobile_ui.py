@@ -116,7 +116,9 @@ class MobileUiTests(unittest.TestCase):
             self.page.get_by_role('button', name='새 보행 영상 분석').click()
             self.page.locator('input[type=file]').set_input_files(
                 dict(name='capture.mp4', mimeType='video/mp4', buffer=movie(instant)))
-            self.page.get_by_label('촬영일', exact=True).click()
+            capture_day = self.page.get_by_label('촬영일', exact=True)
+            expect(capture_day).to_have_text('2025.06.10')
+            capture_day.click()
             selected_day = self.page.get_by_role('button', name='2025-06-10', exact=True)
             expect(selected_day).to_have_attribute('aria-pressed', 'true')
             selected_day.click()
