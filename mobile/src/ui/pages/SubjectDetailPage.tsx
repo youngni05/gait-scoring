@@ -3,7 +3,7 @@ import { Avatar, PageError, PageLoading, TopBar } from '../components/layout';
 import { ChevronRightIcon, DownloadIcon, HistoryIcon, PenIcon, VideoIcon } from '../components/icons';
 import { DownloadSheet } from '../components/DownloadSheet';
 import { useState } from 'react';
-import { ageOn, dataSource, fmtBirth, fmtDate } from '../data';
+import { ageOn, dataSource, fmtBirth } from '../data';
 import { subjectCodes } from '../data/namesakes';
 import { useNavigate, useParams } from '../router';
 import { useAsync } from '../session';
@@ -106,7 +106,7 @@ export function SubjectDetailPage() {
               <span className="subject-action-title">이전 결과 조회</span>
               <span className="subject-action-note muted">
                 {subject.resultCount > 0 ? (
-                  <>분석 결과 <b className="primary">{subject.resultCount}건</b> · {subject.latestMeasuredAt ? '최근 분석 ' + fmtDate(subject.latestMeasuredAt) : '분석 시작일 미확인'}</>
+                  <>분석 결과 <b className="primary">{subject.resultCount}건</b></>
                 ) : (
                   '아직 확인할 수 있는 분석 결과가 없습니다'
                 )}
