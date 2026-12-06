@@ -3,12 +3,14 @@ from math import hypot, nextafter, inf
 from collections import Counter
 import numpy as np
 
-METHOD = "sidewalk-orientation-motion-native/3"
+METHOD = "sidewalk-orientation-motion-native/4"
 SETTINGS = dict(visibility=0.5, foot_horizontal_fraction=0.5, min_cue_leg_fraction=0.02,
                 vote_window_frames=5, minimum_votes=3, turn_margin_ms=200,
                 max_heading_gap_frames=2, max_heading_anchor_span_ms=150,
                 min_frames=7, min_span_ms=500, min_motion_leg_fraction=0.10, max_gap_factor=2,
-                max_gap_ms=150, stationary_window_ms=500)
+                max_gap_ms=150, stationary_window_ms=500, non_lateral_min_span_ms=150,
+                non_lateral_shoulder_span_torso_fraction=0.55, non_lateral_hip_span_torso_fraction=0.28,
+                non_lateral_shoulder_horizontal_share=0.40, non_lateral_hip_horizontal_share=0.28)
 
 
 def point(points, i, w, h, visible=False):
@@ -57,6 +59,34 @@ def cue(frame, w, h):
     if len(feet) == 2 or len(feet) == 1 and face == feet[0]:
         return feet[0], None, relative, scale
     return None, "heading_uncertain", relative, scale
+
+
+def has_non_lateral_torso(points, w, h):
+    if points is None:
+        return False
+    shoulders = [point(points, i, w, h, True) for i in (11, 12)]
+    hips = [point(points, i, w, h, True) for i in (23, 24)]
+    if any(p is None for p in shoulders + hips):
+        return False
+    torso_depth = [points[i][2] for i in (11, 12, 23, 24)]
+    if any(z is None for z in torso_depth) or not any(torso_depth):
+        return False
+    torso = hypot(*(
+        (shoulders[0][axis] + shoulders[1][axis] - hips[0][axis] - hips[1][axis]) / 2
+        for axis in (0, 1)
+    ))
+    if torso <= 1e-9:
+        return False
+    for pair, joint_positions, (left_z, right_z) in (
+        ("shoulder", shoulders, torso_depth[:2]), ("hip", hips, torso_depth[2:])
+    ):
+        dx = abs(joint_positions[0][0] - joint_positions[1][0])
+        # MediaPipe z uses approximately the x scale, so both deltas use image width.
+        dz = (left_z - right_z) * w
+        if (dx < SETTINGS[f"non_lateral_{pair}_span_torso_fraction"] * torso
+                or dx < SETTINGS[f"non_lateral_{pair}_horizontal_share"] * hypot(dx, dz)):
+            return False
+    return True
 
 
 def detect(pose, max_segments=16):
@@ -134,6 +164,22 @@ def detect(pose, max_segments=16):
                         for j in range(first, final + 1):
                             labels[j], reasons[j] = None, "stationary_leg_motion"
             i = stop
+    # A side-facing foot can vote during an approach or a turn. Veto sustained
+    # torso evidence only after the heading and stop checks so it cannot add
+    # heading votes or move an existing turn margin.
+    if pose.get("extractor", {}).get("name", "MediaPipe Pose Landmarker") == "MediaPipe Pose Landmarker":
+        rejected_view_frames = set()
+        for begin, end in blocks:
+            off_axis = [has_non_lateral_torso(f["landmarks"], w, h) for f in frames[begin:end]]
+            edges = np.flatnonzero(np.diff([False, *off_axis, False])) + begin
+            for first, stop in zip(edges[::2], edges[1::2]):
+                if times[stop-1] - times[first] < SETTINGS["non_lateral_min_span_ms"] - 1e-7:
+                    continue
+                for j in range(first, stop):
+                    if labels[j] is not None:
+                        labels[j], reasons[j] = None, "non_lateral_torso_view"
+                        rejected_view_frames.add(indices[j])
+        bridged = [row for row in bridged if row["frame_index"] not in rejected_view_frames]
     segments = []
     for begin, end in blocks:
         i = begin

@@ -31,7 +31,7 @@
       "landmarks": "null for unavailable pose, otherwise exactly 33 MediaPipe-indexed rows [x,y,z,visibility,presence]; individual missing values are null",
       "why_unavailable": "null with pose; otherwise a reason such as no_pose, detector_error, ambiguous_subject, or unknown",
       "xy": "normalized detector input image, origin upper left. May lie outside 0–1; never clamp.",
-      "z": "MediaPipe relative depth, preserved in raw input only",
+      "z": "MediaPipe relative depth, used with visible shoulders and hips to screen the camera view during automatic segment selection",
       "visibility": "MediaPipe visibility or native OpenPose joint confidence according to declared extractor; null if unavailable",
       "presence": "model estimate of landmark presence; null if unavailable",
       "sides": "anatomical left and right of the filmed person"
