@@ -42,12 +42,12 @@ export function SubjectListPage() {
   const shown = searched.filter(s => matchesSubject(s, filters, today)).sort((a, b) => {
     if (sortByCapture && !!a.latestCapturedAt !== !!b.latestCapturedAt) return a.latestCapturedAt ? -1 : 1;
     if (order === 'age' && !!a.birth !== !!b.birth) return a.birth ? -1 : 1;
-    const favoriteOrder = Number(!!b.isFavorite) - Number(!!a.isFavorite);
-    if (favoriteOrder) return favoriteOrder;
     if (order === 'age' && a.birth && b.birth) {
-      const difference = ageOnDay(a.birth, today) - ageOnDay(b.birth, today);
+      const difference = ageOnDay(b.birth, today) - ageOnDay(a.birth, today);
       if (difference) return difference;
     }
+    const favoriteOrder = Number(!!b.isFavorite) - Number(!!a.isFavorite);
+    if (favoriteOrder) return favoriteOrder;
     if (sortByCapture && a.latestCapturedAt && b.latestCapturedAt) {
       const difference = captureTimeValue(a.latestCapturedAt) - captureTimeValue(b.latestCapturedAt);
       if (difference) return order === 'old' ? difference : -difference;

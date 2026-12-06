@@ -107,7 +107,7 @@ class MobileResultMetricTests(unittest.TestCase):
         rows = [dict(id=name, name=name, birth=birth, isFavorite=favorite, latestCapturedAt=stamp,
                      resultCount=0) for name, birth, favorite, stamp in [
             ('가동갑', '1980-05-02', False, None), ('나동갑', '1980-06-01', False, None),
-            ('다어림', '2000-01-01', False, None), ('라연장', '1950-01-01', False, '2025-01-01'),
+            ('다어림', '2000-01-01', True, None), ('라연장', '1950-01-01', False, '2025-01-01'),
             ('마미상', '', True, '2026-01-01')]]
         self.page.clock.set_fixed_time('2026-08-01T00:00:00Z')
         self.page.route('**/api/team/participant-summaries', lambda route: route.fulfill(json=rows))
@@ -118,7 +118,7 @@ class MobileResultMetricTests(unittest.TestCase):
         expect(sort.get_by_role('option')).to_have_text(['이름순', '나이순', '최근 촬영 순', '오래된 촬영 순'])
         sort.select_option('age')
         expect(self.page.locator('.subject-cards .list-btn')).to_contain_text(
-            ['다어림', '가동갑', '나동갑', '라연장', '마미상'])
+            ['라연장', '가동갑', '나동갑', '다어림', '마미상'])
 
     def test_age_filter_and_cards_use_korean_birthday_on_a_device_still_on_previous_day(self):
         page = self.browser.new_page(timezone_id='America/Los_Angeles', viewport=dict(width=390, height=844))
