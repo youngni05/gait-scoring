@@ -164,11 +164,11 @@ export function SubjectListPage() {
                     <span className="primary" style={{ display: 'flex', alignItems: 'center', gap: 4, marginTop: 4, fontSize: 'var(--text-caption)', fontWeight: 600 }}>
                       <ClockIcon size={14} /> 최근 촬영일 {fmtDate(s.latestCapturedAt)}
                     </span>
-                  ) : (
+                  ) : s.resultCount > 0 ? (
                     <span style={{ display: 'block', marginTop: 4, fontSize: 'var(--text-caption)', color: 'var(--fg-50)' }}>
-                      {s.resultCount ? `촬영일 미확인 · 결과 ${s.resultCount}건` : '촬영일 미확인 · 분석 결과 없음'}
+                      결과 {s.resultCount}건
                     </span>
-                  )}
+                  ) : null}
                 </span>
                 <ChevronRightIcon size={18} className="chev" />
               </button>
