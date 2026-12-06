@@ -486,6 +486,33 @@ class MobileResultMetricTests(unittest.TestCase):
                     expect(timing.locator('small')).to_have_text('차이 '+expected+'초')
                 self.page.go_back()
 
+    def test_file_date_prefills_missing_capture_day_and_remains_editable(self):
+        self.page.goto(self.ui+'/?demo=ui#/login')
+        self.page.get_by_label('아이디', exact=True).fill('demo')
+        self.page.get_by_label('비밀번호', exact=True).fill('demo')
+        self.page.get_by_role('button', name='로그인', exact=True).click()
+        self.page.wait_for_url('**#/subjects')
+        self.page.evaluate("location.hash='/subjects/s1/analyze'")
+        picker = self.page.locator('input[type=file]')
+        # 15:30 UTC falls on the next calendar day in Korea.
+        picker.evaluate("""input => {
+          const file = new File([new Uint8Array(8)], 'undated.mp4',
+                                {type:'video/mp4', lastModified:Date.parse('2025-06-09T15:30:00Z')});
+          const data = new DataTransfer();
+          data.items.add(file);
+          input.files = data.files;
+          input.dispatchEvent(new Event('change', {bubbles:true}));
+        }""")
+        field = self.page.get_by_label('촬영일', exact=True)
+        expect(field).to_have_text('2025.06.10')
+        expect(self.page.get_by_text('파일 날짜', exact=True).locator('+ dd')).to_have_text('2025.06.10')
+        field.click()
+        self.page.get_by_role('button', name='2025-06-08', exact=True).click()
+        expect(field).to_have_text('2025.06.08')
+        field.click()
+        self.page.get_by_role('button', name='선택 해제').click()
+        expect(field).to_have_text('촬영일 선택')
+
     def test_demo_keeps_its_original_symmetry_metric(self):
         self.page.goto(self.ui+'/?demo=ui#/login')
         self.page.get_by_label('아이디', exact=True).fill('demo')

@@ -22,7 +22,7 @@ import {
   TriangleAlertIcon,
 } from '../components/icons';
 import { LoadingMark } from '../components/brand';
-import { AnalysisFailedError, isDemo, dataSource, fmtDate, type ResultRecord } from '../data';
+import { AnalysisFailedError, isDemo, dataSource, displayDay, fmtDate, type ResultRecord } from '../data';
 import { readCaptureTime } from '../../pose/browser-video-source';
 import { poseModels, type PoseModel } from '../../pose/mediapipe-model';
 import { useLeaveGuard, useNavigate, useParams } from '../router';
@@ -79,7 +79,8 @@ function AnalyzeContent({subjectId}: {subjectId: string}) {
   const [failure, setFailure] = useState<{ code: string; reason: string } | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const metadataDay = picked?.metadataTime?.slice(0, 10);
-  const day = editedDay ?? metadataDay ?? '';
+  const fileDay = picked?.file ? displayDay(picked.fileDate.toISOString()) : '';
+  const day = editedDay ?? metadataDay ?? fileDay;
   const daySource = !day ? 'unknown' : day === metadataDay ? 'metadata' : 'user_entered';
   const registeredHeight = subject?.heightCm;
   const usableHeight = registeredHeight != null && registeredHeight >= 100 && registeredHeight <= 220;
