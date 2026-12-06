@@ -1,6 +1,31 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { directionHistory, walkingEstimate } from '../mobile/src/ui/data/visit-walking.mjs';
+import { cardMetric } from '../mobile/src/ui/data/report-values.mjs';
+
+test('show a short segment only with quality-reviewed evidence and counts for both feet', () => {
+  const gait = {events:[{side:'left'}, {side:'right'}, {side:'left'}], metrics:{
+    step_time:{left:{valid_count:1, value:null}, right:{valid_count:1, value:null}},
+    left_minus_right_step_time:{value:null, unit:'s'}
+  }};
+  const segment = {segment_id:'a', direction:'image_left', gait};
+  const note = {id:'step_time',status:'limited',evidence:{reference_difference_s:.125},
+    reasons:['single_interval_reference']};
+  const report = {segments:[{segment_id:'a', metrics:[note]}]};
+  const read = () => cardMetric(segment, report, 'difference');
+  assert.equal(read().sentence, '참고값 · 관측된 차이 0.13초 · 왼발 1회, 오른발 1회');
+  note.status = 'withheld';
+  assert.equal(read().value, null);
+  note.status = 'limited';
+  gait.metrics.step_time.left.valid_count = 0;
+  assert.equal(read().value, null);
+  gait.metrics.step_time.left.valid_count = 1;
+  delete note.evidence.reference_difference_s;
+  assert.equal(read().value, null);
+  gait.metrics.step_time = {left:{valid_count:2, value:.45}, right:{valid_count:2, value:.55}};
+  gait.metrics.left_minus_right_step_time.value = -.1;
+  assert.equal(read().sentence, '관측된 차이 0.10초 · 왼발 2회, 오른발 2회');
+});
 
 function visit(id, date, directions) {
   const reports = [];

@@ -527,7 +527,7 @@ export function LiveMetrics({ record, selected, select, zoom, openHistory }: {
                 ),
             )}
             {(cadence.reason ?? cadence.sentence) && <div><dt>걸음 리듬</dt><dd>{cadence.reason ?? cadence.sentence}</dd></div>}
-            {(timing.reason ?? timing.sentence) && <div><dt>걸음 시간</dt><dd>{timing.reason ?? timing.sentence}</dd></div>}
+            {(timing.reason ?? timing.sentence) && <div><dt>좌우 걸음 시간 차이</dt><dd>{timing.reason ?? timing.sentence}</dd></div>}
             {(!gdi.modelVersion || baselineGdi) && <div>
               <dt>기존 결합 모델 GDI</dt>
               <dd>
