@@ -1,17 +1,15 @@
 {
-  "rows": 784,
+  "rows": 672,
   "window_features_sha256_files": {
     "stanford_multi": "637c12a577cd82e7f7644098cc1af85dd01276418878ac82e92d5b09dc085496",
     "stanford_center": "d82bfa0088ea41b7b428c41242e92004f5b4105d9d0be61cb2f1886b16b03f2f",
     "pisa_center": "fed488faeedab597f95257b1002fd9c0166d92c7f9d8108e31f64bc00a624281",
     "maastricht": "414c653f20e61972f9b390179f3528fdb64589fb9dc8d665d709d2bf7fde2767",
-    "fukuchi": "16e200ea9bc228910c9b313dfd66dc56ebbca72ae8ee1c1fc66fba0566bf84c0",
     "van_criekinge": "90c22545299f3b8ee7eaf036af1a890c00e9aafeac0e568009c2db7222c3f212"
   },
   "max_delta_actual_app_first_trial": {
     "pisa_center": 1.735565732019495e-06,
     "maastricht": 1.697857754834331e-06,
-    "fukuchi": 1.3148611373026142e-06,
     "van_criekinge": 1.6048516613409447e-06
   },
   "source_predictions_sha256": {
@@ -84,7 +82,7 @@
     "optical/common64-48": "1ca8e3ffc1b5ed835b3d247e814693731555dbea9ea76212ba1f16d95df41116"
   },
   "individual_deltas_sha256": "10fa8ee73dc4dbd3ca48087df9f87e881c4a6071522e0bb3b7c9cd8592348162",
-  "summary_sha256": "6cadeb8eab1ce2b630d9d95d180dbbddb44ab37b0127e9225799552b869e271a",
+  "summary_sha256": "10fe3b819697f761a2c2f4696d3dc45da9867565a82f87d6e14327bb8a340eaf",
   "directions": "positive delta means refit had greater absolute error",
   "bootstrap_people": 10000,
   "seed": 20261206

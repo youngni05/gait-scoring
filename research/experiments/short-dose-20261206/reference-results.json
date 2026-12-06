@@ -17,7 +17,6 @@
     "stanford_center": "f8603b007ef4624d4d203aac1299befa91f9a18d424bed9296f9c04f08fffc81",
     "pisa_center": "2d947bf2284ad963e0e47266a50d32eee0f59e8dec7c941d8bb6d0d0ef20b838",
     "maastricht": "99db07b843f43057ea290d0a66fada05f5e160367deba2ae4f4479bb892c4b66",
-    "fukuchi": "17a366fc843bb82299492133bba98dfe7087f848b0bb42891b57208729591d66",
     "van_criekinge": "f217c970f70d1eb302a1903e4126b0de101c37a75ee413241934325a283a6d3e"
   },
   "original_archive_sha256": "306f6f2139a58c0b7716175b6edb05d5072e35f98fdaec0f01b9d40693a08ca9",
@@ -96,24 +95,6 @@
         }
       }
     },
-    "fukuchi": {
-      "people": 37,
-      "records": 37,
-      "scores": {
-        "baseline": {
-          "mae": 6.468983435726319,
-          "left_mae": 6.6093054584437905,
-          "right_mae": 6.328661413008846,
-          "bias": -2.5718599680743943
-        },
-        "normal100": {
-          "mae": 9.961811412115681,
-          "left_mae": 9.31620811468491,
-          "right_mae": 10.607414709546452,
-          "bias": 9.73122601764151
-        }
-      }
-    },
     "van_criekinge": {
       "people": 57,
       "records": 135,
@@ -175,7 +156,6 @@
     "stanford_center": "1656eafed049b13a76e93e19b049598138235d730a79902e3d1106322cd698ef",
     "pisa_center": "e2a1e873a1a3690abe635f69112863f43e78f0cd25ae72e1d28ca8bc0701ff8d",
     "maastricht": "e6cbbd94542704c4f52120d83b8ea1356f739255c102d40d6c18ff8e61b25fbe",
-    "fukuchi": "cfdeaf70ee98392d8b5dcbb55499443e00fc90d73ad22e5c7aaf106385a9a18c",
     "van_criekinge": "3c4e07542570d960f656c9506b233b4afe6594b0552f675d82ce19d8ad40a8dc",
     "stanford_multi_common": "362164e49a8938337b939d29fa1a3c3212224b5fc5ffae54e67651d9df36d223",
     "stanford_multi_center_common": "be31b9ecb6b0501f7226d924cc3a82f2a297f8b52a79fa133aa9d910f8062183"
@@ -190,7 +170,6 @@
     "stanford_center": "059aef6f664b15268719e11c715fc8b1f0517081a0f53f70c84ad6de24109988",
     "pisa_center": "3b2738ac679e9f66cd6a43a0fa19b17452bcd175174aeeb373d284c8329c686c",
     "maastricht": "5652f55f2dfe626801cf18433a60c73e690068bcb93c0fd3de9ced45db467b4e",
-    "fukuchi": "fd1d0b6371bec2b0e96d185deab39ce43ff73fa8117bc0bf270d2bece78ae5d5",
     "van_criekinge": "4fe15b25fbec48a4e5e2cdeb45608f730f4a7440b1a36c4aa9945efe10c08876",
     "stanford_multi_common": "763ce7e498d43b3757a3270dc9948f9e089b52fbfb32ef2f362a9a9c4de8a25c",
     "stanford_multi_center_common": "059aef6f664b15268719e11c715fc8b1f0517081a0f53f70c84ad6de24109988"
