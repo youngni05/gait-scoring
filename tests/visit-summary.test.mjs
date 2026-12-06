@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { compareVisits, describeVisit, directionGdi, stepGap, subjectOverview, visitGdi, visitHistory, visitSummary }
+import { compareVisits, describeVisit, directionGdi, segmentGdi, stepGap, subjectOverview, visitGdi, visitHistory, visitSummary }
   from '../mobile/src/ui/data/visit-summary.mjs';
 
 // 직접 만든 가상 방문 기록. 실제 측정값이 아니라 계산 규칙을 확인하기 위한 값이다.
@@ -28,6 +28,15 @@ function visit(id, date, parts) {
       segments: parts.map(p => p.segment), current_report: { segments: parts.map(p => p.report) } } };
 }
 
+const n8Version = 'n8-native-package-20261206';
+function withN8(part, length, value = null) {
+  part.segment.gdi.models.n8_s0 = {
+    status: value ? 'available' : 'unavailable', model_version: n8Version, frames_used: length,
+    value: { left: value?.[0] ?? null, right: value?.[1] ?? null },
+  };
+  return part;
+}
+
 test('방향 안에서는 구간 길이 비중, 겹치는 구간은 먼저 나온 것만 사용', () => {
   const v = visit('a', '2026-11-01', [
     seg('long', 'image_left', 0, 6000, [80, 70]),
@@ -50,6 +59,47 @@ test('두 방향은 같은 비중, 마지막에 좌우 평균으로 하나의 GD
   const one = visitGdi(v, ['image_right']);
   assert.deepEqual([one.value, one.directions], [100, ['image_right']]);
   assert.equal(visitGdi(visit('b', '2026-11-01', [seg('x', 'image_left', 0, 3000, null)])).value, null);
+});
+
+test('새 모델의 좌우 점수와 사용 길이를 보존하고 길이별로 집계 비중을 바꾸지 않는다', () => {
+  const v = visit('a', '2026-12-06', [
+    withN8(seg('l1', 'image_left', 0, 6000, [0, 0]), 124, [80, 70]),
+    withN8(seg('l2', 'image_left', 6000, 9000, [0, 0]), 64, [86, 76]),
+    withN8(seg('r1', 'image_right', 10000, 11800, [0, 0]), 48, [96, 92]),
+  ]);
+  const g = visitGdi(v);
+  assert.deepEqual([g.left, g.right, g.value], [89, 82, 85.5]);
+  assert.equal(g.modelVersion, n8Version);
+  assert.deepEqual(g.frameLengths, [124, 64, 48]);
+  assert.deepEqual(g.byDirection.map(d => d.segments.map(s => s.framesUsed)), [[124, 64], [48]]);
+});
+
+test('새 모델에서 보류한 구간은 과거 점수로 채우지 않으며, 과거 기록은 원래 점수를 쓴다', () => {
+  const held = withN8(seg('hold', 'image_right', 0, 1550, [82, 84]), null);
+  const old = seg('old', 'image_right', 0, 4500, [82, 84]);
+  assert.deepEqual(segmentGdi(held.segment), { left: null, right: null, modelVersion: n8Version, framesUsed: null });
+  const latest = visitGdi(visit('new', '2026-12-06', [held]));
+  assert.deepEqual([latest.value, latest.modelVersion, latest.frameLengths], [null, n8Version, []]);
+  const historical = visitGdi(visit('old', '2026-12-01', [old]));
+  assert.deepEqual([historical.value, historical.modelVersion, historical.frameLengths], [83, null, []]);
+});
+
+test('자동으로 찾은 구간이 없어도 새 분석의 모델 버전은 남는다', () => {
+  const empty = visit('empty', '2026-12-06', []);
+  empty.analysis.gdi = { model_version: n8Version };
+  const g = visitGdi(empty);
+  assert.deepEqual([g.value, g.modelVersion, g.frameLengths], [null, n8Version, []]);
+});
+
+test('과거 모델과 새 모델 사이에서는 GDI 변화만 보류한다', () => {
+  const old = visit('old', '2026-12-01', [seg('r', 'image_right', 0, 4500, [80, 82])]);
+  const latest = visit('new', '2026-12-06', [withN8(seg('r', 'image_right', 0, 4500, null), 124, [89, 91])]);
+  const earlierNew = visit('earlier-new', '2026-12-05', [withN8(seg('r', 'image_right', 0, 4500, null), 124, [83, 85])]);
+  const different = compareVisits(latest, old);
+  assert.ok(different.rows.some(r => r.key === 'cadence'));
+  assert.ok(!different.rows.some(r => r.key === 'gdi'));
+  assert.ok(different.notes.some(note => note.includes('GDI 모델 버전이 달라')));
+  assert.equal(compareVisits(latest, earlierNew).rows.find(r => r.key === 'gdi').delta, 6);
 });
 
 test('좌우 걸음 시간 차이는 양발이 함께 관측된 같은 구간 안에서만 만든다', () => {

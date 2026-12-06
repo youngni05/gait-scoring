@@ -37,14 +37,14 @@ def process_one(db):
         report.update(id=str(m.id), subject_id=str(m.participant_id), capture_mode=m.keypoints_json["capture"]["mode"],
                       captured_at=report["record"]["captured_at"], saved_at=now.isoformat(), fileName=meta["file_name"])
         db.add(GaitAnalysisResult(measurement_id=m.id, report_json=report, analyzed_at=now,
-                                  model_version=report["analysis"]["analysis_version"]))
+                                  model_version=report["analysis"].get("gdi", {}).get("model_version", report["analysis"]["analysis_version"])))
         m.analysis_status = "ready"
     return True
 
 
 def main():
     from gdi_adapter import configure
-    configure(Path(os.environ["GAIT_MODEL_ASSETS"]), Path(os.environ["GAIT_STT_SOURCE"]))
+    configure(Path(os.environ["GAIT_MODEL_ASSETS"]), Path(os.environ["GAIT_N8_PACKAGE"]))
     log.info("Analysis worker ready")
     while True:
         try:

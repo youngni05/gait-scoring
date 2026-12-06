@@ -11,6 +11,7 @@ for name in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS"):
 HERE = Path(__file__).resolve().parent
 import numpy as np
 import scipy
+from gdi_adapter import MODEL, VERSION, unavailable as gdi_unavailable
 from schema import ANALYSIS_VERSION, LIMITS, RequestError, validate
 from vendor import knee, gait_events
 from segmentation import detect as detect_segments
@@ -138,18 +139,11 @@ def metric_values(metrics):
 def result_status(knees, gait, gdi=None):
     values = list(metric_values(knees["metrics"])) + list(metric_values(gait["metrics"]))
     if gdi is not None:
-        for name in ("baseline", "normal100"):
-            model = gdi.get("models", {}).get(name, {})
+        for model in gdi.get("models", {}).values():
             for side in ("left", "right"):
                 values.append(model.get("value", {}).get(side) if model.get("status") == "available" else None)
     available = sum(value is not None for value in values)
     return "complete" if available == len(values) else "partial" if available else "unavailable"
-
-
-def gdi_unavailable(reason, status="unavailable"):
-    return dict(schema="gdi-segment/1", status=status, unavailable_reason=reason,
-        models={name: dict(status=status, value=dict(left=None, right=None), unit="GDI points",
-                           unavailable_reason=reason) for name in ("baseline", "normal100")})
 
 
 def analyze_gdi(pose, segment):
@@ -183,25 +177,24 @@ def _summarize_direction(segments):
         accepted.append(segment)
         intervals.append((low, high))
     models = {}
-    for name in ("baseline", "normal100"):
-        values = []
-        omitted = list(excluded)
+    for name, version in ((MODEL, VERSION), ("baseline", "gdi-frozen54-20261106")):
+        used, omitted = [], list(excluded)
         for segment in accepted:
-            model = segment["gdi"].get("models", {}).get(name, {})
-            value = model.get("value", {})
-            if model.get("status") == "available" and all(
+            model = segment["gdi"]["models"][name]
+            value = model["value"]
+            if model["status"] == "available" and all(
                 type(value.get(side)) in (float, int) and np.isfinite(value[side]) for side in ("left", "right")):
-                values.append((segment["segment_id"], value))
+                used.append((segment["segment_id"], model))
             else:
-                omitted.append(dict(segment_id=segment["segment_id"], reason=model.get("unavailable_reason") or "gdi_unavailable"))
-        models[name] = dict(status="available" if values else "unavailable",
-            value={side: float(np.mean([v[side] for _, v in values])) if values else None for side in ("left", "right")},
+                omitted.append(dict(segment_id=segment["segment_id"], reason=model["unavailable_reason"] or "gdi_unavailable"))
+        models[name] = dict(status="available" if used else "unavailable", model_version=version,
+            frames_used_lengths=sorted({m["frames_used"] for _, m in used}),
+            value={side: float(np.mean([m["value"][side] for _, m in used])) if used else None for side in ("left", "right")},
             unit="GDI points", aggregation="equal_nonoverlapping_segment_mean",
-            used_segment_ids=[identity for identity, _ in values], excluded_segments=omitted,
-            unavailable_reason=None if values else "no_available_segment_gdi")
-    count = sum(model["status"] == "available" for model in models.values())
-    return dict(schema="gdi-summary/1", status="available" if count == 2 else "partial" if count else "unavailable",
-                models=models, segment_count=len(segments))
+            used_segment_ids=[identity for identity, _ in used], excluded_segments=omitted,
+            unavailable_reason=None if used else "no_available_segment_gdi")
+    return dict(schema="gdi-summary/1", status=models[MODEL]["status"], model_version=VERSION, models=models,
+                segment_count=len(segments))
 
 
 def summarize_gdi(segments):
@@ -213,8 +206,9 @@ def summarize_gdi(segments):
     reason = "mixed_directions_not_pooled" if len(directions) > 1 else "unknown_direction_not_pooled" if directions else "no_detected_segments"
     has_value = any(row["status"] in ("available", "partial") for row in grouped.values())
     return dict(schema="gdi-summary/1", status="partial" if has_value else "unavailable",
-        models={name: dict(status="unavailable", value=dict(left=None, right=None), unit="GDI points",
-                           unavailable_reason=reason, used_segment_ids=[]) for name in ("baseline", "normal100")},
+        model_version=VERSION, models={name: dict(status="unavailable", value=dict(left=None, right=None), unit="GDI points",
+                           model_version=version, frames_used_lengths=[], unavailable_reason=reason, used_segment_ids=[])
+                           for name, version in ((MODEL, VERSION), ("baseline", "gdi-frozen54-20261106"))},
         segment_count=len(segments), by_direction=grouped, aggregation_scope="by_direction", unavailable_reason=reason)
 
 
@@ -231,6 +225,9 @@ def analyze(request, *, review_contacts=False):
         resolved = request["segments"]
         detection = dict(mode="explicit", method_id="caller-specified/1", status="supplied",
                          segments=resolved, excluded=[], boundaries=[])
+    # Caller-defined windows retain their original knee/gait boundaries. GDI additionally
+    # requires every selected observation to belong to one accepted walk in that direction.
+    valid_walks = detect_segments(pose, LIMITS["max_frames"])["segments"] if v2 and not automatic else []
     effective = dict(request, segments=resolved)
     mapped = mapped_pose(pose)
     segments, frame_groups = [], []
@@ -260,7 +257,9 @@ def analyze(request, *, review_contacts=False):
             knee=knees, gait=gait, validation=dict(status="experimental", pose_reference="unavailable", contact_reference="unavailable")))
         if v2:
             frame_groups.append(selected)
-            segments[-1]["gdi"] = analyze_gdi(pose, segment)
+            safe = automatic or (bool(stamps) and any(walk["direction"] == segment["direction"]
+                and walk["start_ms"] <= stamps[0] and stamps[-1] < walk["stop_ms"] for walk in valid_walks))
+            segments[-1]["gdi"] = analyze_gdi(pose, segment) if safe else gdi_unavailable("gdi_not_one_valid_walk")
             segments[-1]["status"] = result_status(knees, gait, segments[-1]["gdi"])
     states = [s["status"] for s in segments]
     status = "unavailable" if not states or all(s == "unavailable" for s in states) else "complete" if all(s == "complete" for s in states) else "partial"

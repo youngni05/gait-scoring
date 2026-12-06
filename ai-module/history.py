@@ -142,9 +142,13 @@ def validate_analysis(value, path):
         metadata_texts(sampling, ("orientation_processing", "training_basis"), p+".gdi.input.sampling")
         require("time_resampling" not in sampling or sampling["time_resampling"] is None or type(sampling["time_resampling"]) is bool,
                 "Invalid time resampling flag", p+".gdi.input.sampling.time_resampling")
-        fields(models, (), p+".gdi.models", ("baseline", "normal100"))
+        fields(models, (), p+".gdi.models", ("baseline", "normal100", "n8_s0"))
         for name, model in models.items():
-            fields(model, ("status", "value", "unit", "unavailable_reason"), p+".gdi.models."+name, ("provenance",))
+            fields(model, ("status", "value", "unit", "unavailable_reason"), p+".gdi.models."+name, ("provenance", "model_version", "frames_used"))
+            if name == "n8_s0":
+                text(model.get("model_version"), p+".gdi.models.n8_s0.model_version")
+                require((model.get("frames_used") in (48, 64, 124) if model["status"] == "available"
+                         else model.get("frames_used") is None), "Invalid n8 frames_used", p)
             require(model["status"] in ("available", "unavailable", "not_configured"), "Invalid GDI status", p)
             fields(model["value"], ("left", "right"), p+".gdi.models."+name+".value")
             require(all(v is None or finite(v) for v in model["value"].values()), "Invalid GDI value", p)
@@ -265,6 +269,13 @@ def condition(record, segment, area, method, unit, side):
                 ("member_count", "families", "calibration", "checkpoint_sha256", "composition", "selections")},
             selection=inp.get("selection", UNKNOWN), selected_frames=inp.get("selected_frames", UNKNOWN),
             sampling={k: sampling.get(k, UNKNOWN) for k in ("time_resampling", "orientation_processing", "training_basis")})
+        if area == "n8_s0":
+            key["gdi"]["model_provenance"] = dict(model_version=model["model_version"], frames_used=model["frames_used"])
+        elif area == "baseline" and "model_version" in model:
+            key["gdi"].update(model_provenance=dict(model_version=model["model_version"],
+                manifest_sha256=model_prov.get("manifest_sha256", UNKNOWN)), selection="central_contiguous_native124",
+                selected_frames=model["frames_used"], sampling=dict(time_resampling=False,
+                orientation_processing="swap_orientation=False", training_basis="native124"))
     missing = missing_fields(key)
     if segment["direction"] == UNKNOWN:
         missing.append("direction")
@@ -291,11 +302,10 @@ def metric_entries(record):
                 if name == "step_time":
                     entry = entry.get(side, {})
                 yield segment, name, side, "gait", segment["gait"].get("method_id", UNKNOWN), entry
-        for name in ("baseline", "normal100"):
-            model = segment["gdi"].get("models", {}).get(name, {})
+        for name, model in segment["gdi"].get("models", {}).items():
             for side in ("left", "right"):
                 entry = dict(value=model.get("value", {}).get(side) if model.get("status") == "available" else None,
-                    unit=model.get("unit", "GDI points"), valid_count=(segment["gdi"].get("input") or {}).get("selected_frames", 0),
+                    unit=model.get("unit", "GDI points"), valid_count=model.get("frames_used", (segment["gdi"].get("input") or {}).get("selected_frames")) or 0,
                     unavailable_reason=model.get("unavailable_reason") or "gdi_unavailable")
                 yield segment, "gdi_"+name, side, name, segment["gdi"].get("provenance", {}).get("method", UNKNOWN), entry
 

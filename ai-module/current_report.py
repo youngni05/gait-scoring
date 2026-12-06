@@ -189,13 +189,14 @@ def knee_item(segment, frames):
 def gdi_item(gdi):
     models = {}
     values = []
-    for name, label in (("baseline", "기존 모델"), ("normal100", "정상100 모델")):
-        row = gdi["models"][name]
+    for name, row in gdi["models"].items():
+        label = {"baseline": "기존 모델", "normal100": "정상100 모델", "n8_s0": "정상 성인 8명 모델"}[name]
         models[name] = {key: row[key] for key in ("status", "value", "unit", "unavailable_reason")}
+        models[name].update({k: row[k] for k in ("model_version", "frames_used") if k in row})
         if row["status"] == "available":
             values.extend(value(f"{label} · {SIDE_LABELS[side]}", row["value"][side], row["unit"], None)
                           for side in SIDES if row["value"][side] is not None)
-    state = "available" if len(values) == 4 else "partial" if values else "unavailable"
+    state = "available" if values and len(values) == 2 * len(models) else "partial" if values else "unavailable"
     sentence = ("보행 패턴의 모델 추정값은 연구용 상세에서 볼 수 있습니다." if values else
                 "이 구간의 보행 패턴 추정값은 연구용 상세에서도 계산값이 없습니다.")
     return item("gdi", "보행 패턴 추정값 (GDI)", "research_only", state, sentence,

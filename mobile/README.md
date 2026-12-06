@@ -6,7 +6,7 @@
 
 1. 저장소 루트에서 `npm ci`, `npm run build:mobile`을 실행한다.
 2. 새 환경에서는 `.env.example`을 `.env`로 복사한다. PostgreSQL 비밀번호와 `DATABASE_URL`을 맞추고 임의로 생성한 32바이트 이상의 `JWT_SECRET_KEY`를 설정한다. 기존 DB를 쓰는 환경에서는 기존 접속값과 Compose 프로젝트 이름을 유지하고 마이그레이션 전 DB를 백업한다.
-3. `GAIT_MODEL_DIR`에 [검증된 모델과 STT 소스를 준비한 폴더](../ai-module/README.md)를 지정한다. 이 폴더 아래에 `stanford/`, `gdi-frozen54-20261106/`, `gdi-normal100-paper75-20261106/`, `transformer-gait-analysis/`가 있어야 한다.
+3. `.env`의 `GAIT_MODEL_DIR`에 `pose_landmarker_full.task`와 `stanford/`를 준비한 폴더를 지정한다. `GAIT_N8_PACKAGE_DIR`에는 별도로 보관한 `n8-native-package-20261206` 폴더를 지정한다. Compose는 이 패키지를 워커의 `/n8-package`에 읽기 전용으로 연결한다. [모델 파일 준비](../ai-module/README.md)
 4. `docker compose up -d --build`를 실행한다. DB가 준비되면 `migrate`가 테이블을 갱신하고 API와 워커가 시작된다. `docker compose logs worker`에서 `Analysis worker ready`를 확인한다. 최초 계정은 `docker compose exec api python -m app.create_worker`로 생성한다.
 5. 서버 PC에서 `http://127.0.0.1:5176/`을 열고 로그인한다. 화면 수정 중에는 `npm run dev:mobile`을 사용할 수 있다. 개발 서버도 같은 PC의 8000번 팀 API에 요청을 전달한다.
 

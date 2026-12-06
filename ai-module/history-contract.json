@@ -71,7 +71,8 @@
       "step_time",
       "left_minus_right_step_time",
       "gdi_baseline",
-      "gdi_normal100"
+      "gdi_normal100",
+      "gdi_n8_s0"
     ],
     "direction": [
       "image_left",
@@ -87,7 +88,7 @@
     "interpretation": "No cross-direction/model/side/unit pooling. Unknown direction is retained but excluded from definitive comparison. Bilateral differences use original same-segment difference metrics only. valid_steps is evidence, not a separate comparison endpoint."
   },
   "policy": {
-    "condition_key": "Current rows are grouped by method/unit/side/direction, analysis version, extractor runtime/version/model/delegate/settings, upright image geometry, clock basis, input object, tracking_policy_id, segmentation mode/method/settings, relevant measurement source hash; GDI also uses full model/checkpoint/calibration/selection/source provenance, central124 selection and time/orientation processing policy. Missing fields and unknown remain insufficient_metadata. No absolute source/session timestamps, session IDs, sample counts, elapsed times or measured cadence enter the condition key. GDI requires record.sampling_policy_id; measured source timestamps and floating median frame intervals are evidence, not literal equality keys.",
+    "condition_key": "Current rows are grouped by method/unit/side/direction, analysis version, extractor runtime/version/model/delegate/settings, upright image geometry, clock basis, input object, tracking_policy_id, segmentation mode/method/settings, relevant measurement source hash; GDI also uses full model/checkpoint/calibration/selection/source provenance, central window selection and length and time/orientation processing policy. Missing fields and unknown remain insufficient_metadata. No absolute source/session timestamps, session IDs, sample counts, elapsed times or measured cadence enter the condition key. GDI requires record.sampling_policy_id; measured source timestamps and floating median frame intervals are evidence, not literal equality keys.",
     "multiple_current_conditions": "Return separate metric rows per distinct current condition key; never mix their values.",
     "source_identity": "Same source_id OR same known source_sha256 forms a duplicate component, transitively. A current-visit component can never appear in past references. Among eligible past records of a component use earliest capture instant/visit_id; among matching reanalyses use lexicographically first analysis_id then source_id. Select by IDs/conditions, never by score. Duplicate components cannot count as multiple videos.",
     "temporal_selection": "Same known subject, strictly earlier capture instant and different visit ID. Same-instant/future/current are not_prior. Unknown times/subject/identity/policy are insufficient_metadata.",
