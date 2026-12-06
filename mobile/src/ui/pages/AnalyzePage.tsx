@@ -78,8 +78,9 @@ function AnalyzeContent({subjectId}: {subjectId: string}) {
   const [resultId, setResultId] = useState<string | null>(null);
   const [failure, setFailure] = useState<{ code: string; reason: string } | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
-  const day = editedDay ?? picked?.metadataTime?.slice(0, 10) ?? '';
-  const daySource = !day ? 'unknown' : editedDay === null ? 'metadata' : 'user_entered';
+  const metadataDay = picked?.metadataTime?.slice(0, 10);
+  const day = editedDay ?? metadataDay ?? '';
+  const daySource = !day ? 'unknown' : day === metadataDay ? 'metadata' : 'user_entered';
   const registeredHeight = subject?.heightCm;
   const usableHeight = registeredHeight != null && registeredHeight >= 100 && registeredHeight <= 220;
   const height = editedHeight ?? (usableHeight ? String(registeredHeight) : '');

@@ -111,6 +111,10 @@ class MobileUiTests(unittest.TestCase):
             self.page.get_by_role('button', name='새 보행 영상 분석').click()
             self.page.locator('input[type=file]').set_input_files(
                 dict(name='capture.mp4', mimeType='video/mp4', buffer=movie(instant)))
+            self.page.get_by_label('촬영일', exact=True).click()
+            selected_day = self.page.get_by_role('button', name='2025-06-10', exact=True)
+            expect(selected_day).to_have_attribute('aria-pressed', 'true')
+            selected_day.click()
             endpoint = self.api+'/team/participants/'+self.person_id+'/recordings'
             with self.page.expect_response(lambda r: r.url == endpoint and r.request.method == 'POST') as saved:
                 self.page.get_by_role('button', name='분석 시작', exact=True).click()
