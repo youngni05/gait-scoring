@@ -1,2 +1,3 @@
-# Test-only browser driver; no changes to the API runtime image.
+# Browser driver and analysis dependencies for end-to-end report tests.
+-r ../ai-module/requirements.txt
 playwright==1.56.0

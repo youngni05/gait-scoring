@@ -45,6 +45,7 @@ jobs:
           cache-dependency-path: |
             backend/requirements.txt
             backend/requirements-e2e.txt
+            ai-module/requirements.txt
       - uses: actions/setup-node@v4
         with:
           node-version: '22.20.0'
