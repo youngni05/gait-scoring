@@ -209,6 +209,17 @@ class PdfDownloadTests(unittest.TestCase):
         self.assertIn('REPORT ID  pdf-exam-14', labels)
         self.assertIn('최근 검사 10회', labels)
 
+    def test_chart_dates_use_capture_dates_when_analysis_dates_differ(self):
+        page, _ = self.open_subject(4)
+        rows = [{**fixture(i), 'captureDay': f'2026-10-{i:02d}'} for i in range(4, 0, -1)]
+        page.route('**/participants/pdf-person/recordings?*', lambda route: route.fulfill(json=rows))
+        page.route('**/recordings/pdf-exam-4', lambda route: route.fulfill(json=rows[0]))
+        labels = self.download(page, 'capture-date-chart')
+        chart_dates = [label for label in labels if label.startswith('26.10.')]
+        self.assertEqual(chart_dates, ['26.10.01', '26.10.02', '26.10.03', '26.10.04'] * 3)
+        self.assertIn('2026.10.04', labels)
+        self.assertNotIn(exam_day(4)[2:].replace('-', '.'), labels)
+
     def test_no_completed_results_does_not_download(self):
         page, _ = self.open_subject(0)
         downloads = []

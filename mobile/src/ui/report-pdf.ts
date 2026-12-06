@@ -1,6 +1,6 @@
 import reportLogo from '../../brand/happywalk-icon.svg?inline';
 import { displayDay, fmtDate, type Subject, type ResultRecord } from './data/mock';
-import { reportAnalysisDay, reportExamDay as examDay, reportHistory, reportMeasurements as measurements } from './report-pdf-data.mjs';
+import { reportExamDay as examDay, reportHistory, reportMeasurements as measurements } from './report-pdf-data.mjs';
 export { reportFilename } from './report-pdf-data.mjs';
 
 const finite = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n);
@@ -78,7 +78,7 @@ export async function createReportPdf(subject: Subject, record: ResultRecord, re
     ctx!.fillText(value, x, y, width);
   }
   const day = examDay(record);
-  const rows = history.map(r => ({date: reportAnalysisDay(r), ...measurements(r)}));
+  const rows = history.map(r => ({date: examDay(r), ...measurements(r)}));
   const now = rows[rows.length - 1]!;
   ctx.fillStyle = '#fff';
   ctx.fillRect(0, 0, 794, 1241);
