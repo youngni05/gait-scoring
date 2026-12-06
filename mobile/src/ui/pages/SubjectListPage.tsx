@@ -79,7 +79,7 @@ export function SubjectListPage() {
           {!empty && <>
             <SubjectFilters value={filters} onApply={setFilters} subjects={searched} today={today} />
             <select aria-label="목록 정렬" value={order} onChange={e => setOrder(e.target.value)}>
-              <option value="name">이름순</option><option value="recent">최근 촬영순</option><option value="old">촬영이 오래된 순</option>
+              <option value="name">이름순</option><option value="recent">최근 촬영 순</option><option value="old">촬영이 오래된 순</option>
             </select>
           </>}
         </div>}
