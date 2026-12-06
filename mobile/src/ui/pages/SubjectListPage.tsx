@@ -38,11 +38,17 @@ export function SubjectListPage() {
   const keyword = q.trim();
   const searched = keyword ? list.filter(s => s.name.includes(keyword)) : list;
   const today = displayDay(new Date().toISOString());
+  const sortByCapture = order === 'recent' || order === 'old';
   const shown = searched.filter(s => matchesSubject(s, filters, today)).sort((a, b) => {
-    if (order !== 'name' && !!a.latestCapturedAt !== !!b.latestCapturedAt) return a.latestCapturedAt ? -1 : 1;
+    if (sortByCapture && !!a.latestCapturedAt !== !!b.latestCapturedAt) return a.latestCapturedAt ? -1 : 1;
+    if (order === 'age' && !!a.birth !== !!b.birth) return a.birth ? -1 : 1;
     const favoriteOrder = Number(!!b.isFavorite) - Number(!!a.isFavorite);
     if (favoriteOrder) return favoriteOrder;
-    if (order !== 'name' && a.latestCapturedAt && b.latestCapturedAt) {
+    if (order === 'age' && a.birth && b.birth) {
+      const difference = ageOnDay(a.birth, today) - ageOnDay(b.birth, today);
+      if (difference) return difference;
+    }
+    if (sortByCapture && a.latestCapturedAt && b.latestCapturedAt) {
       const difference = captureTimeValue(a.latestCapturedAt) - captureTimeValue(b.latestCapturedAt);
       if (difference) return order === 'old' ? difference : -difference;
     }
@@ -79,7 +85,10 @@ export function SubjectListPage() {
           {!empty && <>
             <SubjectFilters value={filters} onApply={setFilters} subjects={searched} today={today} />
             <select aria-label="목록 정렬" value={order} onChange={e => setOrder(e.target.value)}>
-              <option value="name">이름순</option><option value="recent">최근 촬영 순</option><option value="old">촬영이 오래된 순</option>
+              <option value="name">이름순</option>
+              <option value="age">나이순</option>
+              <option value="recent">최근 촬영 순</option>
+              <option value="old">오래된 촬영 순</option>
             </select>
           </>}
         </div>}
