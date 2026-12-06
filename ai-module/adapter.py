@@ -7,7 +7,7 @@ from uuid import UUID
 from schema import fields,finite,require,text,strict_value,LIMITS
 from prepare_assets import POSE_MODEL_SHA256
 
-SAMPLING='native-video-pts-no-resampling/1'
+SAMPLING='native-video-pts-gdi-30hz/1'
 SETTINGS=dict(runningMode='VIDEO',numPoses=1,minPoseDetectionConfidence=.5,minPosePresenceConfidence=.5,
               minTrackingConfidence=.5,outputSegmentationMasks=False)
 HASH=re.compile(r'[0-9a-f]{64}')

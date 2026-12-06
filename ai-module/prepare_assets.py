@@ -13,11 +13,6 @@ POSE_URL = (
     "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/latest/"
     + POSE_MODEL + "?generation=1682642787774579"
 )
-GDI_PACKAGES = {
-    "baseline": ("gdi-frozen54-20261106", "f545ad9501658ebf6d15030180b2a8f658a1d8472c6b09b564748c7b71813eb4"),
-    "normal100": ("gdi-normal100-paper75-20261106", "b0cb2393dafdfa01665d6e2f41c1a9618d252aa4d7c5b9aad5b3a2689c7bafda"),
-}
-RELEASE = "https://github.com/youngni05/gait-scoring/releases/download/research-snapshot-20261106/"
 STANFORD = "https://raw.githubusercontent.com/stanfordnmbl/mobile-gaitlab/4167ee6213ac81fb9168f4e20c6538d42a41a5a6/"
 STANFORD_FILES = {
     "training/video_process_utils.py": "0dab14d35b2bc3eaabad8901c7d02a9ec08fa2bb8d3077a2866b57579a6ae1ac",
@@ -50,12 +45,13 @@ def download(path, url, expected):
         temporary.unlink(missing_ok=True)
 
 
-def prepare(assets):
+def prepare(assets, with_baseline=False):
     assets.mkdir(parents=True, exist_ok=True)
     download(assets / POSE_MODEL, POSE_URL, POSE_MODEL_SHA256)
-    for package, checksum in GDI_PACKAGES.values():
-        archive = package + ".tar.gz"
-        download(assets / archive, RELEASE + archive, checksum)
+    if with_baseline:
+        archive = "gdi-frozen54-20261106.tar.gz"
+        release = "https://github.com/youngni05/gait-scoring/releases/download/research-snapshot-20261106/"
+        download(assets / archive, release + archive, "f545ad9501658ebf6d15030180b2a8f658a1d8472c6b09b564748c7b71813eb4")
         with tarfile.open(assets / archive, "r:gz") as bundle:
             bundle.extractall(assets, filter="data")
     sources = assets / "stanford"
@@ -67,6 +63,7 @@ def prepare(assets):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--assets", type=Path, required=True)
+    parser.add_argument("--with-baseline", action="store_true", help="also install the optional native124 reference weights")
     args = parser.parse_args()
-    prepare(args.assets.resolve())
+    prepare(args.assets.resolve(), args.with_baseline)
     print(f"Verified analysis assets: {args.assets.resolve()}")

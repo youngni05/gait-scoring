@@ -1,0 +1,145 @@
+"""Exercise the same crop selection and 30 Hz interpolation used by the worker."""
+import copy
+import json
+import math
+import os
+import sys
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+import numpy as np
+
+MODULE = Path(__file__).resolve().parents[1] / "ai-module"
+sys.path.insert(0, str(MODULE))
+import gdi_adapter as gdi
+from core import analyze, summarize_gdi
+from history import validate_analysis
+from segmentation import detect
+
+FIXTURE = json.loads((MODULE / "fixtures/request-v2.json").read_bytes())
+
+
+def walk(count, rate=30):
+    request = copy.deepcopy(FIXTURE)
+    source = request["pose"]["frames"]
+    frames = [dict(source[i % len(source)], index=i, source_time_ms=i*1000/rate,
+                   detector_time_ms=i*1000/rate) for i in range(count)]
+    request["pose"]["frames"] = frames
+    request["segments"][0]["stop_ms"] = math.nextafter(frames[-1]["source_time_ms"], math.inf)
+    request["provenance"]["tracking"]["input_stop_ms"] = request["segments"][0]["stop_ms"]
+    return request
+
+
+class WorkerWindows(unittest.TestCase):
+    def test_30hz_lengths_include_both_endpoints(self):
+        for rate in (15, 30, 60, 120):
+            for frames in (31, 32, 47, 48, 63, 64, 123, 124, 150):
+                duration = (frames - 1) * 1000 / 30
+                self.assertEqual(gdi.frame_count_30hz(431.7, 431.7 + duration), frames)
+                if (frames-1)*rate % 30:
+                    continue
+                row = walk(1 + (frames-1)*rate//30, rate)
+                pose, seg = row["pose"], row["segments"][0]
+                lengths = [k for k in (124, 64, 48) if k <= frames]
+                if not lengths:
+                    self.assertEqual(gdi.analyze_segment(pose, seg)["models"]["n8_s0"]["frames_used"], None)
+                    continue
+                observed = []
+                def features(raw, ns):
+                    observed.append(raw)
+                    return np.zeros((1, 2, len(raw), 12), np.float32), 0.0
+                with patch.object(gdi, "_RUNTIME", (None, None, {})), patch.object(gdi, "stanford_features", features):
+                    x, info = gdi.prepare_features(pose, seg)
+                n = max(lengths)
+                self.assertEqual((x.shape, info["frames_at_30hz"], info["selected_frames"]), ((1, 2, n, 12), frames, n))
+                target = (((frames-n)//2) + np.arange(n)) * 1000/30
+                raw = gdi.raw_coordinates(pose, pose["frames"])
+                expected = np.interp(target, [f["source_time_ms"] for f in pose["frames"]], raw[:, 3*14])
+                np.testing.assert_allclose(observed[0][:, 3*14], expected)
+                self.assertGreaterEqual(info["model_start_ms"], pose["frames"][0]["source_time_ms"])
+                self.assertLessEqual(info["model_end_ms"], pose["frames"][-1]["source_time_ms"])
+
+    def test_direction_summary_keeps_original_overlap_and_pooling_rules(self):
+        def segment(identity, direction, start, stop, n8_left):
+            g = gdi.unavailable("synthetic")
+            model = g["models"][gdi.MODEL]
+            model.update(status="available", value={"left": n8_left, "right": n8_left+2}, frames_used=64)
+            return dict(segment_id=identity, direction=direction, start_ms=start, stop_ms=stop, gdi=g)
+        segments = [segment("a", "image_left", 0, 3000, 70), segment("overlap", "image_left", 1000, 4000, 90),
+                    segment("b", "image_left", 4000, 7000, 80), segment("c", "image_right", 7100, 10000, 90)]
+        summary = summarize_gdi(segments)
+        self.assertIsNone(summary["models"]["n8_s0"]["value"]["left"])
+        left = summary["by_direction"]["image_left"]["models"]["n8_s0"]
+        self.assertEqual(left["used_segment_ids"], ["a", "b"])
+        self.assertEqual(left["value"], {"left": 75, "right": 77})
+        self.assertEqual(left["excluded_segments"], [{"segment_id":"overlap", "reason":"overlapping_segment"}])
+
+    def test_no_join_across_absent_pose_occlusion_stop_gap_or_turn(self):
+        for barrier in ("missing", "occluded", "stop", "gap", "turn"):
+            with self.subTest(barrier=barrier):
+                row = walk(109 if barrier == "stop" else 89)
+                frames = row["pose"]["frames"]
+                a, b = 44, 65 if barrier == "stop" else 45
+                if barrier == "missing":
+                    frames[a].update(landmarks=None, why_unavailable="no_pose")
+                elif barrier == "occluded":
+                    for j in range(23, 29):
+                        frames[a]["landmarks"][j][3] = 0.
+                elif barrier == "stop":
+                    for f in frames[a:b]:
+                        f["landmarks"] = frames[a]["landmarks"]
+                elif barrier == "gap":
+                    for f in frames[b:]:
+                        f["source_time_ms"] += 180
+                    row["segments"][0]["stop_ms"] += 180
+                    row["provenance"]["tracking"]["input_stop_ms"] += 180
+                else:
+                    for f in frames[b:]:
+                        for k in (31, 32):
+                            f["landmarks"][k][0] = f["landmarks"][k-2][0] - .04
+                segments = detect(row["pose"])["segments"]
+                self.assertGreaterEqual(len(segments), 2)
+                self.assertTrue(all(s["frame_count"] < 48 for s in segments))
+                self.assertTrue(all(s["last_frame_index"] < b or s["first_frame_index"] >= a for s in segments))
+                outcome = analyze(row)["segments"][0]["gdi"]
+                self.assertEqual(outcome["models"]["n8_s0"]["frames_used"], None)
+                self.assertEqual(outcome["models"]["baseline"]["value"], {"left": None, "right": None})
+
+
+@unittest.skipUnless(os.getenv("GAIT_MODEL_ASSETS") and os.getenv("GAIT_N8_PACKAGE"),
+                     "Set local GAIT_MODEL_ASSETS and GAIT_N8_PACKAGE for the real ensemble")
+class ReleasedPackage(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        gdi.configure(Path(os.environ["GAIT_MODEL_ASSETS"]), Path(os.environ["GAIT_N8_PACKAGE"]))
+
+    def test_both_sides_and_direct_release_at_each_boundary(self):
+        for frames, expected in ((32, None), (47, None), (48, 48), (63, 48), (64, 64), (123, 64), (124, 124)):
+            with self.subTest(frames=frames):
+                row = walk(frames)
+                result = analyze(row)
+                validate_analysis(result, "$.analysis")
+                seg = result["segments"][0]
+                model = seg["gdi"]["models"]["n8_s0"]
+                self.assertEqual((model["model_version"], model["frames_used"]), (gdi.VERSION, expected))
+                if expected is None:
+                    self.assertEqual(model["value"], {"left": None, "right": None})
+                    continue
+                x, _ = gdi.prepare_features(row["pose"], row["segments"][0])
+                scores, n = gdi.runtime()[0].predict(x)
+                self.assertEqual(n, expected)
+                np.testing.assert_allclose([model["value"]["left"], model["value"]["right"]], scores[0], rtol=0, atol=1e-7)
+                self.assertEqual(result["gdi"]["models"]["n8_s0"]["frames_used_lengths"], [expected])
+                self.assertEqual(result["gdi"]["models"]["n8_s0"]["value"], model["value"])
+
+    def test_reference_is_optional(self):
+        row = walk(124)
+        with patch.object(gdi, "_REFERENCE", None):
+            models = gdi.analyze_segment(row["pose"], row["segments"][0])["models"]
+        self.assertEqual(models["n8_s0"]["status"], "available")
+        self.assertEqual(models["baseline"]["unavailable_reason"], "gdi_reference_assets_unavailable")
+
+
+if __name__ == "__main__":
+    unittest.main()

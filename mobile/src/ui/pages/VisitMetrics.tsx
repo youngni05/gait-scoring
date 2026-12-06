@@ -17,7 +17,7 @@ import { dataSource, fmtDate, type ResultRecord } from '../data';
 import { postJson } from '../data/analysis';
 import { cardMetric, directionLabel, prepareKneeSeries } from '../data/report-values.mjs';
 import { directionHistory } from '../data/visit-walking.mjs';
-import { EXAMPLE_BAND, describeVisit, fmtDay, visitHistory, visitSummary, type Trend, type Verdict, type VisitSummary }
+import { EXAMPLE_BAND, describeVisit, fmtDay, segmentGdi, visitHistory, visitSummary, type Trend, type Verdict, type VisitSummary }
   from '../data/visit-summary.mjs';
 import { useAsync } from '../session';
 import '../report.css';
@@ -205,6 +205,12 @@ function Overview({ summary, history, openHistory, fileName }: {
           ) : (
             <p className="big none">측정 보류</p>
           )}
+          {gdi.modelVersion && (
+            <p className="cap">
+              {gdi.modelVersion}
+              {gdi.frameLengths.length > 0 && ` · 사용 길이 ${gdi.frameLengths.join('·')}프레임`}
+            </p>
+          )}
           {gdiInfo && (
             <div className="info">
               100점은 정상 보행의 평균이고, 10점은 정상집단의 1표준편차입니다. 점수가 낮을수록 정상 보행 패턴과의 차이가 큽니다.
@@ -280,7 +286,7 @@ function Overview({ summary, history, openHistory, fileName }: {
                       <span className="t">{span(s.start, s.stop)}</span>
                       <span className="bar"><i style={{ width: `${Math.round(s.share * 100)}%` }} /></span>
                       <span className="w">비중 {Math.round(s.share * 100)}%</span>
-                      <span>좌 {fmt(s.left)} · 우 {fmt(s.right)}</span>
+                      <span>좌 {fmt(s.left)} · 우 {fmt(s.right)}{s.framesUsed && ` · ${s.framesUsed}프레임`}</span>
                     </li>
                   ))}
                 </ul>
@@ -341,19 +347,21 @@ export function LiveMetrics({ record, selected, select, zoom, openHistory }: {
   const [gdiInfo, setGdiInfo] = useState(false);
 
   const visit = record.live!;
+  const summary = visitSummary(visit);
+  const history = null; // Load comparisons only when the history tab is opened.
   const segments = visit.analysis.segments;
   const index = segments[selected] ? selected : 0;
   const segment = segments[index];
   if (!segment) {
     return (
-      <div className="rs">
-        <div className="alert alert-warn compact"><TriangleAlertIcon size={18} /><p>분석 구간이 없습니다.</p></div>
-      </div>
+      <>
+        {summary.gdi.modelVersion && <Overview summary={summary} history={history} openHistory={openHistory} fileName={record.fileName} />}
+        <div className="rs">
+          <div className="alert alert-warn compact"><TriangleAlertIcon size={18} /><p>분석 구간이 없습니다.</p></div>
+        </div>
+      </>
     );
   }
-
-  const summary = visitSummary(visit);
-  const history = null; // Load comparisons only when the history tab is opened.
 
   // 걷는 방향별로 구간 번호를 묶는다.
   const groups = new Map<string, number[]>();
@@ -378,7 +386,8 @@ export function LiveMetrics({ record, selected, select, zoom, openHistory }: {
     if (typeof seen !== 'number' || seen >= coverage.source_frame_count) return [];
     return [`${sideName(side)} 다리 관측 부족 · 이 구간 ${coverage.source_frame_count}프레임 중 ${seen}프레임에서 무릎 확인`];
   });
-  const gdi = segment.gdi?.models?.normal100;
+  const gdi = segmentGdi(segment);
+  const shortWalk = segment.gdi?.models?.n8_s0?.unavailable_reason === 'gdi_fewer_than_48_frames_at_30hz';
   const baselineGdi = segment.gdi?.models?.baseline;
   const extractor = visit.analysis.provenance?.extractor;
 
@@ -432,7 +441,11 @@ export function LiveMetrics({ record, selected, select, zoom, openHistory }: {
           <div className="top">
             <div>
               <p className="ttl">GDI <span>· 선택한 구간</span></p>
-              <p className="cap">정상100 모델 · 연구용 추정값</p>
+              <p className="cap">
+                {gdi.modelVersion ? '정상 성인 8명을 포함해 학습한 모델' : '정상100 모델 · 연구용 추정값'}
+                {gdi.framesUsed && ` · ${gdi.framesUsed}프레임`}
+                {shortWalk && ' · 연속 보행 48프레임 미만'}
+              </p>
             </div>
             <button className="ibtn" aria-label="GDI 설명" aria-expanded={gdiInfo} onClick={() => setGdiInfo(!gdiInfo)}>
               <InfoIcon size={18} />
@@ -442,8 +455,8 @@ export function LiveMetrics({ record, selected, select, zoom, openHistory }: {
             {SIDES.map((side) => (
               <div key={side}>
                 <dt>{sideName(side)}</dt>
-                {finite(gdi?.value?.[side]) ? (
-                  <dd>{fmt(gdi.value[side])}<small>점</small></dd>
+                {finite(gdi[side]) ? (
+                  <dd>{fmt(gdi[side])}<small>점</small></dd>
                 ) : (
                   <dd className="none">측정 보류</dd>
                 )}
@@ -461,7 +474,12 @@ export function LiveMetrics({ record, selected, select, zoom, openHistory }: {
               </div>
             </div>
           )}
-          {gdiInfo && <div className="info">구간마다 가운데 124프레임으로 계산한 값입니다. 결과지 맨 위 GDI는 이 구간 값들을 방향별·좌우로 종합한 값입니다.</div>}
+          {gdiInfo && <div className="info">
+            {gdi.modelVersion
+              ? '30Hz로 맞춘 연속 측면 보행 구간의 가운데에서 124·64·48프레임 중 가능한 가장 긴 길이를 사용합니다. 48프레임 미만이면 측정을 보류합니다.'
+              : '구간마다 가운데 124프레임으로 계산한 값입니다.'}
+            {' '}결과지 맨 위 GDI는 이 구간 값들을 방향별·좌우로 종합한 값입니다.
+          </div>}
         </div>
 
         {/* 무릎 각도 그래프 */}
@@ -503,14 +521,14 @@ export function LiveMetrics({ record, selected, select, zoom, openHistory }: {
             )}
             {(cadence.reason ?? cadence.sentence) && <div><dt>걸음 리듬</dt><dd>{cadence.reason ?? cadence.sentence}</dd></div>}
             {(timing.reason ?? timing.sentence) && <div><dt>걸음 시간</dt><dd>{timing.reason ?? timing.sentence}</dd></div>}
-            <div>
+            {(!gdi.modelVersion || baselineGdi) && <div>
               <dt>기존 결합 모델 GDI</dt>
               <dd>
                 {finite(baselineGdi?.value?.left) || finite(baselineGdi?.value?.right)
                   ? `왼쪽 ${fmt(baselineGdi.value.left)}점 · 오른쪽 ${fmt(baselineGdi.value.right)}점 (참고용)`
                   : '측정 보류'}
               </dd>
-            </div>
+            </div>}
             <div>
               <dt>관절 추출</dt>
               <dd>

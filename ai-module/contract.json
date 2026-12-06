@@ -16,8 +16,8 @@
       "response_required": ["schema", "analysis_version", "request_id", "source_id", "status", "execution", "provenance", "comparison", "segments", "gdi", "segmentation"],
       "response_optional": ["current_report"],
       "current_report": "ai-current-report/1. Korean, video-scoped, versioned observations and display decisions. See README for the frontend fields. Optional for previously saved responses.",
-      "gdi": "Each segment includes gdi-segment/1 with baseline and normal100 models. Top gdi-summary/1 keeps directions separate in by_direction.",
-      "status": "Each segment counts knee/gait metric values plus both models' left/right GDI values: all available complete, some partial, none unavailable. Top status is complete only if every segment is complete, unavailable for zero segments or all unavailable, otherwise partial. Mixed-direction pooled GDI is null by design; available per-direction values remain in by_direction.",
+      "gdi": "Each segment includes gdi-segment/1 with n8_s0, model_version and frames_used (124/64/48 on a 30 Hz grid; null when withheld). The optional baseline reference retains its native124 input. Historical responses contain baseline and normal100. Top gdi-summary/1 keeps directions separate in by_direction.",
+      "status": "Each segment counts knee/gait metric values plus the active model's left/right GDI values: all available complete, some partial, none unavailable. Top status is complete only if every segment is complete, unavailable for zero segments or all unavailable, otherwise partial. Mixed-direction pooled GDI is null by design; available per-direction values remain in by_direction.",
       "empty_frames": "Accepted. Automatic detection returns no segments and unavailable with no_source_frames. Explicit bounds return nulls with reasons."
     }
   },

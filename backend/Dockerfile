@@ -17,6 +17,5 @@ COPY ai-module/requirements.txt /tmp/analysis-requirements.txt
 RUN pip install --no-cache-dir -r /tmp/analysis-requirements.txt && pip install --no-cache-dir torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
 COPY backend/ ./
 COPY ai-module/ /service/ai-module/
-COPY research/selected/frozen-gdi/ /service/research/selected/frozen-gdi/
-COPY research/paper-related/normal100-models/models.json /service/research/paper-related/normal100-models/models.json
+COPY research/selected/frozen-gdi/models.json /service/research/selected/frozen-gdi/models.json
 CMD ["python", "-m", "app.analysis_worker"]

@@ -2,11 +2,16 @@ import type { visitKneeSummary } from './report-values.mjs';
 import type { walkingEstimate } from './visit-walking.mjs';
 
 type KneeRow = ReturnType<typeof visitKneeSummary>[number];
+type GdiFrames = 48 | 64 | 124;
+type SegmentGdi = { left: number | null; right: number | null; modelVersion: string | null; framesUsed: GdiFrames | null };
 export interface DirectionGdi {
   direction: string; left: number; right: number; total_ms: number;
-  segments: { segmentId: string; start: number; stop: number; weight: number; share: number; left: number; right: number }[];
+  segments: { segmentId: string; start: number; stop: number; weight: number; share: number; left: number; right: number; framesUsed: GdiFrames | null }[];
 }
-export interface VisitGdi { value: number | null; left: number | null; right: number | null; directions: string[]; byDirection: DirectionGdi[] }
+export interface VisitGdi {
+  value: number | null; left: number | null; right: number | null; directions: string[]; byDirection: DirectionGdi[];
+  modelVersion: string | null; frameLengths: GdiFrames[];
+}
 export interface VisitSummary {
   directions: string[]; available: string[]; gdi: VisitGdi; walking: ReturnType<typeof walkingEstimate>;
   gap: { value: number | null; count: number; segments: number };
@@ -26,6 +31,7 @@ export interface Trend extends CompareRow {
 export const DIRECTIONS: string[];
 export const EXAMPLE_BAND: { gdi: number; cadence: number; knee: number; stepGap: number };
 export function visitDirections(visit: unknown): string[];
+export function segmentGdi(segment: unknown): SegmentGdi;
 export function directionGdi(visit: unknown, direction: string): DirectionGdi | null;
 export function visitGdi(visit: unknown, directions?: string[]): VisitGdi;
 export function stepGap(walking: ReturnType<typeof walkingEstimate>): VisitSummary['gap'];
