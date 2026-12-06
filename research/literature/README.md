@@ -4,7 +4,7 @@
 
 ## 카메라 한 대로 고관절 안팎 회전을 추정하는 공개 모델이 있나?
 
-2026-12-06 · Peiffer 등의 MonocularBiomechanics는 원영상에서 관절점을 추정하고 보행 구간 전체에 생체역학 인체 모델을 맞춘다. 연구진이 공개한 프리프린트 보충표 1의 BML-MoVi 고정 카메라 고관절 회전 중앙절대오차는 3.30°였다. 광학 마커를 기준으로 썼지만, 이번 연구의 측면 직선 22명·30주기만 평가한 수치는 아니다. 우리 실험은 사람별 평균절대오차를 썼고 참조각 계산법도 다르다. OpenCap Monocular는 고정 스마트폰 영상에서 WHAM의 3D 자세를 근골격 모델로 보정한다. 연구진의 4.8°는 평가한 회전 자유도 전체의 평균절대오차다. 두 전문 모델을 우리 표본에서 실행한 결과는 아직 없다. [PBL 논문](https://doi.org/10.1038/s41746-026-02825-w) · [PBL 프리프린트 보충표 1](https://intelligentsensingandrehabilitation.github.io/MonocularBiomechanics/static/preprint.pdf#page=13) · [OpenCap Monocular](https://utahmobl.github.io/OpenCap-monocular-project-page/)
+2026-12-06 · Peiffer 등의 MonocularBiomechanics는 원영상에서 관절점을 추정하고 보행 구간 전체에 생체역학 인체 모델을 맞춘다. 연구진이 공개한 프리프린트 보충표 1의 BML-MoVi 고정 카메라 고관절 회전 중앙절대오차는 3.30°였다. 광학 마커를 기준으로 썼지만, 이번 연구의 측면 직선 22명·30주기만 평가한 수치는 아니다. 우리 실험은 사람별 평균절대오차를 썼고 참조각 계산법도 다르다. OpenCap Monocular는 고정 스마트폰 영상에서 WHAM의 3D 자세를 근골격 모델로 보정한다. 연구진의 4.8°는 평가한 회전 자유도 전체의 평균절대오차다. 공식 PBL을 우리 표본에 적용한 결과는 [측면 영상의 후속 비교](../experiments/20261206-rgb-hip-rotation.md#공식-모델-결과와-검산)에 기록했다. OpenCap Monocular의 같은 표본 비교는 미실시다. [PBL 논문](https://doi.org/10.1038/s41746-026-02825-w) · [PBL 프리프린트 보충표 1](https://intelligentsensingandrehabilitation.github.io/MonocularBiomechanics/static/preprint.pdf#page=13) · [OpenCap Monocular](https://utahmobl.github.io/OpenCap-monocular-project-page/)
 
 ## 스마트폰 CPU에서 동작하는 단안 모델은 무엇을 출력하나?
 
