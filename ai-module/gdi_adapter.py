@@ -14,11 +14,11 @@ import gdi_reference
 from prepare_assets import STANFORD_FILES, sha, verify
 
 MODEL = "n8_s0"
-VERSION = "n8-native-package-20261206"
-LENGTHS = (124, 64, 48)
+VERSION = "n8-native62-package-20261207"
+LENGTHS = (124, 62, 48)
 RATE_HZ = 30
 METHOD = "n8-central-30hz/1"
-PACKAGE_HASH = "41cb7fd0813fd6557be751403a09633c275d820d828d0c5059a129ab5acecf99"
+PACKAGE_HASH = "23ce51b555156dafd543937032910d4e1f1f92a73c5fdb65a026d83cb613988a"
 MAP = {9: 24, 10: 26, 11: 28, 12: 23, 13: 25, 14: 27, 19: 31, 22: 32}
 _LOCK = threading.RLock()
 _RUNTIME = None

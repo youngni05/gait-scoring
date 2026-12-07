@@ -14,7 +14,7 @@ MODULE = Path(__file__).resolve().parents[1] / "ai-module"
 sys.path.insert(0, str(MODULE))
 import gdi_adapter as gdi
 from core import analyze, summarize_gdi
-from history import validate_analysis
+from history import compare_history, validate_analysis
 from segmentation import bridge_pose_gaps, detect
 
 FIXTURE = json.loads((MODULE / "fixtures/request-v2.json").read_bytes())
@@ -88,14 +88,14 @@ class WorkerWindows(unittest.TestCase):
 
     def test_30hz_lengths_include_both_endpoints(self):
         for rate in (15, 30, 60, 120):
-            for frames in (31, 32, 47, 48, 63, 64, 123, 124, 150):
+            for frames in (31, 32, 47, 48, 61, 62, 63, 64, 123, 124, 150):
                 duration = (frames - 1) * 1000 / 30
                 self.assertEqual(gdi.frame_count_30hz(431.7, 431.7 + duration), frames)
                 if (frames-1)*rate % 30:
                     continue
                 row = walk(1 + (frames-1)*rate//30, rate)
                 pose, seg = row["pose"], row["segments"][0]
-                lengths = [k for k in (124, 64, 48) if k <= frames]
+                lengths = [k for k in (124, 62, 48) if k <= frames]
                 if not lengths:
                     self.assertEqual(gdi.analyze_segment(pose, seg)["models"]["n8_s0"]["frames_used"], None)
                     continue
@@ -107,6 +107,8 @@ class WorkerWindows(unittest.TestCase):
                     x, info = gdi.prepare_features(pose, seg)
                 n = max(lengths)
                 self.assertEqual((x.shape, info["frames_at_30hz"], info["selected_frames"]), ((1, 2, n, 12), frames, n))
+                start = (frames - n) // 2
+                self.assertEqual((info["crop_start_offset"], info["crop_stop_offset_exclusive"]), (start, start + n))
                 target = (((frames-n)//2) + np.arange(n)) * 1000/30
                 raw = gdi.raw_coordinates(pose, pose["frames"])
                 expected = np.interp(target, [f["source_time_ms"] for f in pose["frames"]], raw[:, 3*14])
@@ -118,7 +120,7 @@ class WorkerWindows(unittest.TestCase):
         def segment(identity, direction, start, stop, n8_left):
             g = gdi.unavailable("synthetic")
             model = g["models"][gdi.MODEL]
-            model.update(status="available", value={"left": n8_left, "right": n8_left+2}, frames_used=64)
+            model.update(status="available", value={"left": n8_left, "right": n8_left+2}, frames_used=62)
             return dict(segment_id=identity, direction=direction, start_ms=start, stop_ms=stop, gdi=g)
         segments = [segment("a", "image_left", 0, 3000, 70), segment("overlap", "image_left", 1000, 4000, 90),
                     segment("b", "image_left", 4000, 7000, 80), segment("c", "image_right", 7100, 10000, 90)]
@@ -128,6 +130,40 @@ class WorkerWindows(unittest.TestCase):
         self.assertEqual(left["used_segment_ids"], ["a", "b"])
         self.assertEqual(left["value"], {"left": 75, "right": 77})
         self.assertEqual(left["excluded_segments"], [{"segment_id":"overlap", "reason":"overlapping_segment"}])
+
+    def test_history_keeps_old_model_available_and_excludes_it_from_new_comparison(self):
+        history = json.loads((MODULE / "fixtures/history-synthetic.json").read_bytes())
+
+        def visit(number, version, length):
+            row = copy.deepcopy(history["current_visit"])
+            row.update(visit_id=f"visit-{number}", captured_at=f"2026-12-0{number}T09:00:00+09:00")
+            record, = row["records"]
+            identity = f"source-{number}"
+            record.update(source_id=identity, analysis_id=f"analysis-{number}", source_sha256=f"{number:064x}")
+            record["analysis"]["source_id"] = identity
+            segment, = record["analysis"]["segments"]
+            model = dict(status="available", value={"left": 80 + number, "right": 79 + number},
+                         frames_used=length, model_version=version, unit="GDI points", unavailable_reason=None)
+            segment["gdi"]["models"][gdi.MODEL] = model
+            segment["gdi"]["input"]["selected_frames"] = length
+            return row
+
+        old_version = "n8-native-package-20261206"
+        old_reference = visit(1, old_version, 64)
+        old, new_reference, new = visit(2, old_version, 64), visit(3, gdi.VERSION, 62), visit(4, gdi.VERSION, 62)
+
+        def left_gdi(current, priors):
+            response = compare_history(dict(history, current_visit=current, prior_visits=priors))
+            return next(row for row in response["metrics"] if row["metric_id"] == "gdi_n8_s0" and row["side"] == "left")
+
+        old_gdi = left_gdi(old, [old_reference])
+        self.assertEqual((old_gdi["recent"]["value"], old_gdi["recent"]["delta"]), (81, 1))
+        self.assertEqual(old_gdi["condition_key"]["gdi"]["model_provenance"], dict(model_version=old_version, frames_used=64))
+        current_gdi = left_gdi(new, [old])
+        self.assertIsNone(current_gdi["recent"]["delta"])
+        self.assertIn((old["visit_id"], "condition_mismatch"),
+                      [(row["visit_id"], row["reason"]) for row in current_gdi["excluded_records"]])
+        self.assertEqual(left_gdi(new, [old, new_reference])["recent"]["delta"], 1)
 
     def test_no_join_across_absent_pose_occlusion_stop_gap_or_turn(self):
         for barrier in ("missing", "occluded", "stop", "gap", "turn"):
@@ -169,7 +205,7 @@ class ReleasedPackage(unittest.TestCase):
         gdi.configure(Path(os.environ["GAIT_MODEL_ASSETS"]), Path(os.environ["GAIT_N8_PACKAGE"]))
 
     def test_both_sides_and_direct_release_at_each_boundary(self):
-        for frames, expected in ((32, None), (47, None), (48, 48), (63, 48), (64, 64), (123, 64), (124, 124)):
+        for frames, expected in ((32, None), (47, None), (48, 48), (61, 48), (62, 62), (63, 62), (64, 62), (123, 62), (124, 124)):
             with self.subTest(frames=frames):
                 row = walk(frames)
                 result = analyze(row)
@@ -205,7 +241,7 @@ class ReleasedPackage(unittest.TestCase):
         seg, = result["segments"]
         self.assertEqual(seg["observation"]["pose_frame_count"], 62)
         self.assertEqual(seg["gdi"]["input"]["interpolated_source_indices"], [31, 32])
-        self.assertEqual(seg["gdi"]["models"][gdi.MODEL]["frames_used"], 64)
+        self.assertEqual(seg["gdi"]["models"][gdi.MODEL]["frames_used"], 62)
         self.assertEqual(seg["gdi"]["models"][gdi.MODEL]["status"], "available")
 
 

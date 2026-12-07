@@ -21,6 +21,10 @@ const mean = a => a.reduce((s, v) => s + v, 0) / a.length;
  * 걸음 시간은 30fps 영상의 한 프레임(약 0.033초) 단위로 재므로, 3프레임(0.1초) 이하 차이는 치우침으로 보지 않는다.
  */
 export const EXAMPLE_BAND = { gdi: 5, cadence: 5, knee: 5, stepGap: 0.1 };
+const GDI_LENGTHS_BY_VERSION = new Map([
+  ['n8-native-package-20261206', [124, 64, 48]],
+  ['n8-native62-package-20261207', [124, 62, 48]],
+]);
 
 const restrict = (visit, directions) => ({ ...visit, analysis: { ...visit.analysis,
   segments: visit.analysis.segments.filter(s => directions.includes(s.direction)) } });
@@ -39,8 +43,15 @@ export function segmentGdi(segment) {
   return {
     left: score('left'), right: score('right'),
     modelVersion: typeof n8?.model_version === 'string' ? n8.model_version : null,
-    framesUsed: [48, 64, 124].includes(n8?.frames_used) ? n8.frames_used : null,
+    framesUsed: [48, 62, 64, 124].includes(n8?.frames_used) ? n8.frames_used : null,
   };
+}
+
+export function gdiWindowDescription(modelVersion) {
+  if (modelVersion === null) return '구간마다 가운데 124프레임으로 계산한 값입니다.';
+  const lengths = GDI_LENGTHS_BY_VERSION.get(modelVersion);
+  if (!lengths) return '30Hz로 맞춘 연속 측면 보행 구간의 가운데를 사용합니다.';
+  return `30Hz로 맞춘 연속 측면 보행 구간의 가운데에서 ${lengths.join('·')}프레임 중 가능한 가장 긴 길이를 사용합니다. 48프레임 미만이면 측정을 보류합니다.`;
 }
 
 /** 한 방향의 GDI. 겹치는 구간은 먼저 나온 것만 남긴다(분석 서버와 같은 규칙). */

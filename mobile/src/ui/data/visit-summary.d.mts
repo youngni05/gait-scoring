@@ -2,7 +2,7 @@ import type { visitKneeSummary } from './report-values.mjs';
 import type { walkingEstimate } from './visit-walking.mjs';
 
 type KneeRow = ReturnType<typeof visitKneeSummary>[number];
-type GdiFrames = 48 | 64 | 124;
+type GdiFrames = 48 | 62 | 64 | 124;
 type SegmentGdi = { left: number | null; right: number | null; modelVersion: string | null; framesUsed: GdiFrames | null };
 export interface DirectionGdi {
   direction: string; left: number; right: number; total_ms: number;
@@ -32,6 +32,7 @@ export const DIRECTIONS: string[];
 export const EXAMPLE_BAND: { gdi: number; cadence: number; knee: number; stepGap: number };
 export function visitDirections(visit: unknown): string[];
 export function segmentGdi(segment: unknown): SegmentGdi;
+export function gdiWindowDescription(modelVersion: string | null): string;
 export function directionGdi(visit: unknown, direction: string): DirectionGdi | null;
 export function visitGdi(visit: unknown, directions?: string[]): VisitGdi;
 export function stepGap(walking: ReturnType<typeof walkingEstimate>): VisitSummary['gap'];
