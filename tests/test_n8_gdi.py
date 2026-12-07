@@ -15,7 +15,7 @@ sys.path.insert(0, str(MODULE))
 import gdi_adapter as gdi
 from core import analyze, summarize_gdi
 from history import validate_analysis
-from segmentation import detect
+from segmentation import bridge_pose_gaps, detect
 
 FIXTURE = json.loads((MODULE / "fixtures/request-v2.json").read_bytes())
 
@@ -32,6 +32,60 @@ def walk(count, rate=30):
 
 
 class WorkerWindows(unittest.TestCase):
+    def test_auto_bridge_uses_pts_and_preserves_missing_observations(self):
+        for count in (1, 2):
+            with self.subTest(count=count):
+                row = walk(65)
+                del row["segments"]
+                pose = row["pose"]
+                frames = pose["frames"]
+                for i in range(31, 31 + count):
+                    frames[i] = dict(frames[i], landmarks=None, why_unavailable="no_pose",
+                                     source_time_ms=frames[i]["source_time_ms"]+3)
+                repaired, indices = bridge_pose_gaps(pose)
+                self.assertEqual(indices, list(range(31, 31 + count)))
+                for i in indices:
+                    left, right = frames[30], frames[31 + count]
+                    t = (frames[i]["source_time_ms"] - left["source_time_ms"]) / (right["source_time_ms"] - left["source_time_ms"])
+                    x, y = left["landmarks"][27][0], right["landmarks"][27][0]
+                    self.assertAlmostEqual(repaired["frames"][i]["landmarks"][27][0], x + t*(y-x))
+                with patch("core.analyze_gdi", return_value=gdi.unavailable("test")) as score:
+                    out = analyze(row, review_contacts=True)
+                self.assertEqual(out["segmentation"]["interpolated_pose_frame_indices"], indices)
+                self.assertEqual(len(out["segments"]), 1)
+                self.assertEqual(out["segments"][0]["observation"]["pose_frame_count"], 65-count)
+                self.assertEqual(score.call_args.args[0], repaired)
+                self.assertTrue(all(frames[i]["landmarks"] is None for i in indices))
+
+    def test_pose_bridge_rejects_unreliable_gaps(self):
+        for case in ("three", "edge", "occluded", "turn", "identity_jump", "stationary", "pts_gap", "index_gap"):
+            with self.subTest(case=case):
+                pose = walk(65)["pose"]
+                frames = pose["frames"]
+                first = 0 if case == "edge" else 31
+                for i in range(first, first + (3 if case == "three" else 1)):
+                    frames[i] = dict(frames[i], landmarks=None, why_unavailable="no_pose")
+                # walk() can reuse fixture coordinates. Isolate the changed anchor.
+                pts = frames[32]["landmarks"] = copy.deepcopy(frames[32]["landmarks"])
+                if case == "occluded":
+                    pts[28][3] = .1
+                elif case == "turn":
+                    pts[31][0] = pts[29][0] - .06
+                elif case == "identity_jump":
+                    for k in range(23, 33):
+                        if pts[k][0] is not None:
+                            pts[k][0] += .3
+                elif case == "stationary":
+                    for i in (33, 34):
+                        frames[i]["landmarks"] = pts
+                elif case == "pts_gap":
+                    for f in frames[32:]:
+                        f["source_time_ms"] += 120
+                elif case == "index_gap":
+                    for f in frames[32:]:
+                        f["index"] += 1
+                self.assertEqual(bridge_pose_gaps(pose)[1], [])
+
     def test_30hz_lengths_include_both_endpoints(self):
         for rate in (15, 30, 60, 120):
             for frames in (31, 32, 47, 48, 63, 64, 123, 124, 150):
@@ -139,6 +193,20 @@ class ReleasedPackage(unittest.TestCase):
             models = gdi.analyze_segment(row["pose"], row["segments"][0])["models"]
         self.assertEqual(models["n8_s0"]["status"], "available")
         self.assertEqual(models["baseline"]["unavailable_reason"], "gdi_reference_assets_unavailable")
+
+    def test_recovered_window_scores_with_real_model_and_keeps_frame_mask(self):
+        row = walk(64)
+        del row["segments"]
+        for i in (31, 32):
+            row["pose"]["frames"][i].update(landmarks=None, why_unavailable="no_pose")
+        result = analyze(row, review_contacts=True)
+        validate_analysis(result, "$.analysis")
+        self.assertEqual(result["segmentation"]["interpolated_pose_frame_indices"], [31, 32])
+        seg, = result["segments"]
+        self.assertEqual(seg["observation"]["pose_frame_count"], 62)
+        self.assertEqual(seg["gdi"]["input"]["interpolated_source_indices"], [31, 32])
+        self.assertEqual(seg["gdi"]["models"][gdi.MODEL]["frames_used"], 64)
+        self.assertEqual(seg["gdi"]["models"][gdi.MODEL]["status"], "available")
 
 
 if __name__ == "__main__":

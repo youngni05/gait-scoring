@@ -89,6 +89,70 @@ def has_non_lateral_torso(points, w, h):
     return True
 
 
+def _interpolate_point(a, b, fraction):
+    def coordinate(x, y):
+        return None if x is None or y is None else x + fraction * (y - x)
+
+    xyz = [coordinate(x, y) for x, y in zip(a[:3], b[:3])]
+    confidence = [None if x is None or y is None else min(x, y) for x, y in zip(a[3:], b[3:])]
+    return xyz + confidence
+
+
+def bridge_pose_gaps(pose):
+    """Derive an automatic-walk input without changing the observed pose packet."""
+    frames = pose["frames"]
+    repaired = list(frames)
+    repairs = []
+    if pose["extractor"]["name"] != "MediaPipe Pose Landmarker" or len(frames) < 7 or all(
+        f["landmarks"] is not None for f in frames
+    ):
+        return pose, repairs
+    w, h = pose["image"]["width"], pose["image"]["height"]
+    times = np.array([f["source_time_ms"] for f in frames])
+    max_step = min(SETTINGS["max_gap_ms"], 2 * np.median(np.diff(times)))
+    i = 0
+    while i < len(frames):
+        if frames[i]["landmarks"] is not None:
+            i += 1
+            continue
+        first = i
+        while i < len(frames) and frames[i]["landmarks"] is None:
+            i += 1
+        if i-first > 2 or first < 3 or i+3 > len(frames):
+            continue
+        left, right = first-1, i
+        if times[right]-times[left] > SETTINGS["max_gap_ms"] or any(
+            f["why_unavailable"] != "no_pose" for f in frames[first:i]
+        ):
+            continue
+        context = frames[first-3:i+3]
+        if any(b["index"] != a["index"]+1 or b["source_time_ms"]-a["source_time_ms"] > max_step
+               for a, b in zip(context, context[1:])):
+            continue
+        anchors = context[:3] + context[-3:]
+        cues = [cue(f, w, h) for f in anchors]
+        if cues[0][0] is None or any(c[0] != cues[0][0] for c in cues):
+            continue
+        # Require visible hips through toes and evidence of stepping on EACH side.
+        if any(has_non_lateral_torso(f["landmarks"], w, h) or
+               any(point(f["landmarks"], k, w, h, visible=True) is None for k in range(23, 33))
+               for f in anchors):
+            continue
+        if any(np.ptp([c[2] for c in flank]) < .02 for flank in (cues[:3], cues[-3:])):
+            continue
+        a, b = frames[left]["landmarks"], frames[right]["landmarks"]
+        leg_scale = min(cues[2][3], cues[3][3])
+        if any(hypot((a[k][0]-b[k][0])*w, (a[k][1]-b[k][1])*h) > .5*leg_scale
+               for k in range(23, 33)):
+            continue
+        for j in range(first, i):
+            fraction = (times[j]-times[left]) / (times[right]-times[left])
+            points = [_interpolate_point(pa, pb, fraction) for pa, pb in zip(a, b)]
+            repaired[j] = dict(frames[j], landmarks=points, why_unavailable=None, pose_interpolated=True)
+            repairs.append(frames[j]["index"])
+    return (dict(pose, frames=repaired) if repairs else pose), repairs
+
+
 def detect(pose, max_segments=16):
     frames = pose["frames"]
     w, h = pose["image"]["width"], pose["image"]["height"]

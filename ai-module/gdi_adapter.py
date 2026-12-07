@@ -148,6 +148,8 @@ def prepare_features(pose, segment, length=None):
                 sampling=dict(rate_hz=RATE_HZ, time_resampling=True, orientation_processing="swap_orientation=False",
                               training_basis="n8_s0 native-length central crop, Stanford feature processing"),
                 feature_sha256=hashlib.sha256(x.tobytes()).hexdigest())
+    if any(f.get("pose_interpolated") for f in frames[idx]):
+        info["interpolated_source_indices"] = [f["index"] for f in frames[idx] if f.get("pose_interpolated")]
     return x, info
 
 
@@ -157,6 +159,8 @@ def reference_result(pose, segment, predictor, ns):
     if len(frames) >= 124 and _REFERENCE is not None:
         start = (len(frames) - 124) // 2
         native = frames[start:start + 124]
+        if any(f.get("pose_interpolated") for f in native):
+            return held_reference("gdi_reference_requires_observed_frames")
         try:
             x, _ = stanford_features(raw_coordinates(pose, native), ns)
             scores = gdi_reference.predict(x, predictor, _REFERENCE)
