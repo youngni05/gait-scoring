@@ -86,4 +86,5 @@ Stanford 자료에서 695명의 기록 1,064개를 사용했다. 각 기록의 �
 - 2026-12-11 · [3D 합성 보행의 계산 GDI 학습](../experiments/20261211-synthetic-motion-gdi.md) · 진행 중. 8명의 무변형 재생과 좌우 점수를 검산한다.
 
 - 2026-12-11 · 진행 중 · [촬영 각도를 아는 단일 모델과 자세·방향별 모델의 따라찍기 예측](../experiments/20261211-view-gating.md) · Pisa 보행에서 각도 입력과 자세·방향별 가중을 비교한다.
+- 2026-12-11 · 진행 중 · [정면 추가 학습의 타 기관 고관절각과 Stanford 측면 GDI 비교](../experiments/20261211-crosssite-frontal.md) · 타 기관 고관절각과 Stanford 측면 GDI에서 오차를 비교한다.
 - 2026-12-11 · 진행 중 · [3D 보행의 정면 움직임 추가 학습과 반측면 예측](../experiments/20261211-frontal-transfer.md) · Pisa 보행에서 측면 반복과 정면 추가를 비교한다.
