@@ -14,11 +14,11 @@ import gdi_reference
 from prepare_assets import STANFORD_FILES, sha, verify
 
 MODEL = "n8_s0"
-VERSION = "n8-native-package-20261206"
-LENGTHS = (124, 64, 48)
+VERSION = "n8-native62-package-20261207"
+LENGTHS = (124, 62, 48)
 RATE_HZ = 30
 METHOD = "n8-central-30hz/1"
-PACKAGE_HASH = "41cb7fd0813fd6557be751403a09633c275d820d828d0c5059a129ab5acecf99"
+PACKAGE_HASH = "23ce51b555156dafd543937032910d4e1f1f92a73c5fdb65a026d83cb613988a"
 MAP = {9: 24, 10: 26, 11: 28, 12: 23, 13: 25, 14: 27, 19: 31, 22: 32}
 _LOCK = threading.RLock()
 _RUNTIME = None
@@ -148,6 +148,8 @@ def prepare_features(pose, segment, length=None):
                 sampling=dict(rate_hz=RATE_HZ, time_resampling=True, orientation_processing="swap_orientation=False",
                               training_basis="n8_s0 native-length central crop, Stanford feature processing"),
                 feature_sha256=hashlib.sha256(x.tobytes()).hexdigest())
+    if any(f.get("pose_interpolated") for f in frames[idx]):
+        info["interpolated_source_indices"] = [f["index"] for f in frames[idx] if f.get("pose_interpolated")]
     return x, info
 
 
@@ -157,6 +159,8 @@ def reference_result(pose, segment, predictor, ns):
     if len(frames) >= 124 and _REFERENCE is not None:
         start = (len(frames) - 124) // 2
         native = frames[start:start + 124]
+        if any(f.get("pose_interpolated") for f in native):
+            return held_reference("gdi_reference_requires_observed_frames")
         try:
             x, _ = stanford_features(raw_coordinates(pose, native), ns)
             scores = gdi_reference.predict(x, predictor, _REFERENCE)

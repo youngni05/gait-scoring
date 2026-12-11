@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { compareVisits, describeVisit, directionGdi, segmentGdi, stepGap, subjectOverview, visitGdi, visitHistory, visitSummary }
+import { compareVisits, describeVisit, directionGdi, gdiWindowDescription, segmentGdi, stepGap, subjectOverview, visitGdi, visitHistory, visitSummary }
   from '../mobile/src/ui/data/visit-summary.mjs';
 
 // 직접 만든 가상 방문 기록. 실제 측정값이 아니라 계산 규칙을 확인하기 위한 값이다.
@@ -28,10 +28,11 @@ function visit(id, date, parts) {
       segments: parts.map(p => p.segment), current_report: { segments: parts.map(p => p.report) } } };
 }
 
-const n8Version = 'n8-native-package-20261206';
-function withN8(part, length, value = null) {
+const n8Version = 'n8-native62-package-20261207';
+const oldN8Version = 'n8-native-package-20261206';
+function withN8(part, length, value = null, version = n8Version) {
   part.segment.gdi.models.n8_s0 = {
-    status: value ? 'available' : 'unavailable', model_version: n8Version, frames_used: length,
+    status: value ? 'available' : 'unavailable', model_version: version, frames_used: length,
     value: { left: value?.[0] ?? null, right: value?.[1] ?? null },
   };
   return part;
@@ -64,14 +65,23 @@ test('두 방향은 같은 비중, 마지막에 좌우 평균으로 하나의 GD
 test('새 모델의 좌우 점수와 사용 길이를 보존하고 길이별로 집계 비중을 바꾸지 않는다', () => {
   const v = visit('a', '2026-12-06', [
     withN8(seg('l1', 'image_left', 0, 6000, [0, 0]), 124, [80, 70]),
-    withN8(seg('l2', 'image_left', 6000, 9000, [0, 0]), 64, [86, 76]),
+    withN8(seg('l2', 'image_left', 6000, 9000, [0, 0]), 62, [86, 76]),
     withN8(seg('r1', 'image_right', 10000, 11800, [0, 0]), 48, [96, 92]),
   ]);
   const g = visitGdi(v);
   assert.deepEqual([g.left, g.right, g.value], [89, 82, 85.5]);
   assert.equal(g.modelVersion, n8Version);
-  assert.deepEqual(g.frameLengths, [124, 64, 48]);
-  assert.deepEqual(g.byDirection.map(d => d.segments.map(s => s.framesUsed)), [[124, 64], [48]]);
+  assert.deepEqual(g.frameLengths, [124, 62, 48]);
+  assert.deepEqual(g.byDirection.map(d => d.segments.map(s => s.framesUsed)), [[124, 62], [48]]);
+  assert.match(gdiWindowDescription(g.modelVersion), /124·62·48프레임/);
+});
+
+test('이전 n8 기록은 저장된 64프레임 점수와 길이 설명을 사용한다', () => {
+  const short = withN8(seg('old', 'image_right', 0, 4000, null), 64, [80, 82], oldN8Version);
+  const g = visitGdi(visit('old', '2026-12-06', [short]));
+  assert.deepEqual(segmentGdi(short.segment), { left: 80, right: 82, modelVersion: oldN8Version, framesUsed: 64 });
+  assert.deepEqual([g.value, g.modelVersion, g.frameLengths], [81, oldN8Version, [64]]);
+  assert.match(gdiWindowDescription(g.modelVersion), /124·64·48프레임/);
 });
 
 test('새 모델에서 보류한 구간은 과거 점수로 채우지 않으며, 과거 기록은 원래 점수를 쓴다', () => {
@@ -93,12 +103,15 @@ test('자동으로 찾은 구간이 없어도 새 분석의 모델 버전은 남
 
 test('과거 모델과 새 모델 사이에서는 GDI 변화만 보류한다', () => {
   const old = visit('old', '2026-12-01', [seg('r', 'image_right', 0, 4500, [80, 82])]);
-  const latest = visit('new', '2026-12-06', [withN8(seg('r', 'image_right', 0, 4500, null), 124, [89, 91])]);
-  const earlierNew = visit('earlier-new', '2026-12-05', [withN8(seg('r', 'image_right', 0, 4500, null), 124, [83, 85])]);
-  const different = compareVisits(latest, old);
-  assert.ok(different.rows.some(r => r.key === 'cadence'));
-  assert.ok(!different.rows.some(r => r.key === 'gdi'));
-  assert.ok(different.notes.some(note => note.includes('GDI 모델 버전이 달라')));
+  const oldN8 = visit('old-n8', '2026-12-06', [withN8(seg('r', 'image_right', 0, 4500, null), 124, [82, 84], oldN8Version)]);
+  const latest = visit('new', '2026-12-08', [withN8(seg('r', 'image_right', 0, 4500, null), 124, [89, 91])]);
+  const earlierNew = visit('earlier-new', '2026-12-07', [withN8(seg('r', 'image_right', 0, 4500, null), 124, [83, 85])]);
+  for (const prior of [old, oldN8]) {
+    const different = compareVisits(latest, prior);
+    assert.ok(different.rows.some(r => r.key === 'cadence'));
+    assert.ok(!different.rows.some(r => r.key === 'gdi'));
+    assert.ok(different.notes.some(note => note.includes('GDI 모델 버전이 달라')));
+  }
   assert.equal(compareVisits(latest, earlierNew).rows.find(r => r.key === 'gdi').delta, 6);
 });
 

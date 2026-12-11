@@ -14,7 +14,7 @@ import scipy
 from gdi_adapter import MODEL, VERSION, unavailable as gdi_unavailable
 from schema import ANALYSIS_VERSION, LIMITS, RequestError, validate
 from vendor import knee, gait_events
-from segmentation import detect as detect_segments
+from segmentation import bridge_pose_gaps, detect as detect_segments
 from current_report import build_report, foot_tracking
 
 
@@ -217,8 +217,14 @@ def analyze(request, *, review_contacts=False):
     v2 = request["schema"] == "ai-analyze-request/2"
     pose = request["pose"]
     automatic = "segments" not in request
+    walk_pose = pose
     if automatic:
-        detection = detect_segments(pose, LIMITS["max_segments"])
+        if v2:
+            walk_pose, repairs = bridge_pose_gaps(pose)
+        detection = detect_segments(walk_pose, LIMITS["max_segments"])
+        if v2:
+            detection["method_id"] += "+pose-bridge/1"
+            detection["interpolated_pose_frame_indices"] = repairs
         resolved = [{key: row[key] for key in ("segment_id", "start_ms", "stop_ms", "direction")}
                     for row in detection["segments"]]
     else:
@@ -259,7 +265,7 @@ def analyze(request, *, review_contacts=False):
             frame_groups.append(selected)
             safe = automatic or (bool(stamps) and any(walk["direction"] == segment["direction"]
                 and walk["start_ms"] <= stamps[0] and stamps[-1] < walk["stop_ms"] for walk in valid_walks))
-            segments[-1]["gdi"] = analyze_gdi(pose, segment) if safe else gdi_unavailable("gdi_not_one_valid_walk")
+            segments[-1]["gdi"] = analyze_gdi(walk_pose, segment) if safe else gdi_unavailable("gdi_not_one_valid_walk")
             segments[-1]["status"] = result_status(knees, gait, segments[-1]["gdi"])
     states = [s["status"] for s in segments]
     status = "unavailable" if not states or all(s == "unavailable" for s in states) else "complete" if all(s == "complete" for s in states) else "partial"

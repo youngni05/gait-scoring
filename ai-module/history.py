@@ -147,7 +147,7 @@ def validate_analysis(value, path):
             fields(model, ("status", "value", "unit", "unavailable_reason"), p+".gdi.models."+name, ("provenance", "model_version", "frames_used"))
             if name == "n8_s0":
                 text(model.get("model_version"), p+".gdi.models.n8_s0.model_version")
-                require((model.get("frames_used") in (48, 64, 124) if model["status"] == "available"
+                require((model.get("frames_used") in (48, 62, 64, 124) if model["status"] == "available"
                          else model.get("frames_used") is None), "Invalid n8 frames_used", p)
             require(model["status"] in ("available", "unavailable", "not_configured"), "Invalid GDI status", p)
             fields(model["value"], ("left", "right"), p+".gdi.models."+name+".value")

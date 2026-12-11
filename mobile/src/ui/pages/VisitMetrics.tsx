@@ -18,7 +18,7 @@ import { dataSource, fmtDate, type ResultRecord } from '../data';
 import { postJson } from '../data/analysis';
 import { cardMetric, directionLabel, prepareKneeSeries } from '../data/report-values.mjs';
 import { directionHistory } from '../data/visit-walking.mjs';
-import { EXAMPLE_BAND, describeVisit, fmtDay, segmentGdi, visitHistory, visitSummary, type Trend, type Verdict, type VisitSummary }
+import { EXAMPLE_BAND, describeVisit, fmtDay, gdiWindowDescription, segmentGdi, visitHistory, visitSummary, type Trend, type Verdict, type VisitSummary }
   from '../data/visit-summary.mjs';
 import { useAsync } from '../session';
 import '../report.css';
@@ -482,9 +482,7 @@ export function LiveMetrics({ record, selected, select, zoom, openHistory }: {
             </div>
           )}
           {gdiInfo && <div className="info">
-            {gdi.modelVersion
-              ? '30Hz로 맞춘 연속 측면 보행 구간의 가운데에서 124·64·48프레임 중 가능한 가장 긴 길이를 사용합니다. 48프레임 미만이면 측정을 보류합니다.'
-              : '구간마다 가운데 124프레임으로 계산한 값입니다.'}
+            {gdiWindowDescription(gdi.modelVersion)}
             {' '}결과지 맨 위 GDI는 이 구간 값들을 방향별·좌우로 종합한 값입니다.
           </div>}
         </div>
