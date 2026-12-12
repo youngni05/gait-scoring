@@ -99,7 +99,7 @@
 
 - 2026-12-11 · 진행 중 · [촬영 각도를 아는 단일 모델과 자세·방향별 모델의 따라찍기 예측](../experiments/20261211-view-gating.md) · Pisa 보행에서 각도 입력과 자세·방향별 가중을 비교한다.
 - 2026-12-12 · 진행 중 · [실측 다구간 CNN·STT의 사람별 중첩 교차검증](../experiments/20261212-nested-multiwindow.md) · 구조당 25회 학습과 기존 Stanford 모델 비교
-- 2026-12-12 · 진행 중 · [다구간 장기 학습과 기존 Stanford CNN·STT 비교](../experiments/20261212-long-multiwindow.md) · 기존 Stanford 모델과 실측·합성 다구간 모델 비교
+- 2026-12-12 · 로컬 평가·검산 완료 · [다구간 장기 학습과 기존 Stanford CNN·STT 비교](../experiments/20261212-long-multiwindow.md) · 기존 Stanford 모델과 실측·합성 다구간 모델 비교
 - 2026-12-12 · 로컬 평가·검산 완료 · [80점 이하 실측·합성 보행을 늘린 학습](../experiments/20261212-low-gdi-focus.md) · 실측·합성 저득점 강화 조건 비교
 - 2026-12-12 · 로컬 평가·검산 완료 · [관절점에서 추정한 관찰각과 시점별 보행 예측](../experiments/20261212-view-direction.md) · CNN·STT에서 관절점 단독, 실제 관찰각, 추정 관찰각을 비교한다.
 - 2026-12-11 · 진행 중 · [중간 GDI를 포함한 합성 관절점 사전학습과 실측 미세조정](../experiments/20261211-gdi-pretrain.md) · 합성 20% 혼합과 사전학습 후 실측 미세조정을 비교한다.
