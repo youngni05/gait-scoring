@@ -98,6 +98,7 @@
 - 2026-12-11 · [3D 합성 보행의 계산 GDI 학습](../experiments/20261211-synthetic-motion-gdi.md) · 진행 중. 8명의 무변형 재생과 좌우 점수를 검산한다.
 
 - 2026-12-11 · 진행 중 · [촬영 각도를 아는 단일 모델과 자세·방향별 모델의 따라찍기 예측](../experiments/20261211-view-gating.md) · Pisa 보행에서 각도 입력과 자세·방향별 가중을 비교한다.
+- 2026-12-13 · 진행 중 · [BA-STGCN·MotionAGFormer와 다구간 CNN·STT의 보행 예측 비교](../experiments/20261213-graph-mix.md) · 같은 합성 비율과 학습량에서 GDI·고관절 회전각 MAE 비교
 - 2026-12-13 · 진행 중 · [좌우 비대칭과 목표 GDI를 반영한 합성 보행 비율별 CNN·STT 학습](../experiments/20261213-bilateral-mix.md) · 실측만, 기존 합성 20%, 양쪽 곡선과 점수 조절 합성 20%·40%·60% 비교
 - 2026-12-13 · 로컬 평가·검산 완료 · [합성 보행 생성법 다섯 가지의 관절각 분포와 좌우 비대칭 비교](../experiments/20261213-generator-comparison.md) · 기존 골반 조절과 관절 변형·비대칭·실측 분포·GDI 역설계 비교
 - 2026-12-13 · 로컬 평가·검산 완료 · [새 합성 보행의 GDI 예측과 같은 점수의 실측·합성 관절각 비교](../experiments/20261213-synthetic-gap.md) · 새 체형에서의 예측과 Antwerp 저득점 보행의 관절각 비교
