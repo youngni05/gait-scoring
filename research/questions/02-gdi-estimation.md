@@ -86,6 +86,7 @@ Stanford 자료에서 695명의 기록 1,064개를 사용했다. 각 기록의 �
 - 2026-12-11 · [3D 합성 보행의 계산 GDI 학습](../experiments/20261211-synthetic-motion-gdi.md) · 진행 중. 8명의 무변형 재생과 좌우 점수를 검산한다.
 
 - 2026-12-11 · 진행 중 · [촬영 각도를 아는 단일 모델과 자세·방향별 모델의 따라찍기 예측](../experiments/20261211-view-gating.md) · Pisa 보행에서 각도 입력과 자세·방향별 가중을 비교한다.
+- 2026-12-14 · 진행 중 · [두 GaitNet의 전체 관절축 재계산과 실측 보행 재생성](../experiments/20261214-gaitnet-inverse.md) · Antwerp와 H 및 두 GaitNet의 같은 GDI 관절각을 재비교하고, 실측 보행을 Bidirectional GaitNet으로 재생성해 체형·보행 조건만 준 경우와 비교한다.
 - 2026-12-14 · 로컬 비교·검산 완료 · [GaitNet 기본 보행의 관절축과 계산 GDI 확인](../experiments/20261214-gaitnet-axes.md) · Antwerp 건강 대조군과 두 GaitNet 기본 보행에서 관절축·보행 주기·관절각 평균과 파형에 따른 계산 GDI 차이를 비교한다.
 - 2026-12-14 · 로컬 생성·비교·검산 완료 · [같은 GDI의 실측 보행과 두 GaitNet 및 기존 합성 보행 비교](../experiments/20261214-gaitnet.md) · Antwerp 실측과 기존 H 합성, Generative GaitNet, Bidirectional GaitNet 순방향 생성의 같은 쪽 다리에서 계산 GDI가 1점 이내인 관절각 곡선과 3D·측면 2D 움직임을 비교한다.
 - 2026-12-14 · 로컬 평가·검산 완료 · [실측 보행과 학습에 없던 합성 체형의 GDI 오차 비교](../experiments/20261214-h-motion-review.md) · H 모델의 실측 및 별도 합성 평가와 관절각 비교
