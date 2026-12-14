@@ -98,6 +98,7 @@
 - 2026-12-11 · [3D 합성 보행의 계산 GDI 학습](../experiments/20261211-synthetic-motion-gdi.md) · 진행 중. 8명의 무변형 재생과 좌우 점수를 검산한다.
 
 - 2026-12-11 · 진행 중 · [촬영 각도를 아는 단일 모델과 자세·방향별 모델의 따라찍기 예측](../experiments/20261211-view-gating.md) · Pisa 보행에서 각도 입력과 자세·방향별 가중을 비교한다.
+- 2026-12-14 · 진행 중 · [기존 CNN·STT의 D+E 사전학습과 D 모델 예측 결합](../experiments/20261214-cnn-de.md) · D+E 사전학습 및 기존 모델과 D의 1대1 결합 비교
 - 2026-12-13 · 로컬 평가·검산 완료 · [D+E 사전학습과 Stanford 미세조정 방법별 좌우 GDI 비교](../experiments/20261213-stanford-transfer.md) · 단독 학습과 사전학습 후 미세조정의 좌우 GDI 오차 비교
 - 2026-12-13 · 로컬 평가·검산 완료 · [D+E 합성 보행으로 학습한 모델의 Stanford 개발 자료 평가](../experiments/20261213-de-stanford.md) · Stanford 개발 자료에서 좌우 평균 점수와 개별 GDI 오차 비교
 - 2026-12-13 · 진행 중 · [좌우 GDI 평균과 차이의 분리 학습 및 점수대별 추출·보정 비교](../experiments/20261213-side-score.md) · 같은 보행에서 GDI MAE와 점수가 낮은 쪽의 일치율 비교
