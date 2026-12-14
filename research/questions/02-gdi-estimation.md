@@ -86,7 +86,7 @@ Stanford 자료에서 695명의 기록 1,064개를 사용했다. 각 기록의 �
 - 2026-12-11 · [3D 합성 보행의 계산 GDI 학습](../experiments/20261211-synthetic-motion-gdi.md) · 진행 중. 8명의 무변형 재생과 좌우 점수를 검산한다.
 
 - 2026-12-11 · 진행 중 · [촬영 각도를 아는 단일 모델과 자세·방향별 모델의 따라찍기 예측](../experiments/20261211-view-gating.md) · Pisa 보행에서 각도 입력과 자세·방향별 가중을 비교한다.
-- 2026-12-14 · 진행 중 · [같은 GDI의 실측 보행과 두 GaitNet 및 기존 합성 보행 비교](../experiments/20261214-gaitnet.md) · Antwerp 실측과 기존 H 합성, Generative GaitNet, Bidirectional GaitNet 순방향 생성의 같은 쪽 다리에서 계산 GDI가 1점 이내인 관절각 곡선과 3D·측면 2D 움직임을 비교한다.
+- 2026-12-14 · 로컬 생성·비교·검산 완료 · [같은 GDI의 실측 보행과 두 GaitNet 및 기존 합성 보행 비교](../experiments/20261214-gaitnet.md) · Antwerp 실측과 기존 H 합성, Generative GaitNet, Bidirectional GaitNet 순방향 생성의 같은 쪽 다리에서 계산 GDI가 1점 이내인 관절각 곡선과 3D·측면 2D 움직임을 비교한다.
 - 2026-12-14 · 로컬 평가·검산 완료 · [실측 보행과 학습에 없던 합성 체형의 GDI 오차 비교](../experiments/20261214-h-motion-review.md) · H 모델의 실측 및 별도 합성 평가와 관절각 비교
 - 2026-12-14 · 로컬 학습·평가·검산 완료 · [연속 GDI 합성 보행과 고득점 비중에 따른 예측 오차 비교](../experiments/20261214-g5-range.md) · G5·연속 합성·고득점 비중·CNN과 STT 결합 비교
 - 2026-12-14 · 로컬 학습·평가·검산 완료 · [같은 GDI에서 관절별 움직임과 좌우 비대칭을 달리한 합성 보행의 학습 효과](../experiments/20261214-e1-diversity.md) · E1과 합성 비율·관절별 변형·좌우 비대칭·사전학습 비교
