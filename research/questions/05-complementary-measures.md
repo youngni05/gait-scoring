@@ -61,6 +61,7 @@ Stanford의 별도 평가 원명단 223명 중 입력 품질 기준을 통과한
 
 2026-12-06 · 5.4 진행 중. 같은 방문의 평지 보행에서 얻은 점수와 걸음 지표로 고관절 전치환술을 받은 65세 이상 참가자의 계단 접촉 간 시간(초/걸음)을 얼마나 설명할 수 있는지 확인한다. [사전 분석 계획](../experiments/20261206-level-walk-stair-time.md)
 
+2026-12-20 · 5.4 진행 중 · Van Criekinge의 실측 3D와 가상 다섯 방향에서 A+B의 특징·관절각 복원을 비교하고 Toronto의 실제 영상과 균형검사를 대조한다. [상세 기록](../experiments/20261220-feature-view-balance.md)
 2026-12-20 · 5.4 로컬 검산 완료 · OpenCap·Van Criekinge·Toronto·BMCLab에서 보행속도와 GDI 및 다리별 15개 특징의 기능검사 예측을 비교했다. [상세 기록](../experiments/20261220-function-features.md)
 2026-12-20 · 5.4 로컬 검산 완료 · OpenCap·Toronto의 TUG와 BMCLab의 Mini-BESTest에서 속도 단독과 속도 및 A+B 예측 GDI를 사람별로 비교했다. [상세 기록](../experiments/20261220-speed-ab-function.md)
 2026-12-20 · 5.4 로컬 검산 완료 · Van Criekinge와 OlderAdults44의 다방향 보행에서 A+B·D와 신체기능을 비교하고 BMCLab·Toronto의 임상검사 연결 가능성을 확인했다. [상세 기록](../experiments/20261220-functions-ab.md)
