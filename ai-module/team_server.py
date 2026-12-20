@@ -7,7 +7,7 @@ from urllib.parse import urlsplit
 
 from adapter import analyze_coords
 from core import health
-from gdi_adapter import configure
+from ab_gdi import configure
 from history_explanation import compare_and_explain
 from prepare_assets import POSE_MODEL, POSE_MODEL_SHA256, verify
 from server import Handler
@@ -45,21 +45,21 @@ class TeamHandler(SimpleHTTPRequestHandler, Handler):
             super().do_GET()
 
 
-def make_server(assets, n8_package, port):
+def make_server(assets, port):
     model_path = assets / POSE_MODEL
     verify(model_path, POSE_MODEL_SHA256)
-    configure(assets, n8_package)
+    configure(assets)
     return ThreadingHTTPServer(("127.0.0.1", port), partial(TeamHandler, pose_model=model_path.read_bytes()))
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--assets", type=Path, required=True)
-    parser.add_argument("--n8-package", type=Path, required=True)
+    parser.add_argument("--n8-package", type=Path, help=argparse.SUPPRESS)  # Older launch scripts.
     parser.add_argument("--port", type=int, default=8881)
     args = parser.parse_args()
     try:
-        server = make_server(args.assets.resolve(), args.n8_package.resolve(), args.port)
+        server = make_server(args.assets.resolve(), args.port)
     except (ImportError, OSError, ValueError) as error:
         parser.exit(1, f"Could not start team analysis: {error}\n")
     with server:

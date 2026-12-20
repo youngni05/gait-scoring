@@ -1,7 +1,8 @@
 /**
  * 분석 결과지의 '하나로 보는 값'과 지난 기록 해석.
  *
- * GDI 종합 순서(2026-11-20 사용자 결정)
+ * A+B는 서버가 계산한 영상 전체의 구간 평균을 쓴다.
+ * 이전 GDI 종합 순서(2026-11-20 사용자 결정)
  *   구간 → 걷는 방향: 겹치지 않는 구간을 구간 길이(ms) 비중으로 평균한다.
  *                     긴 보행 한 번이 여러 구간으로 나뉘는 일이 많아, 짧은 조각이 같은 비중을 갖지 않게 한다.
  *   방향 → 다리별:    두 방향을 같은 비중으로 평균한다. 카메라 가까운 다리가 방향마다 바뀌기 때문이다.
@@ -75,6 +76,17 @@ export function directionGdi(visit, direction) {
 }
 
 export function visitGdi(visit, directions = visitDirections(visit)) {
+  const video = visit.analysis.gdi;
+  if (video?.method === 'ab-walk-d/1') {
+    const windowCount = Number.isInteger(video.window_count) && video.window_count > 0 ? video.window_count : 0;
+    const ok = video.status === 'available' && windowCount && finite(video.value?.left) && finite(video.value?.right);
+    return {
+      left: ok ? video.value.left : null, right: ok ? video.value.right : null,
+      value: ok ? (video.value.left + video.value.right) / 2 : null,
+      modelVersion: video.model_version, frameLengths: ok ? [124] : [], directions: [], byDirection: [],
+      windowCount, windows: video.windows ?? [],
+    };
+  }
   const rows = directions.map(d => directionGdi(visit, d)).filter(Boolean);
   const version = visit.analysis.gdi?.model_version;
   const modelVersion = typeof version === 'string' ? version : visit.analysis.segments.map(s => segmentGdi(s).modelVersion).find(Boolean) ?? null;
@@ -143,9 +155,9 @@ export function describeVisit(summary) {
     if (gap > 10) add('GDI', `정상 평균보다 ${gap.toFixed(1)}점 낮음 (약 ${(gap / 10).toFixed(1)}표준편차)`, true);
     const sideGap = Math.round(g.left * 10) / 10 - Math.round(g.right * 10) / 10;
     if (Math.abs(sideGap) > EXAMPLE_BAND.gdi) add('GDI 좌우', `${sideGap < 0 ? '왼쪽' : '오른쪽'} 다리가 ${Math.abs(sideGap).toFixed(1)}점 낮음`, true);
-    if (summary.available.length > g.directions.length) add('GDI', '한쪽 걷기 방향 구간만 사용');
+    if (g.windowCount === undefined && summary.available.length > g.directions.length) add('GDI', '한쪽 걷기 방향 구간만 사용');
   } else {
-    add('GDI', g.modelVersion ? '유효한 측면 보행 구간에서 점수를 계산하지 못함' : '계산할 만큼 긴 보행 구간 없음');
+    add('GDI', g.windowCount !== undefined ? '한 방향으로 5~6초 이상 멈추지 않고 걷는 모습을 다시 촬영해 주세요.' : g.modelVersion ? '유효한 측면 보행 구간에서 점수를 계산하지 못함' : '계산할 만큼 긴 보행 구간 없음');
   }
   const t = summary.gap;
   if (finite(t.value)) {
@@ -190,10 +202,12 @@ export function verdict(delta, metric) {
 export function compareVisits(current, prior) {
   const priorDirections = visitDirections(prior);
   const common = visitDirections(current).filter(d => priorDirections.includes(d));
-  if (!common.length) return null;
+  const bothVideo = [current, prior].every(v => v.analysis.gdi?.method === 'ab-walk-d/1');
+  if (!common.length && !bothVideo) return null;
   const now = visitSummary(current, common), before = visitSummary(prior, common);
   const notes = conditionNote(current, prior);
   const rows = METRICS.flatMap(m => {
+    if (!common.length && m.key !== 'gdi') return [];
     const side = m.key === 'kneeLeft' ? 'left' : m.key === 'kneeRight' ? 'right' : null;
     if (side) {
       const a = now.knee[side], b = before.knee[side];
@@ -275,7 +289,9 @@ export function visitHistory(current, priors) {
     }
   }
   return { recent, trends, lines, visits: unique.length, comparable: comparisons.length,
-    sentence: '두 방문에 공통으로 있는 걷기 방향만으로 양쪽 값을 다시 계산해 비교했습니다.' };
+    sentence: current.analysis.gdi?.method === 'ab-walk-d/1'
+      ? 'GDI는 같은 모델로 분석한 영상 전체의 값을, 다른 지표는 공통 걷기 방향의 값을 비교했습니다.'
+      : '두 방문에 공통으로 있는 걷기 방향만으로 양쪽 값을 다시 계산해 비교했습니다.' };
 }
 
 // ── 대상자 전체 기록 해석 ───────────────────────

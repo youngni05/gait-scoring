@@ -1,4 +1,4 @@
-"""Transport-only bridge: audited browser coordinates to unchanged analyze/2."""
+"""Bridge audited MediaPipe coordinates to the team's video-level GDI analysis."""
 import hashlib,json,math,re
 from datetime import datetime
 from pathlib import Path
@@ -126,7 +126,7 @@ def finish(request,record,source,coords,profile,tracking):
     from core import analyze
     from local_observations import build_local_observations, reviewed_recover
     from local_steps import local_step_intervals
-    analysis=analyze(request, review_contacts=request['pose']['extractor']['name']=='MediaPipe Pose Landmarker');frames=request['pose']['frames']
+    analysis=analyze(request, video_gdi=True, review_contacts=request['pose']['extractor']['name']=='MediaPipe Pose Landmarker');frames=request['pose']['frames']
     times=[f['source_time_ms'] for f in frames];dt=[b-a for a,b in zip(times,times[1:])]
     sampling=dict(frame_count=len(frames),missing_pose_frames=sum(f['landmarks'] is None for f in frames),
         median_interval_ms=median(dt) if dt else None,minimum_interval_ms=min(dt) if dt else None,

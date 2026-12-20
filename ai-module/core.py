@@ -212,11 +212,13 @@ def summarize_gdi(segments):
         segment_count=len(segments), by_direction=grouped, aggregation_scope="by_direction", unavailable_reason=reason)
 
 
-def analyze(request, *, review_contacts=False):
+def analyze(request, *, review_contacts=False, video_gdi=False):
     validate(request)
     v2 = request["schema"] == "ai-analyze-request/2"
     pose = request["pose"]
     automatic = "segments" not in request
+    if video_gdi and not (automatic and v2):
+        raise ValueError("Video GDI is for automatic team recordings only")
     walk_pose = pose
     if automatic:
         if v2:
@@ -263,17 +265,35 @@ def analyze(request, *, review_contacts=False):
             knee=knees, gait=gait, validation=dict(status="experimental", pose_reference="unavailable", contact_reference="unavailable")))
         if v2:
             frame_groups.append(selected)
+        if video_gdi:
+            segments[-1]["gdi"] = dict(schema="gdi-segment/1", status="unavailable",
+                                       unavailable_reason="gdi_aggregated_per_video", models={})
+        elif v2:
             safe = automatic or (bool(stamps) and any(walk["direction"] == segment["direction"]
                 and walk["start_ms"] <= stamps[0] and stamps[-1] < walk["stop_ms"] for walk in valid_walks))
             segments[-1]["gdi"] = analyze_gdi(walk_pose, segment) if safe else gdi_unavailable("gdi_not_one_valid_walk")
             segments[-1]["status"] = result_status(knees, gait, segments[-1]["gdi"])
     states = [s["status"] for s in segments]
     status = "unavailable" if not states or all(s == "unavailable" for s in states) else "complete" if all(s == "complete" for s in states) else "partial"
+    if video_gdi:
+        from ab_gdi import analyze_video
+        gdi = analyze_video(pose)
+        if (gdi["status"] == "available" and status == "unavailable") or (
+                gdi["status"] == "unavailable" and status == "complete"):
+            status = "partial"
+    elif v2:
+        gdi = summarize_gdi(segments)
+    else:
+        gdi = dict(status="not_configured", value=None, unavailable_reason="gdi_model_not_connected")
     response = dict(schema="ai-analysis/2" if v2 else "ai-analysis/1", analysis_version=ANALYSIS_VERSION, request_id=request["request_id"],
         source_id=pose["source_id"], status=status, execution=execution(),
         provenance=dict(image=pose["image"], clock=pose["clock"], extractor=pose["extractor"], **request["provenance"]),
         comparison=comparison(effective), segments=segments,
-        gdi=summarize_gdi(segments) if v2 else dict(status="not_configured", value=None, unavailable_reason="gdi_model_not_connected"))
+        gdi=gdi)
+    if video_gdi:
+        response["execution"]["measurement_methods"].append(gdi["method"])
+        for name in ("ab_gdi.py", "walk_d.py", "gdi_adapter.py", "preprocess.py", "ab_weights.json"):
+            response["execution"]["source_sha256"][name] = sha(HERE / name)
     if review_contacts:
         from contact_review import METHOD, SEPARATION_METHOD
         response["execution"]["measurement_methods"].append(METHOD)

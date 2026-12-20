@@ -39,7 +39,12 @@ _PREVIEW = """CASE WHEN r.report_json IS NULL THEN NULL ELSE jsonb_build_object(
              'metrics', jsonb_path_query_array(c, '$.metrics[*] ? (@.id == "rhythm")') %(knee)s
            ) ORDER BY ordinal) FROM jsonb_array_elements(coalesce(r.report_json#>'{analysis,current_report,segments}', '[]'))
              WITH ORDINALITY AS reports(c, ordinal)), '[]'))
-         ) || CASE WHEN jsonb_typeof(r.report_json#>'{analysis,gdi,model_version}') = 'string'
+         ) || CASE WHEN r.report_json#>>'{analysis,gdi,method}' = 'ab-walk-d/1'
+           THEN jsonb_build_object('gdi', jsonb_build_object(
+             'method', 'ab-walk-d/1', 'model_version', r.report_json#>'{analysis,gdi,model_version}',
+             'status', r.report_json#>'{analysis,gdi,status}', 'value', r.report_json#>'{analysis,gdi,value}',
+             'window_count', r.report_json#>'{analysis,gdi,window_count}'))
+           WHEN jsonb_typeof(r.report_json#>'{analysis,gdi,model_version}') = 'string'
            THEN jsonb_build_object('gdi', jsonb_build_object('model_version', r.report_json#>'{analysis,gdi,model_version}'))
            ELSE '{}'::jsonb END
        ) END"""

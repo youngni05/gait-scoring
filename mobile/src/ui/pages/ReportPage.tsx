@@ -104,8 +104,8 @@ function ReportContent({subjectId, recordId}: {subjectId: string; recordId: stri
         <CaptureDayEditor key={rec.id} record={rec} birth={subject.birth} reload={reload} />
         <dl className="metric-grid3" style={{ marginTop: 16, background: '#fff', border: '1px solid var(--border)', textAlign: 'center' }}>
           <div style={{ padding: '12px 4px' }}>
-            <dt className="k">{rec.live ? "분석 구간" : "성별"}</dt>
-            <dd style={{ fontSize: '1.125rem', fontWeight: 700 }}>{rec.live ? rec.live.analysis.segments.length+"개" : subject.sex}</dd>
+            <dt className="k">{rec.live ? rec.live.analysis.gdi?.method === 'ab-walk-d/1' ? 'GDI 구간' : '분석 구간' : '성별'}</dt>
+            <dd style={{ fontSize: '1.125rem', fontWeight: 700 }}>{rec.live ? (rec.live.analysis.gdi?.window_count ?? rec.live.analysis.segments.length)+"개" : subject.sex}</dd>
           </div>
           <div style={{ padding: '12px 4px' }}>
             <dt className="k">{rec.dateBasis === 'analysis_start' ? '분석 시작일 기준 나이' : '촬영 당시 나이'}</dt>

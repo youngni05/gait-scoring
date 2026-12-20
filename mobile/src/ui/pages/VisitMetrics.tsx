@@ -204,11 +204,14 @@ function Overview({ summary, history, openHistory, fileName }: {
               <p className="sides">왼쪽 {fmt(gdi.left)} · 오른쪽 {fmt(gdi.right)}</p>
             </>
           ) : (
-            <p className="big none">측정 보류</p>
+            <>
+              <p className="big none">측정 보류</p>
+              {gdi.windowCount !== undefined && <p>전신이 보이도록 한 방향으로 5~6초 이상 걷는 모습을 다시 촬영해 주세요.</p>}
+            </>
           )}
           {gdi.modelVersion && (
             <p className="cap">
-              {gdi.modelVersion}
+              {gdi.windowCount !== undefined ? `다각도 A+B · ${gdi.windowCount}구간` : gdi.modelVersion}
               {gdi.frameLengths.length > 0 && ` · 사용 길이 ${gdi.frameLengths.join('·')}프레임`}
             </p>
           )}
@@ -216,7 +219,9 @@ function Overview({ summary, history, openHistory, fileName }: {
             <div className="info">
               100점은 정상 보행의 평균이고, 10점은 정상집단의 1표준편차입니다. 점수가 낮을수록 정상 보행 패턴과의 차이가 큽니다.
               <br />
-              종합 방법: 걷기 방향마다 구간 길이 비중으로 평균 → 두 방향을 같은 비중으로 평균 → 왼쪽·오른쪽 평균.
+              {gdi.windowCount !== undefined
+                ? '영상에서 선별한 보행 구간마다 좌우 점수를 구하고 평균합니다. 멈춤이나 방향 전환이 섞이면 점수가 달라질 수 있습니다.'
+                : '걷기 방향마다 구간 길이 비중으로 평균 → 두 방향을 같은 비중으로 평균 → 왼쪽·오른쪽 평균'}
             </div>
           )}
         </div>
@@ -273,7 +278,20 @@ function Overview({ summary, history, openHistory, fileName }: {
       </div>
 
       <Disclosure title="GDI를 이렇게 종합했습니다">
-        {gdi.byDirection.length ? (
+        {gdi.windowCount !== undefined ? (
+          <div className="agg">
+            <p>30Hz 기준 124프레임씩 31프레임 간격으로 분석합니다. 채택한 구간은 서로 겹쳐도 같은 비중으로 평균합니다.</p>
+            <ul className="agg-list">
+              {gdi.windows?.map(w => (
+                <li key={w.start_ms}>
+                  <span className="t">{span(w.start_ms, w.last_sample_ms)}</span>
+                  <span>좌 {fmt(w.left)} · 우 {fmt(w.right)}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="muted">모델 버전 {gdi.modelVersion}</p>
+          </div>
+        ) : gdi.byDirection.length ? (
           <>
             {gdi.byDirection.map((d) => (
               <div key={d.direction} className="agg">
@@ -364,7 +382,7 @@ export function LiveMetrics({ record, selected, select, zoom, openHistory }: {
       <>
         {summary.gdi.modelVersion && <Overview summary={summary} history={history} openHistory={openHistory} fileName={record.fileName} />}
         <div className="rs">
-          <div className="alert alert-warn compact"><TriangleAlertIcon size={18} /><p>분석 구간이 없습니다.</p></div>
+          <div className="alert alert-warn compact"><TriangleAlertIcon size={18} /><p>{summary.gdi.windowCount !== undefined ? '걸음 시간과 무릎 각도를 분석할 측면 구간이 없습니다.' : '분석 구간이 없습니다.'}</p></div>
           {modelLabel && <p className="muted">관절 추출 · {modelLabel}</p>}
         </div>
       </>
@@ -405,7 +423,7 @@ export function LiveMetrics({ record, selected, select, zoom, openHistory }: {
 
       {/* 2) 구간별 상세 */}
       <section className="rs" aria-label="구간별 상세">
-        <SectionHead title="구간별 상세" caption="위 종합값의 근거입니다. 걷는 방향과 구간을 고르면 아래 값이 그 구간 값으로 바뀝니다." />
+        <SectionHead title="구간별 상세" caption={summary.gdi.windowCount !== undefined ? '걸음과 무릎은 측면에서 분석합니다. GDI 분석 구간은 위에서 확인할 수 있습니다.' : '위 종합값의 근거입니다. 걷는 방향과 구간을 고르면 아래 값이 그 구간 값으로 바뀝니다.'} />
 
         <div className="tabs seg-tabs" role="tablist" aria-label="걷는 방향" style={{ gridTemplateColumns: `repeat(${groups.size}, minmax(0, 1fr))` }}>
           {Array.from(groups, ([direction, members]) => (
@@ -444,7 +462,7 @@ export function LiveMetrics({ record, selected, select, zoom, openHistory }: {
         )}
 
         {/* GDI */}
-        <div className="gdi-card">
+        {summary.gdi.windowCount === undefined && <div className="gdi-card">
           <div className="top">
             <div>
               <p className="ttl">GDI <span>· 선택한 구간</span></p>
@@ -485,7 +503,7 @@ export function LiveMetrics({ record, selected, select, zoom, openHistory }: {
             {gdiWindowDescription(gdi.modelVersion)}
             {' '}결과지 맨 위 GDI는 이 구간 값들을 방향별·좌우로 종합한 값입니다.
           </div>}
-        </div>
+        </div>}
 
         {/* 무릎 각도 그래프 */}
         <article className="chart-card">
@@ -526,7 +544,7 @@ export function LiveMetrics({ record, selected, select, zoom, openHistory }: {
             )}
             {(cadence.reason ?? cadence.sentence) && <div><dt>걸음 리듬</dt><dd>{cadence.reason ?? cadence.sentence}</dd></div>}
             {(timing.reason ?? timing.sentence) && <div><dt>좌우 걸음 시간 차이</dt><dd>{timing.reason ?? timing.sentence}</dd></div>}
-            {(!gdi.modelVersion || baselineGdi) && <div>
+            {summary.gdi.windowCount === undefined && (!gdi.modelVersion || baselineGdi) && <div>
               <dt>기존 결합 모델 GDI</dt>
               <dd>
                 {finite(baselineGdi?.value?.left) || finite(baselineGdi?.value?.right)
@@ -562,8 +580,8 @@ function visitInput(v: Visit) {
   };
 }
 
-function TrendRow({ t, directions }: { t: Trend; directions: string[] }) {
-  const narrower = t.since && t.since.directions.length < directions.length;
+function TrendRow({ t, directions, videoGdi }: { t: Trend; directions: string[]; videoGdi: boolean }) {
+  const narrower = !(videoGdi && t.key === 'gdi') && t.since && t.since.directions.length < directions.length;
   return (
     <div className="tr-row">
       <VerdictIcon verdict={t.verdict} delta={t.delta} size={36} />
@@ -626,6 +644,7 @@ export function VisitHistory({ record }: { record: ResultRecord }) {
   }
 
   const current = record.live!;
+  const videoGdi = current.analysis.gdi?.method === 'ab-walk-d/1';
   const prior = data?.prior ?? [];
   const history = prior.length ? visitHistory(current, prior) : null;
   const recent = history?.recent;
@@ -636,7 +655,7 @@ export function VisitHistory({ record }: { record: ResultRecord }) {
 
   return (
     <section className="rs" aria-label="지난 기록 비교">
-      <SectionHead title="지난 기록과 비교" caption="두 방문에 공통으로 있는 걷기 방향만으로 값을 다시 계산해, 같은 조건끼리 비교합니다." />
+      <SectionHead title="지난 기록과 비교" caption={videoGdi ? 'GDI는 같은 모델로 분석한 영상끼리 비교하고, 다른 지표는 공통 걷기 방향에서 비교합니다.' : '두 방문에 공통으로 있는 걷기 방향만으로 값을 다시 계산해, 같은 조건끼리 비교합니다.'} />
       {!recent && (
         <div className="alert alert-info compact"><InfoIcon size={18} /><p>{data?.sentence ?? history?.sentence}</p></div>
       )}
@@ -656,10 +675,10 @@ export function VisitHistory({ record }: { record: ResultRecord }) {
                 {recent.directions.map((d) => <span key={d} className="dir">{directionLabel(d)}</span>)}
               </span>
             </div>
-            <div className="cmp-rows">{history.trends.map((t) => <TrendRow key={t.key} t={t} directions={recent.directions} />)}</div>
+            <div className="cmp-rows">{history.trends.map((t) => <TrendRow key={t.key} t={t} directions={recent.directions} videoGdi={videoGdi} />)}</div>
             {recent.skipped.length > 0 && (
               <p className="muted" style={{ fontSize: 'var(--text-caption)', lineHeight: 1.55 }}>
-                이번 기록의 {recent.skipped.map(directionLabel).join(', ')} 구간은 지난 기록에 없어 비교에서 뺐습니다. 그래서 위 이번 값은 결과지 맨 위 종합값과 다를 수 있습니다.
+                이번 기록의 {recent.skipped.map(directionLabel).join(', ')} 구간은 지난 기록에 없어 {videoGdi ? '걸음과 무릎 비교에서만 뺐습니다.' : '비교에서 뺐습니다. 그래서 위 이번 값은 결과지 맨 위 종합값과 다를 수 있습니다.'}
               </p>
             )}
             {recent.notes.length > 0 && (
@@ -674,7 +693,7 @@ export function VisitHistory({ record }: { record: ResultRecord }) {
           </article>
           <p className="ov-foot">
             작은 그래프는 처음 비교 기록부터 이번 기록까지의 흐름이며, 마지막 점이 이번 기록입니다.
-            {history.trends.some((t) => t.since && t.since.directions.length < recent.directions.length) &&
+            {history.trends.some((t) => !(videoGdi && t.key === 'gdi') && t.since && t.since.directions.length < recent.directions.length) &&
               ' * 표시는 처음 기록에 한쪽 걷기 방향만 있어 그 방향끼리 비교했다는 뜻입니다.'}
           </p>
         </>

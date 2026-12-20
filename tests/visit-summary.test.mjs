@@ -28,6 +28,29 @@ function visit(id, date, parts) {
       segments: parts.map(p => p.segment), current_report: { segments: parts.map(p => p.report) } } };
 }
 
+test('A+B는 측면 구간이 없어도 영상 평균을 표시하고 같은 버전끼리 비교한다', () => {
+  const a = visit('a', '2026-12-20', []);
+  const b = visit('b', '2026-12-19', []);
+  a.analysis.gdi = { method: 'ab-walk-d/1', model_version: 'ab-d-20261220', status: 'available',
+    window_count: 3, value: { left: 83, right: 89 } };
+  b.analysis.gdi = { ...a.analysis.gdi, value: { left: 76, right: 80 } };
+  assert.equal(visitSummary(a).gdi.value, 86);
+  assert.equal(visitSummary(a).gdi.windowCount, 3);
+  assert.equal(subjectOverview([a, b]).visits[0].gdi, 86);
+  assert.deepEqual(compareVisits(a, b).rows.map(r => [r.key, r.delta]), [['gdi', 8]]);
+  b.analysis.gdi.model_version = 'other';
+  assert.equal(compareVisits(a, b), null);
+  a.analysis.gdi.status = 'unavailable';
+  assert.equal(visitGdi(a).value, null);
+});
+
+test('A+B 보류 시 과거 방향별 점수로 대체하지 않는다', () => {
+  const a = visit('a', '2026-12-20', [seg('x', 'image_right', 0, 3000, [90, 80])]);
+  a.analysis.gdi = { method: 'ab-walk-d/1', model_version: 'ab-d-20261220', status: 'unavailable', window_count: 0 };
+  assert.equal(visitGdi(a).value, null);
+  assert.equal(visitGdi(a).windowCount, 0);
+});
+
 const n8Version = 'n8-native62-package-20261207';
 const oldN8Version = 'n8-native-package-20261206';
 function withN8(part, length, value = null, version = n8Version) {

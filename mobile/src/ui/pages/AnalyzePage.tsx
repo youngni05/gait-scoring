@@ -273,7 +273,7 @@ function AnalyzeContent({subjectId}: {subjectId: string}) {
       {phase === 'pick' && !recovery.data && (
         <section style={{ margin: '24px 20px 0' }}>
           <h2 style={{ fontSize: '1.25rem', fontWeight: 800 }}>분석할 보행 영상을 선택해 주세요</h2>
-          <p style={{ marginTop: 6, fontSize: 'var(--text-body)' }} className="muted">휴대폰에 저장된 영상 중 1개를 선택합니다.</p>
+          <p style={{ marginTop: 6, fontSize: 'var(--text-body)' }} className="muted">전신이 보이게 한 방향으로 5~6초 이상 걷는 영상을 선택해 주세요. GDI는 정면·비스듬한 방향·측면에서 분석할 수 있습니다. 멈추거나 돌아서는 장면은 피해 주세요.</p>
           <button className="pick-area" onClick={openPicker}>
             <span style={{ width: 80, height: 80, borderRadius: 999, background: '#fff', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <FilmIcon size={34} />

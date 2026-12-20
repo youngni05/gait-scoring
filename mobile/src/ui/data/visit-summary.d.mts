@@ -11,6 +11,7 @@ export interface DirectionGdi {
 export interface VisitGdi {
   value: number | null; left: number | null; right: number | null; directions: string[]; byDirection: DirectionGdi[];
   modelVersion: string | null; frameLengths: GdiFrames[];
+  windowCount?: number; windows?: { start_ms: number; last_sample_ms: number; left: number; right: number }[];
 }
 export interface VisitSummary {
   directions: string[]; available: string[]; gdi: VisitGdi; walking: ReturnType<typeof walkingEstimate>;

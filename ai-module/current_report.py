@@ -219,7 +219,9 @@ def build_report(source_id, segments, frame_groups, image, detection):
     for s, frames in zip(segments, frame_groups, strict=True):
         rows.append(dict(
             **{key: s[key] for key in ("segment_id", "direction", "start_ms", "stop_ms")},
-            metrics=[*gait_items(s, frames, image), knee_item(s, frames), gdi_item(s["gdi"])]))
+            metrics=[*gait_items(s, frames, image), knee_item(s, frames)]))
+        if s["gdi"]["models"]:
+            rows[-1]["metrics"].append(gdi_item(s["gdi"]))
     notice = None if rows else "이번 영상에서 걸음을 설명할 수 있는 보행 구간을 찾기 어려웠습니다."
     return dict(schema=SCHEMA, policy_version=POLICY, language="ko-KR", scope="video",
                 source_id=source_id, notice=notice, detection_status=detection["status"], segments=rows)
