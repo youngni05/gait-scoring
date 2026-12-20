@@ -61,7 +61,7 @@ Stanford의 별도 평가 원명단 223명 중 입력 품질 기준을 통과한
 
 2026-12-06 · 5.4 진행 중. 같은 방문의 평지 보행에서 얻은 점수와 걸음 지표로 고관절 전치환술을 받은 65세 이상 참가자의 계단 접촉 간 시간(초/걸음)을 얼마나 설명할 수 있는지 확인한다. [사전 분석 계획](../experiments/20261206-level-walk-stair-time.md)
 
-2026-12-20 · 5.4 진행 중 · Van Criekinge와 OlderAdults44의 다방향 보행에서 A+B·D와 신체기능을 비교하고 BMCLab·Toronto의 임상검사 연결 가능성을 확인한다. [상세 기록](../experiments/20261220-functions-ab.md)
+2026-12-20 · 5.4 로컬 검산 완료 · Van Criekinge와 OlderAdults44의 다방향 보행에서 A+B·D와 신체기능을 비교하고 BMCLab·Toronto의 임상검사 연결 가능성을 확인했다. [상세 기록](../experiments/20261220-functions-ab.md)
 2026-12-20 · 5.4 로컬 검산 완료 · Van Criekinge의 가상 측면 보행에서 D 구간을 고정한 Q5·A+B와 기존 N8의 점수 산출 범위와 POMA 순위상관을 비교했다. [상세 기록](../experiments/20261220-poma-q5.md)
 2026-12-20 · 5.4 진행 중 · Van Criekinge의 가상 측면 보행에서 D 구간을 고정한 Q5·A+B와 기존 N8의 점수 산출 범위와 POMA 순위상관을 비교한다. [상세 기록](../experiments/20261220-poma-q5.md)
 2026-12-20 · 5.4 로컬 검산 완료 · Van Criekinge의 가상 측면 보행에서 N8과 A+B·D의 점수 산출 범위와 POMA 순위상관을 비교했다. [상세 기록](../experiments/20261220-poma-ab.md)
