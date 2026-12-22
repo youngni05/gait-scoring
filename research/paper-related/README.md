@@ -1,5 +1,7 @@
 # 논문 관련 실험
 
+**수치 인용 기준** · 기준 결합의 다리별 MAE 6.516점(약 6.52점)은 Stanford 개발 692명의 5분할 결과다. 별도 평가 222명은 6.249점이다. [평가 명단과 GDI 기준집단](../gdi-standards.md)
+
 2026-11-06 로컬 논문 초안에 사용한 근거와 관련 후속 실험을 구분했다. 논문 제출·게재나 최종 모델 채택을 의미하지 않는다. 원고 자체는 이번 모델·실험 정리 범위에 포함하지 않았다.
 
 ## GDI 편향과 정상 가정 점수
@@ -10,12 +12,12 @@
 |---|---|
 | 고정 모델의 별도 임상자료 성능 | [54개 기준 모델](../selected/frozen-gdi/README.md), [222명 평가](../archive/gdi-research-harness/studies/20261102-final223-frozen/README.md) |
 | 낮은 점수의 과대예측·높은 점수의 과소예측 | [개발자료 편향 분석](../archive/studies/20261104-ljmu100-mixed/README.md), [관측 점수별 진단](../archive/gdi-research-harness/studies/20261105-gdi-case-audit/README.md) |
-| 성인 정상 자료에100점을 가정해 추가했을 때 | [정상100 추가75개 모델](normal100-models/README.md), [혼합 학습 비교](../archive/studies/20261104-ljmu100-mixed/) |
+| 성인 정상 자료에 100점을 가정해 추가했을 때 | [정상100 추가 75개 모델](normal100-models/README.md), [혼합 학습 비교](../archive/studies/20261104-ljmu100-mixed/) |
 | 임상 학습자료만으로 다시 보정했을 때 | [Stanford 전용 보정 분석](../archive/studies/20261105-unseen-normal-test/stanford-calibration/README.md) |
 | 정상 보행 특성 대신 자료 출처를 구분해도 높은 출력이 나오는가 | [출처 대조·외부 전이 검사](../archive/studies/20261105-normal-transfer-followup/README.md) |
 | 실제 GDI 없는 외부 아동·직접 촬영 영상의 출력 변화 | [외부 비교](../archive/studies/20261105-unseen-normal-test/README.md) |
 
-가정100점은 측정 GDI가 아니다. 임상자료로만 보정한 정상 추가 결합의 개발 MAE는6.655점으로 기준6.516점보다 커졌다. 외부 정상 보행의 출력 상승을 실제 GDI 정확도 향상으로 해석하지 않는다. 이 정상 추가 모델은 선별 기준 구성과 분리했다.
+가정한 100점은 측정 GDI가 아니다. 임상자료로만 보정한 정상 추가 결합의 개발 MAE는 6.655점으로 기준 6.516점보다 커졌다. 외부 정상 보행의 출력 상승을 실제 GDI 정확도 향상으로 해석하지 않는다. 이 정상 추가 모델은 선별 기준 구성과 분리했다.
 
 관련 후속 탐색은 [인원·비중을 맞춘 성인/아동 비교](../archive/studies/20261105-matched-normal100/README.md), [가정 점수·비중 민감도](../archive/studies/20261105-normal-label-sensitivity/README.md), [A~D 사전학습 비교](../archive/studies/20261105-gdi-masked-pretrain-v3/README.md), [고령자 투영좌표 탐색](../archive/studies/20261106-older-normal100/README.md)이다. 후속 결과를 기존 원고에 자동 포함한 것으로 취급하지 않으며, 각 문서의 마지막 확인 시점·미완료 상태를 따른다.
 

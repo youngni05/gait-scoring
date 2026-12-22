@@ -2,7 +2,7 @@
 
 ## GDI
 
-보행편차지수(Gait Deviation Index). 관절 움직임이 기준 보행에서 얼마나 벗어나는지 나타낸다. 정상 참조집단의 평균은 100점이다. 예측 GDI는 영상이나 관절 좌표에서 모델이 추정한 값이다.
+보행편차지수(Gait Deviation Index). 관절 움직임이 기준 보행에서 얼마나 벗어나는지 나타낸다. 원 GDI는 정상 발달 아동 참조집단의 평균을 100점으로 둔다. Stanford에서 제공한 GDI, 실측 3D에서 계산한 GDI, 영상에서 예측한 GDI를 구분한다. 건강 성인 영상에 학습용으로 가정한 100점은 측정값이 아니다. [참조집단과 정답 출처](gdi-standards.md)
 
 ## FAQ
 
@@ -18,7 +18,7 @@ Gillette Functional Assessment Questionnaire의 보행 척도. 이 연구에서�
 
 ## MAE
 
-평균절대오차(Mean Absolute Error). 예측값과 실제 측정값의 차이에서 부호를 빼고 평균한 값이다. 작을수록 예측값이 실제 값에 가깝다.
+평균절대오차(Mean Absolute Error). 예측값과 실제 측정값의 차이에서 부호를 빼고 평균한 값이다. 작을수록 예측값이 실제 값에 가깝다. 좌우 오차의 절댓값을 각각 구한 다리별 MAE와 양쪽 점수를 먼저 평균한 개인 MAE는 다를 수 있다. [집계 방법](gdi-standards.md#같은-모델의-평가-단위별-결과)
 
 ## Spearman 순위상관
 
