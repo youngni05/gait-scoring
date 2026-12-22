@@ -1,8 +1,18 @@
 # 해피워크 보행 연구
 
-지난 방문보다 왼쪽 다리의 점수가 낮아졌을 때, 복지사는 어르신의 걸음이 달라진 건지 촬영 위치가 달라져서 생긴 차이인지 알기 어렵습니다. 그래서 영상으로 추정한 점수가 **실제 걸음의 차이를 얼마나 잘 반영하는지**, **같은 걸음을 다른 방향에서 찍어도 비슷한지**를 따로 확인했습니다.
-
 [앱 소개](../README.md) · [연구 과정과 선택 근거](gdi-research-decisions.md) · [실험 등록부](experiments/README.md) · [용어](glossary.md)
+
+## 연구 주제별 안내
+
+| 주제 | 주요 자료 |
+|---|---|
+| [1. 평가 지표 선정](questions/01-assessment.md) | 일상 보행의 장점과 직선 보행에서 놓치는 기능 |
+| [2. 관절점 기반 GDI 추정](questions/02-gdi-estimation.md) | [4초 CNN 비교](experiments/20261219-single-camera-gdi.md) · [직접 예측과 15개 특징 복원](experiments/20261220-gdi-feature-comparison.md) |
+| [3. 촬영 환경과 구간 선택](questions/03-home-measurement.md) | [짧은 왕복과 점수 보류](experiments/20261204-segment-hold.md) · [방향·높이·다구간 평균](experiments/20261220-gdi-view-and-window.md) · [팀 고정 촬영](experiments/20261220-real-fixed-pq.md) |
+| [4. 정확도와 반복 측정](questions/04-validation.md) | [기존 결합 모델](selected/README.md) · [MoVi 29명 동시 촬영](experiments/20261220-sync-rgb.md) · [다방향 후속 평가](experiments/20261222-view-selection.md) |
+| [5. GDI 보완 지표](questions/05-complementary-measures.md) | [POMA 산출자 비교](experiments/20261220-poma-ab.md) · [보행속도와 15개 특징의 추가 효과](experiments/20261220-function-features.md) |
+
+지난 방문보다 왼쪽 다리의 점수가 낮아졌을 때, 복지사는 어르신의 걸음이 달라진 건지 촬영 위치가 달라져서 생긴 차이인지 알기 어렵습니다. 그래서 영상으로 추정한 점수가 **실제 걸음의 차이를 얼마나 잘 반영하는지**, **같은 걸음을 다른 방향에서 찍어도 비슷한지**를 따로 확인했습니다.
 
 ## 1. 보행패턴 점수의 선정 근거
 
@@ -60,16 +70,6 @@
 결과지에서 비교의 기준은 그 어르신의 지난 기록입니다. 반복해서 촬영한 결과를 현장에서 관찰한 상태와 대조하면서, 평소에도 나타나는 차이와 다시 살펴볼 만한 변화를 구분하는 것이 앞으로의 과제입니다.
 
 [앱의 분석 구간 선택](../ai-module/README.md#앱의-gdi-분석) · [반복 측정과 개인별 변화](questions/04-validation.md)
-
-## 연구 주제별 안내
-
-| 주제 | 주요 자료 |
-|---|---|
-| [1. 평가 지표 선정](questions/01-assessment.md) | 일상 보행의 장점과 직선 보행에서 놓치는 기능 |
-| [2. 관절점 기반 GDI 추정](questions/02-gdi-estimation.md) | [4초 CNN 비교](experiments/20261219-single-camera-gdi.md) · [직접 예측과 15개 특징 복원](experiments/20261220-gdi-feature-comparison.md) |
-| [3. 촬영 환경과 구간 선택](questions/03-home-measurement.md) | [짧은 왕복과 점수 보류](experiments/20261204-segment-hold.md) · [방향·높이·다구간 평균](experiments/20261220-gdi-view-and-window.md) · [팀 고정 촬영](experiments/20261220-real-fixed-pq.md) |
-| [4. 정확도와 반복 측정](questions/04-validation.md) | [기존 결합 모델](selected/README.md) · [MoVi 29명 동시 촬영](experiments/20261220-sync-rgb.md) · [다방향 후속 평가](experiments/20261222-view-selection.md) |
-| [5. GDI 보완 지표](questions/05-complementary-measures.md) | [POMA 산출자 비교](experiments/20261220-poma-ab.md) · [보행속도와 15개 특징의 추가 효과](experiments/20261220-function-features.md) |
 
 ## 연구 기록과 모델
 
