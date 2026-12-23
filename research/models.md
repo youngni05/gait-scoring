@@ -1,6 +1,6 @@
 # 해피워크 모델 목록
 
-[연구 목차](README.md) · [실험 등록부](experiments/README.md) · [모델 파일 요청](#모델-파일-요청)
+[연구 목차](README.md) · [결과보고서 표 2~9](report.md) · [실험 등록부](experiments/README.md) · [모델 파일 요청](#모델-파일-요청)
 
 **현재 앱은 A+B로 점수를 계산하고 D 방식으로 보행 구간을 고릅니다.** 최종 발표에서 소개한 N8은 옆모습을 분석했던 이전 모델입니다. 두 버전 모두 코드를 볼 수 있고 가중치는 별도로 요청해야 합니다. 바로 실행해 보려면 [공개한 CNN 예제](#공개한-cnn-실행하기)부터 시작하세요.
 
@@ -67,7 +67,7 @@ python -c "import numpy as np; print(np.load('example-result.npz')['prediction']
 | [선행연구와 같은 입력을 쓰는 CNN](gdi-batch2-20261102/experiments/cnn-paper-input692/README.md) | [다운로드](https://github.com/youngni05/gait-scoring/releases/download/research-gdi-half-20261102/gdi-cnn-paper-input692-20261102.tar.gz) |
 | [방문별 평균 오차를 학습한 CNN](gdi-batch2-20261102/experiments/cnn-record-loss692/README.md) | [다운로드](https://github.com/youngni05/gait-scoring/releases/download/research-gdi-half-20261102/gdi-cnn-record-loss692-20261102.tar.gz) |
 | [175명으로 학습한 출력층](gdi-batch2-20261102/experiments/cpu-head175/README.md) | [다운로드](https://github.com/youngni05/gait-scoring/releases/download/research-gdi-half-20261102/gdi-cpu-head175-20261102.tar.gz) |
-| [695명의 랜덤 포레스트와 CNN 결합](gdi-batch2-20261102/experiments/fusion695/README.md) | [다운로드](https://github.com/youngni05/gait-scoring/releases/download/research-gdi-half-20261102/gdi-fusion695-20261102.tar.gz) |
+| [695명 자료로 비교한 랜덤 포레스트와 CNN](gdi-batch2-20261102/experiments/fusion695/README.md) | [다운로드](https://github.com/youngni05/gait-scoring/releases/download/research-gdi-half-20261102/gdi-fusion695-20261102.tar.gz) |
 | [관절점 누락을 가정한 추가 학습](gdi-batch2-20261102/experiments/missing-augmentation/README.md) | [다운로드](https://github.com/youngni05/gait-scoring/releases/download/research-gdi-half-20261102/gdi-missing-augmentation-20261102.tar.gz) |
 | [GDI 점수 구간별 확률 예측](gdi-batch2-20261102/experiments/probability-bands692/README.md) | [다운로드](https://github.com/youngni05/gait-scoring/releases/download/research-gdi-half-20261102/gdi-probability-bands692-20261102.tar.gz) |
 | [걸음의 반복성과 관절 검출률 비교](gdi-batch2-20261102/experiments/rhythm-pooling/README.md) | [다운로드](https://github.com/youngni05/gait-scoring/releases/download/research-gdi-half-20261102/gdi-rhythm-pooling-20261102.tar.gz) |

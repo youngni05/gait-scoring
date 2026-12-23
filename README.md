@@ -86,6 +86,8 @@
 
 ## 연구 자료와 이용 조건
 
+[결과보고서 표 2~9의 실험 근거](research/report.md) · [모델별 학습 방법과 다운로드](research/models.md) · [실험 등록부](research/experiments/README.md)
+
 현재 앱은 다각도 모델 A+B와 구간 선택 방식 D를 사용합니다. [모델 파일을 요청](research/models.md#모델-파일-요청)한 뒤 [설치 안내](ai-module/README.md)를 따라 주세요. 기존 CNN은 [공개 파일과 예제](research/models.md#공개한-cnn-실행하기)로 바로 실행할 수 있습니다.
 
 <details>

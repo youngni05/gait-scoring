@@ -1,6 +1,6 @@
 # 해피워크 보행 연구
 
-[앱 소개](../README.md) · [모델 목록과 다운로드](models.md) · [연구 과정과 선택 근거](gdi-research-decisions.md) · [실험 등록부](experiments/README.md) · [용어](glossary.md)
+[앱 소개](../README.md) · [모델 목록과 다운로드](models.md) · [결과보고서 표 2~9](report.md) · [연구 과정과 선택 근거](gdi-research-decisions.md) · [실험 등록부](experiments/README.md) · [용어](glossary.md)
 
 ## 연구 주제별 안내
 
@@ -10,7 +10,7 @@
 | [2. 관절점 기반 GDI 추정](questions/02-gdi-estimation.md) | [4초 CNN 비교](experiments/20261219-single-camera-gdi.md) · [GDI 점수를 직접 예측하는 모델과 중간 특징 15개를 예측해 점수를 계산하는 모델 비교](experiments/20261220-gdi-feature-comparison.md) |
 | [3. 촬영 환경과 구간 선택](questions/03-home-measurement.md) | [짧은 왕복과 점수 보류](experiments/20261204-segment-hold.md) · [방향·높이·다구간 평균](experiments/20261220-gdi-view-and-window.md) · [팀 고정 촬영](experiments/20261220-real-fixed-pq.md) |
 | [4. 정확도와 반복 측정](questions/04-validation.md) | [기존 결합 모델](selected/README.md) · [MoVi 29명 동시 촬영](experiments/20261220-sync-rgb.md) · [다방향 후속 평가](experiments/20261222-view-selection.md) |
-| [5. GDI 보완 지표](questions/05-complementary-measures.md) | [POMA 산출자 비교](experiments/20261220-poma-ab.md) · [보행속도와 15개 특징의 추가 효과](experiments/20261220-function-features.md) |
+| [5. GDI 보완 지표](questions/05-complementary-measures.md) | [피사대 분당 걸음 수 검증](experiments/20261206-pisa-cadence.md) · [균형·보행 검사와의 비교](experiments/20261220-poma-ab.md) · [보행속도와 15개 특징의 추가 효과](experiments/20261220-function-features.md) |
 
 지난 방문보다 왼쪽 다리의 점수가 낮아졌을 때, 복지사는 어르신의 걸음이 달라진 건지 촬영 위치가 달라져서 생긴 차이인지 알기 어렵습니다. 그래서 영상으로 추정한 점수가 **실제 걸음의 차이를 얼마나 잘 반영하는지**, **같은 걸음을 다른 방향에서 찍어도 비슷한지**를 따로 확인했습니다.
 
@@ -68,6 +68,8 @@
 </p>
 
 결과지에서 비교의 기준은 그 어르신의 지난 기록입니다. 반복해서 촬영한 결과를 현장에서 관찰한 상태와 대조하면서, 평소에도 나타나는 차이와 다시 살펴볼 만한 변화를 구분하는 것이 앞으로의 과제입니다.
+
+피사대의 3차원 표지점 좌표를 옆에서 본 모습으로 바꿔 분석했습니다. 137회 중 124회에서 분당 걸음 수를 계산했고, 검사실 값과의 평균 절대오차는 분당 2.28걸음이었습니다. [비교 기준과 제외한 기록](experiments/20261206-pisa-cadence.md)
 
 [앱의 분석 구간 선택](../ai-module/README.md#앱의-gdi-분석) · [반복 측정과 개인별 변화](questions/04-validation.md)
 
