@@ -8,7 +8,7 @@
 
 종합설계프로젝트1 · 산학연계프로젝트 · TRICYCLE × 해피에이징
 
-[모바일 앱](mobile/README.md)　·　[서버](backend/README.md)　·　[AI 모델](ai-module/README.md)　·　[보행 연구](research/README.md)　·　[최종 발표](docs/발표자료/최종발표.pptx)
+[모바일 앱](mobile/README.md)　·　[서버](backend/README.md)　·　[모델 목록과 다운로드](research/models.md)　·　[보행 연구](research/README.md)　·　[최종 발표](docs/발표자료/최종발표.pptx)
 
 </div>
 
@@ -86,14 +86,14 @@
 
 ## 연구 자료와 이용 조건
 
-현재 앱을 실행하려면 [AI 모델 설치 안내](ai-module/README.md)에 따라 별도의 모델 파일을 준비해 주세요.
+현재 앱은 다각도 모델 A+B와 구간 선택 방식 D를 사용합니다. [모델 파일을 요청](research/models.md#모델-파일-요청)한 뒤 [설치 안내](ai-module/README.md)를 따라 주세요. 기존 CNN은 [공개 파일과 예제](research/models.md#공개한-cnn-실행하기)로 바로 실행할 수 있습니다.
 
 <details>
 <summary>2026년 11월 6일 연구 기록과 이전 모델</summary>
 
 | 찾으려는 자료 | 위치 |
 |---|---|
-| 전체 실험·모델 코드와 기록 | [전체 실험 보관](research/archive/README.md) |
+| 2026년 11월 6일까지 공개한 실험 코드와 기록 | [이전 실험 보관소](research/archive/README.md) |
 | 2026년 11월 고정 평가 모델 | [선별 모델](research/selected/README.md) |
 | GDI 편향·정상 가정 라벨 및 모니터링 논문 근거 | [논문 관련 실험](research/paper-related/README.md) |
 | 이전 연구 가중치 다운로드 | [2026년 11월 연구 모델 배포](https://github.com/youngni05/gait-scoring/releases/tag/research-snapshot-20261106) |

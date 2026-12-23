@@ -1,6 +1,6 @@
 # 해피워크 보행 연구
 
-[앱 소개](../README.md) · [연구 과정과 선택 근거](gdi-research-decisions.md) · [실험 등록부](experiments/README.md) · [용어](glossary.md)
+[앱 소개](../README.md) · [모델 목록과 다운로드](models.md) · [연구 과정과 선택 근거](gdi-research-decisions.md) · [실험 등록부](experiments/README.md) · [용어](glossary.md)
 
 ## 연구 주제별 안내
 
@@ -75,4 +75,4 @@
 
 [주요 선행연구](literature/README.md) · [논문 관련 실험](paper-related/README.md) · [이전 실험 보관소](archive/README.md) · [2026년 11월 모델 배포본](https://github.com/youngni05/gait-scoring/releases/tag/research-snapshot-20261106) · [출처와 이용 조건](licenses/README.md)
 
-11월 배포본은 이전 연구 모델입니다. 현재 앱의 모델 파일은 [설치 안내](../ai-module/README.md)에 따라 별도로 준비해 주세요.
+[모델 목록](models.md)에서 이전 연구 모델을 내려받거나 현재 앱의 A+B와 발표용 N8을 요청할 수 있습니다. [현재 앱 설치 안내](../ai-module/README.md)에서 파일 확인 방법을 설명합니다.

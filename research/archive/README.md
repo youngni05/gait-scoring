@@ -1,6 +1,6 @@
 # 2026년 11월 6일까지의 실험 기록
 
-[연구 목차](../README.md) · [이후 실험 등록부](../experiments/README.md) · [공개 모델과 실행 방법](../selected/README.md)
+[연구 목차](../README.md) · [이후 실험 등록부](../experiments/README.md) · [공개 모델과 실행 방법](../models.md)
 
 각 실험의 계획과 결과를 당시 기록대로 모았습니다. ‘진행 중’이나 ‘완료’는 문서를 작성한 날의 상태입니다.
 
