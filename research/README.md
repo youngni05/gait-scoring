@@ -7,7 +7,7 @@
 | 주제 | 주요 자료 |
 |---|---|
 | [1. 평가 지표 선정](questions/01-assessment.md) | 일상 보행의 장점과 직선 보행에서 놓치는 기능 |
-| [2. 관절점 기반 GDI 추정](questions/02-gdi-estimation.md) | [4초 CNN 비교](experiments/20261219-single-camera-gdi.md) · [직접 예측과 15개 특징 복원](experiments/20261220-gdi-feature-comparison.md) |
+| [2. 관절점 기반 GDI 추정](questions/02-gdi-estimation.md) | [4초 CNN 비교](experiments/20261219-single-camera-gdi.md) · [GDI 점수를 직접 예측하는 모델과 중간 특징 15개를 예측해 점수를 계산하는 모델 비교](experiments/20261220-gdi-feature-comparison.md) |
 | [3. 촬영 환경과 구간 선택](questions/03-home-measurement.md) | [짧은 왕복과 점수 보류](experiments/20261204-segment-hold.md) · [방향·높이·다구간 평균](experiments/20261220-gdi-view-and-window.md) · [팀 고정 촬영](experiments/20261220-real-fixed-pq.md) |
 | [4. 정확도와 반복 측정](questions/04-validation.md) | [기존 결합 모델](selected/README.md) · [MoVi 29명 동시 촬영](experiments/20261220-sync-rgb.md) · [다방향 후속 평가](experiments/20261222-view-selection.md) |
 | [5. GDI 보완 지표](questions/05-complementary-measures.md) | [POMA 산출자 비교](experiments/20261220-poma-ab.md) · [보행속도와 15개 특징의 추가 효과](experiments/20261220-function-features.md) |
@@ -44,7 +44,7 @@
 
 그래서 실제로 측정한 3차원 보행 기록을 여러 방향과 높이에서 가상 촬영했습니다. 걸음을 그대로 두고 카메라만 옮길 수 있어, 촬영 방향이 달라져도 모델이 같은 걸음에 비슷한 점수를 주도록 학습할 수 있었습니다. 실제로 앱에서 분석할 때는 영상 한 편만 있으면 됩니다.
 
-[짧은 구간을 사용한 초기 연구](experiments/20261204-segment-hold.md) · [다방향 학습](experiments/20261220-abq5.md) · [직접 예측과 특징 복원 비교](experiments/20261220-gdi-feature-comparison.md)
+[짧은 구간을 사용한 초기 연구](experiments/20261204-segment-hold.md) · [다방향 학습](experiments/20261220-abq5.md) · [GDI 점수를 직접 예측하는 모델과 중간 특징 15개를 예측해 점수를 계산하는 모델 비교](experiments/20261220-gdi-feature-comparison.md)
 
 ## 5. 촬영 방향에 따른 점수 차이와 검사실 오차
 
