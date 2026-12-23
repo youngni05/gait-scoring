@@ -12,7 +12,8 @@ export function walkingEstimate(visit, direction) {
     const timingOnly = gait?.method_id === 'bilateral-foot-separation/native-pts-1';
     const tracking = reportMetric(segment, visit.analysis.current_report, 'rhythm')?.evidence?.tracking;
     if (!tracking || !Array.isArray(tracking.transitions)) continue;
-    let steps = visit.local_step_intervals_by_segment?.[segment.segment_id];
+    const reviewed = timingOnly && visit.side_review?.segments?.[segment.segment_id];
+    let steps = reviewed ? reviewed.steps : visit.local_step_intervals_by_segment?.[segment.segment_id];
     if (!Array.isArray(steps)) {
       if (tracking.status === 'unavailable' || tracking.checked_transitions !== tracking.possible_transitions ||
           !Array.isArray(gait?.quality_reasons) || gait.quality_reasons.length) continue;
@@ -21,22 +22,22 @@ export function walkingEstimate(visit, direction) {
     for (const { start_ms, stop_ms, landing_side } of steps) {
       const seconds = (stop_ms - start_ms) / 1000;
       if (!Number.isFinite(start_ms) || !Number.isFinite(stop_ms) ||
-          !(timingOnly ? landing_side === 'unknown' : sides.includes(landing_side)) ||
+          !(timingOnly && landing_side === 'unknown' || (reviewed || !timingOnly) && sides.includes(landing_side)) ||
           start_ms < segment.start_ms || stop_ms > segment.stop_ms || seconds < .2 || seconds > 1.5) continue;
       if (!timingOnly && tracking.transitions.some(t => t.source_time_ms >= start_ms - tracking.contact_radius_ms &&
           t.source_time_ms <= stop_ms + tracking.contact_radius_ms)) continue;
       intervals.set(start_ms + '/' + stop_ms, { segmentId:segment.segment_id, direction:segment.direction,
-        start_ms, stop_ms, side:landing_side, seconds });
+        start_ms, stop_ms, side:landing_side, rhythmSide:timingOnly ? 'unknown' : landing_side, seconds });
     }
   }
   const used = [...intervals.values()];
   // A cadence estimate needs a continuous left-right rhythm within a pass.
   // Isolated intervals still describe the observed landing side.
   const boundary = (s, t, side) => [s.segmentId, t, side].join('/');
-  const starts = new Set(used.map(s => boundary(s, s.start_ms, s.side)));
-  const stops = new Set(used.map(s => boundary(s, s.stop_ms, s.side)));
+  const starts = new Set(used.map(s => boundary(s, s.start_ms, s.rhythmSide)));
+  const stops = new Set(used.map(s => boundary(s, s.stop_ms, s.rhythmSide)));
   const rhythm = used.filter(s => {
-    const opposite = s.side === 'unknown' ? 'unknown' : s.side === 'left' ? 'right' : 'left';
+    const opposite = s.rhythmSide === 'unknown' ? 'unknown' : s.rhythmSide === 'left' ? 'right' : 'left';
     return stops.has(boundary(s, s.start_ms, opposite)) || starts.has(boundary(s, s.stop_ms, opposite));
   });
   const time = side => {

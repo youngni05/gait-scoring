@@ -6,7 +6,7 @@ import type { AnalysisProgress } from './source';
 import { teamApi } from './teamApi';
 import { preparePoseAssets } from './pose-assets';
 
-async function sha256(bytes: ArrayBuffer) {
+export async function sha256(bytes: ArrayBuffer) {
   const digest = await crypto.subtle.digest('SHA-256', bytes);
   return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
 }

@@ -401,6 +401,7 @@ export function LiveMetrics({ record, selected, select, zoom, openHistory }: {
   const report = visit.analysis.current_report;
   const notes = report?.segments?.find((r: { segment_id: string }) => r.segment_id === segment.segment_id)?.metrics;
   const cadence = cardMetric(segment, report, 'cadence');
+  const reviewedTime = visit.side_review?.segments?.[segment.segment_id]?.step_time;
   const timing = cardMetric(segment, report, 'difference');
   const knee = kneeCurve(visit, index);
   const local = visit.local_observations_by_segment?.[segment.segment_id] ?? [];
@@ -543,7 +544,9 @@ export function LiveMetrics({ record, selected, select, zoom, openHistory }: {
                 ),
             )}
             {(cadence.reason ?? cadence.sentence) && <div><dt>걸음 리듬</dt><dd>{cadence.reason ?? cadence.sentence}</dd></div>}
-            {(timing.reason ?? timing.sentence) && <div><dt>좌우 걸음 시간 차이</dt><dd>{timing.reason ?? timing.sentence}</dd></div>}
+            {reviewedTime ? <div><dt>사용자가 확인한 걸음 시간</dt><dd>{SIDES.map(side =>
+              `${sideName(side)} ${reviewedTime[side].count ? reviewedTime[side].value.toFixed(2)+'초' : '측정 보류'} (${reviewedTime[side].count}개)`).join(' · ')}</dd></div>
+              : (timing.reason ?? timing.sentence) && <div><dt>좌우 걸음 시간 차이</dt><dd>{timing.reason ?? timing.sentence}</dd></div>}
             {summary.gdi.windowCount === undefined && (!gdi.modelVersion || baselineGdi) && <div>
               <dt>기존 결합 모델 GDI</dt>
               <dd>

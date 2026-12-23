@@ -14,6 +14,7 @@ from app.ai_module import LIMITS, RequestError, compare_and_explain, parse_json,
 from app.capture_day import capture_day, corrected_report, edit_capture_day
 from app.db import get_db
 from app.recording_views import legacy_curves, RECENT_VISITS_SQL, summary_sql
+from app.side_review import SideReviewRequest, apply_review
 from app.deps import get_current_user
 from app.models import GaitAnalysisResult, GaitMeasurement, Participant, ParticipantFavorite, User
 from app.routers.measurements import require_participant
@@ -184,6 +185,20 @@ def get_record(recording_id: UUID, db: Session = Depends(get_db)):
     if not row:
         raise HTTPException(404, "Measurement not found")
     return record_dict(*row)
+
+
+@router.put("/participants/{participant_id}/recordings/{recording_id}/side-review")
+def save_side_review(participant_id: UUID, recording_id: UUID, body: SideReviewRequest,
+                     db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    result = db.scalar(select(GaitAnalysisResult).join(GaitMeasurement)
+        .where(GaitAnalysisResult.measurement_id == recording_id, GaitMeasurement.participant_id == participant_id,
+               GaitMeasurement.analysis_status == "ready").with_for_update(of=GaitAnalysisResult))
+    if not result or not result.report_json:
+        raise HTTPException(404, "Completed recording not found")
+    report = apply_review(result.report_json, body, user.id)
+    result.report_json = report
+    db.commit()
+    return {"revision": report["side_review"]["revision"]}
 
 
 @router.delete("/participants/{participant_id}/recordings/{recording_id}", status_code=204)

@@ -83,6 +83,18 @@ test('timing recovered across a label switch contributes to cadence only', () =>
   assert.ok(timing.intervals.every(s => s.side === 'unknown'));
 });
 
+test('saved review feeds side times without breaking timing-only cadence at an unknown foot', () => {
+  const v = visit('reviewed','2026-01-03',['image_right']);
+  const gait = v.analysis.segments[0].gait;
+  gait.method_id = 'bilateral-foot-separation/native-pts-1';
+  gait.steps.forEach(s => { s.landing_side='unknown'; });
+  v.side_review = {segments:{'0':{steps:gait.steps.map((s,i)=>({...s, landing_side:['left','unknown','right'][i]}))}}};
+  const timing = walkingEstimate(v);
+  assert.deepEqual([timing.cadenceCount,timing.cadence,timing.left,timing.right],[3,120,{count:1,value:.5},{count:1,value:.5}]);
+  v.side_review.segments['0'].steps.splice(1,1);
+  assert.equal(walkingEstimate(v).cadence,null);
+});
+
 test('group by travel direction across different segment counts, capture modes and extractors', () => {
   const current = visit('c','2026-01-03',['image_left','image_left','image_right']);
   const previous = visit('b','2026-01-02',['image_left','image_right','image_right']);

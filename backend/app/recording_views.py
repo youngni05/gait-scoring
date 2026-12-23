@@ -20,6 +20,8 @@ def legacy_curves(result):
 # Curve arrays and raw coordinates never leave PostgreSQL here.
 _PREVIEW = """CASE WHEN r.report_json IS NULL THEN NULL ELSE jsonb_build_object(
          %(identity)s
+         'side_review', (SELECT jsonb_build_object('segments', jsonb_object_agg(key, jsonb_build_object('steps', value->'steps')))
+              FROM jsonb_each(r.report_json#>'{side_review,segments}')),
          'local_step_intervals_by_segment', r.report_json->'local_step_intervals_by_segment',
          'analysis', jsonb_build_object(%(source)s
            'segments', coalesce((SELECT jsonb_agg(jsonb_build_object(

@@ -1,0 +1,18 @@
+.review-player { position: relative; overflow: hidden; border-radius: var(--r-md); background: var(--card); }
+.review-player { aspect-ratio: 16 / 9; }
+.review-player img { position: absolute; top: 0; left: 0; display: block; width: 400%; max-width: none; }
+.review-stamp { position: absolute; top: 8px; left: 8px; padding: 4px 10px; border-radius: var(--r-sm); background: var(--secondary); color: white; font-size: var(--text-caption); font-weight: 700; pointer-events: none; }
+.side-review .rs { margin-top: 20px; }
+.review-options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+.review-options button { background: var(--bg); }
+.review-options [aria-pressed=true] { border-color: var(--secondary); }
+.review-options .opt-left[aria-pressed=true] { border-color: var(--primary); }
+.review-options .opt-right[aria-pressed=true] { border-color: var(--right); }
+.review-list { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 6px; }
+.review-list button { display: grid; justify-items: center; gap: 2px; padding: 6px 0; min-height: 48px; border: 1px solid var(--border); border-radius: var(--r-sm); font-size: var(--text-caption); }
+.review-list [aria-current=step] { outline: 2px solid var(--primary); outline-offset: -2px; }
+.review-list span { color: var(--fg-60); }
+.tag-left { color: var(--primary); }
+.tag-right { color: var(--right); }
+.live-review-player { aspect-ratio: auto; }
+.live-review-player canvas { display:block; width:100%; max-height:42dvh; object-fit:contain; }

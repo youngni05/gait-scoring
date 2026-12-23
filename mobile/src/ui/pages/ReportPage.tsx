@@ -12,6 +12,7 @@ import { JOINTS, JOINT_LABEL, MISSING_LABEL, dataSource, fmtDate, fmtWeekday, ty
 import { useNavigate, useParams } from '../router';
 import { useReport } from './useReport';
 import { LiveMetrics, VisitHistory } from './VisitMetrics';
+import { SideReviewPage, uncertainSegments } from './SideReviewPage';
 import { NotFound } from './NotFound';
 import { formatMetric } from '../metric-format';
 
@@ -23,6 +24,7 @@ export function ReportPage() {
 function ReportContent({subjectId, recordId}: {subjectId: string; recordId: string}) {
   const navigate = useNavigate();
   const [openInfo, setOpenInfo] = useState<{ gdi?: boolean; sym?: boolean }>({});
+  const [reviewing,setReviewing] = useState(false);
   const [history,setHistory]=useState(false);
   const [selected,setSelected]=useState(()=>Number(sessionStorage.getItem('segment-'+recordId)??0));
   const { data, refreshing, retrying, error, retryFailed, reload, retry } = useReport(subjectId, recordId);
@@ -57,6 +59,9 @@ function ReportContent({subjectId, recordId}: {subjectId: string; recordId: stri
       {!pending && (retryFailed || error != null) && <button className="btn btn-outline" disabled={refreshing} onClick={reload}>지금 상태 확인</button>}
       <button className="btn btn-outline" onClick={toList}>이전 결과 목록으로</button>
     </section></main>;
+  const reviewSegments = uncertainSegments(rec);
+  if (reviewing && reviewSegments.length) return <SideReviewPage record={rec} subject={subject} segments={reviewSegments}
+    onLater={()=>setReviewing(false)} onSaved={()=>{setReviewing(false); reload();}}/>;
   const missingKeys = Object.keys(rec.missing) as MissingKey[];
   const partial = missingKeys.length > 0;
   const base = `/subjects/${subject.id}`;
@@ -121,6 +126,8 @@ function ReportContent({subjectId, recordId}: {subjectId: string; recordId: stri
         </dl>
       </section>
 
+      {reviewSegments.length > 0 && <section className="rs"><button className="btn btn-outline" disabled={refreshing} onClick={()=>{setReviewing(true);window.scrollTo(0,0);}}>
+        {rec.live.side_review ? '저장한 착지 좌우 다시 보기' : '착지 좌우 확인하기'}</button></section>}
       {rec.live ? <>
         <div className="tabs" role="tablist" style={{margin:'20px 20px 0',gridTemplateColumns:'repeat(2,minmax(0,1fr))'}}>
           <button role="tab" aria-selected={!history} onClick={()=>setHistory(false)}>이번 결과</button>
