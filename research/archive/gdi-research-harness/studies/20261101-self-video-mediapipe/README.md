@@ -1,5 +1,7 @@
 # 직접 촬영한 두 영상: MediaPipe Full과 OpenPose 비교
 
+> † 표시가 있는 자료는 이 [공개 보관본](../../../README.md)에 포함되지 않았습니다.
+
 MediaPipe Full CPU로 정상·비정상 영상 2,382프레임을 처리했다. 기존 GDI 모델과 구간을 유지했을 때 정상 영상의 점수가 더 높은 관계가 유지됐다. 모든 예측값은 실제 GDI 정답과 비교한 정확도가 아니다.
 
 | 구간 | 관절 추출 | 정상 | 비정상 | 정상 − 비정상 |
@@ -11,7 +13,7 @@ MediaPipe Full CPU로 정상·비정상 영상 2,382프레임을 처리했다. �
 
 두 구간 구성 모두 5개 분할 모델에서 정상 점수가 높았다. 분할 모델과 영상 안의 반복 구간은 독립 참가자가 아니다. MediaPipe의 절대 점수는 두 영상 모두 약 1.2~1.5점 낮았으므로 추출기를 바꾼 전후의 점수를 같은 척도처럼 연결하지 않는다.
 
-![고정 GDI 모델 점수 비교](score-comparison.png)
+고정 GDI 모델 점수 비교†
 
 **속도: 동일 PC·동일 50프레임**
 
@@ -33,7 +35,7 @@ MediaPipe Full CPU로 정상·비정상 영상 2,382프레임을 처리했다. �
 MediaPipe는 전 프레임에서 관절을 반환했다. OpenPose는 비정상 영상의 20프레임에서 여러 사람이 검출돼 기존 규칙에 따라 결측으로 남겼다. MediaPipe는 한 사람만 찾는 설정이어서 이 차이를 검출 정확도 우위로 해석하지 않는다. 관절 반환이 위치의 정확성을 뜻하지도 않는다.
 MediaPipe의 왼쪽 무릎 visibility가 0.5 미만인 프레임은 비정상 136개, 정상 55개였다. 신뢰도 체계가 다른 OpenPose와 수치를 직접 비교하지 않았다. 기존 전처리가 신뢰도 열을 제거하므로 이번에도 새 신뢰도 문턱을 적용하지 않았고 원래 좌표를 보존했다.
 점수 확인 전에 기존 직선 구간의 대표 42프레임을 겹쳐 검토했다. 두 추출기는 같은 사람의 다리를 대체로 따라가지만 가림·겹침에서 무릎·발목·발끝 차이가 보인다. 모든 프레임이나 해부학적 좌우의 정확성을 보증한 검토는 아니다.
-[비정상 영상 겹침 그림](clip0-comparison.jpg) · [정상 영상 겹침 그림](clip1-comparison.jpg). 초록색은 OpenPose, 자홍색은 MediaPipe다.
+비정상 영상 겹침 그림† · 정상 영상 겹침 그림†. 초록색은 OpenPose, 자홍색은 MediaPipe다.
 
 **입력과 모델을 어떻게 유지했는가**
 
@@ -52,6 +54,6 @@ MediaPipe는 CPU·VIDEO 모드·num_poses=1·검출/존재/추적 문턱 각 0.5
 이번 영상 쌍에서는 MediaPipe Full이 빠르고 기존 GDI의 정상−비정상 차이도 유지돼, 모바일 관절 추출의 후속 후보로 검토할 근거가 생겼다. 다만 한 사람의 두 조건이며 실제 관절·GDI 정답, 여러 사람의 재현성, 경미한 개인 변화, 스마트폰의 속도·발열·배터리는 확인하지 않았다. Lite·Heavy 변형은 실행하지 않았다.
 핵심 코드는 [common.py](common.py)의 관절 대응과 [predict.py](predict.py)의 기존 예측기 호출이다. `extract.py → prepare_compare.py → 대표 그림 검토 → predict.py` 순서로 처리했다. 속도는 `prepare_benchmark_inputs.py(Python 3.7) → benchmark.py openpose → benchmark.py mediapipe → benchmark_decode.py(Python 3.7)`로 확인하며, 마지막에 `verify.py → report.py`를 실행한다.
 MediaPipe 1.2.0과 기존 Full 모델·OpenCV·NumPy·SciPy·PyTorch를 재사용했다. 새 설치·다운로드·서버 전송 없이 로컬에서 처리했다. 작은 결과는 이 C 폴더, 관절·특징·예측·측정 배열은 `D:/gait-research-data/D_P/self-video-mediapipe-20261101`에 있다.
-[전체 비교 수치](comparison.json) · [사전 조건](protocol.json) · [추출 기록](extraction.json) · [관절별 차이](pose-comparison.json) · [원본 예측 결과](results.json)
+[전체 비교 수치](comparison.json) · [사전 조건](protocol.json) · 추출 기록† · 관절별 차이† · [원본 예측 결과](results.json)
 
 구현 근거: [MediaPipe 공식 Python 영상 처리 안내](https://developers.google.com/edge/mediapipe/solutions/vision/pose_landmarker/python), [33개 관절과 모델 구성](https://developers.google.com/edge/mediapipe/solutions/vision/pose_landmarker).

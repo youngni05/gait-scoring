@@ -8,4 +8,4 @@
 
 다음 목표: 사본의 MediaPipe 의존성·잠금 파일·WASM 자산을 준비하고, 모의 측정과 구분되는 미리보기·관절 표시 화면 연결을 진행한다. 실제 사용자 카메라 사용·서버 저장은 별도 확인 범위다. 대상자 연결·영상 보관·측정값 저장 정책은 미정이다.
 
-[이번 앱 준비와 검사](control/manual-sessions/20261028-camera-step-pilot/app_report.md)
+[이번 앱 준비와 검사](app_report.md)

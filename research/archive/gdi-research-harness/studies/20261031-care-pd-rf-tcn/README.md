@@ -1,5 +1,7 @@
 # CARE-PD RF와 작은 시간축 모델 비교
 
+> † 표시가 있는 자료는 이 [공개 보관본](../../../README.md)에 포함되지 않았습니다.
+
 사용자 요청: 같은 사람·보행 구간, 사람 단위 평가, 기존 초기값 5개를 유지해 기준선 대비 성능과 높은 보행 점수의 큰 오차를 비교한다. 기존 GDI·Mobilise-D 실험과 별개다.
 
 입력은 110명·2,953개 원본 구간 전체이며, 23개 관절의 국소 회전을 6차원 연속 표현으로 변환해 25Hz 시간 구간별로 평균한다. 원본 프레임을 버리거나 구간 수를 늘리지 않는다. 글로벌 회전·이동·체형·약물·코호트 정보는 입력에서 제외한다. 절대 보행 속도를 직접 쓰는 실험은 아니다. RF는 동일 시계열의 698개 요약값, CNN은 순서를 유지한 시계열을 사용한다. 원본 영상 CNN 학습이나 임상 측정 정확도 검증과 구분한다.
@@ -16,7 +18,7 @@
 - `run.py replay`: Slurm GPU 안에서 최종 CNN 30개와 RF 30개를 재추론하고 저장 예측과 대조한다. CNN 허용 최대 차이 1e-6점, RF 1e-12점이다.
 - 완료 표시는 `runs/main/summary.json`, `runs/summary_complete.json`, `CARE_PD_TRAINING_COMPLETE`다. Slurm 종료코드도 함께 확인한다.
 
-GPU 감시 대상은 `/abr/RESEARCH_USER/care-pd-rf-tcn-20261031`이며, 실제 작업 번호는 `submission.json`을 따른다. 감시는 [전용 등록부](watch/registry.json)와 예약 `care-pd`가 담당하며, 요청한 CARE-PD 채팅에서 30분마다 확인하고 완료 결과를 회수·검산·보고한다. 기존 통합 예약 `stt`에서는 이 실험만 제외했다. 비교 기준은 이 README와 protocol을 적용한다. 기존 GPU 유지 작업32844와 다른 실험은 변경하지 않는다.
+GPU 감시 대상은 `/abr/RESEARCH_USER/care-pd-rf-tcn-20261031`이며, 실제 작업 번호는 `submission.json`을 따른다. 감시는 전용 등록부†와 예약 `care-pd`가 담당하며, 요청한 CARE-PD 채팅에서 30분마다 확인하고 완료 결과를 회수·검산·보고한다. 기존 통합 예약 `stt`에서는 이 실험만 제외했다. 비교 기준은 이 README와 protocol을 적용한다. 기존 GPU 유지 작업32844와 다른 실험은 변경하지 않는다.
 
 완료 시 runs 전체의 모델·원시 예측·곡선·분할 선택 기록과 실행 코드를 별도 received 폴더로 회수하고 서버/로컬 SHA256을 맞춘다. `analyze.py`로 지표를 독립 재계산하고 6분할·초기값5개·같은2953구간·사람 중복 없음·외부 평가 미사용을 검사한다. 내부 최저 MAE epoch 및 RF 선택과 최종 학습 epoch도 확인한다. GPU 재추론까지 검산한 뒤 결과/한계를 보고한다. 초기값 평균 및 사람 단위 쌍체 부트스트랩은 별도로 구분한다. 모든 결과를 보고한 뒤 registry의 이 항목만 reported로 갱신한다.
 
@@ -41,7 +43,7 @@ GPU 감시 대상은 `/abr/RESEARCH_USER/care-pd-rf-tcn-20261031`이며, 실제 
 
 검산: 서버/로컬 압축파일 SHA256, 실행 코드·자료·manifest·protocol 일치, 사람 분리,30조합과73,825예측행, 내부 설정/epoch 선택, 개별NPZ와CSV 일치, 기준선 및 MAE/RMSE/편향/큰 오차율 독립 재계산을 통과했다. 서버 GPU에서 최종CNN30개·RF30개 재추론도 통과했다(CNN 최대 차이0, RF 허용차1e-12 이내). 최종CNN 정규화는 바깥 학습 사람만 사용해 다시 계산한 값과 일치했다.
 
-근거: [analysis.json](analysis.json), [final-verification.json](final-verification.json), [collection-verification.json](collection-verification.json). 원본 실행 코드와 결과는 received에 보존했다.
+근거: analysis.json†, final-verification.json†, collection-verification.json†. 원본 실행 코드와 결과는 received에 보존했다.
 
 ## RF 특징 분석과 입력 축소 — 2026-10-31
 
@@ -64,7 +66,7 @@ GPU 감시 대상은 `/abr/RESEARCH_USER/care-pd-rf-tcn-20261031`이며, 실제 
 
 원논문은3DGait·PD-GaM·T-SDU-PD가RGB에서WHAM으로 복원된 자료라고 설명한다. 해당87명·2,172구간에서 원래RF의 전체MAE는0.533935점(중앙값 기준선0.645599)이다. 이는 혼합 자료로 학습한 기존 모델의 해당 기관 부분집합 평가이며, RGB자료만 재학습하거나 새 촬영 환경을 검증한 결과가 아니다. 공개 파일에는 영상 프레임이 없으므로 우리 단일카메라의 검출·가림·노이즈·전처리 영향을 직접 검증하지 못했다. 영상→동일한SMPL표현→RF 경로에는 근거가 있지만, 2D 관절점만으로 현재 성능을 유지한다는 결론은 내릴 수 없다.
 
-근거: [종합 결과](feature-analysis/findings.json), [입력 비교](feature-analysis/comparison.json), [90모델 검산](feature-analysis/verification.json), [원래RF 중요도와 잎 구성](feature-analysis/inspection.json). 주요 계산은 feature-analysis/study.py에 있고 collect.py/verify.py로 회수·재검산한다. 실행 입력과 코드는 서버/로컬 SHA256으로 연결했다.
+근거: 종합 결과†, [입력 비교](feature-analysis/comparison.json), [90모델 검산](feature-analysis/verification.json), 원래RF 중요도와 잎 구성†. 주요 계산은 feature-analysis/study.py에 있고 collect.py/verify.py로 회수·재검산한다. 실행 입력과 코드는 서버/로컬 SHA256으로 연결했다.
 
 방법 참고: [CARE-PD 원논문](https://proceedings.neurips.cc/paper_files/paper/2025/file/bedc73979a95be7727af0c9a99c675ce-Paper-Datasets_and_Benchmarks_Track.pdf), [scikit-learn 순열 중요도](https://scikit-learn.org/1.3/modules/permutation_importance.html).
 
@@ -93,7 +95,7 @@ GPU 파일럿33002와 본 추론33003이 정상 종료했다. 본 작업은5분3
 
 70개 출력·프레임 수·회전 형식·실행 코드 지문·전송 SHA256을 검사했다. 원래 특징 변환과 차이0,128/698특징 RF 총60모델 재추론 차이0, 요약값 독립 재계산 차이0이었다. Windows NumPy1.26.4와 Linux NumPy1.24.4 간 흔들림 재생의 엄격한 동일값 검사에서 한 원소가8.67e−19 차이 났다. 허용오차를 늘리지 않고 원래 Linux 환경에서70조건을 정확히 재생해 차이0을 확인하고, 로컬 배열의 바이트 지문을 원래 환경의 기대값과 대조했다.
 
-근거: [영상 분석](video-stability/analysis.json), [최종 검산](video-stability/final-verification.json), [기존 점수 예측 재집계](video-stability/existing-prediction-interpretation.json), [실험 조건](video-stability/protocol.json). 처리 순서는 prepare_clips.py → infer.py → collect.py → verify_noise.py → analyze_video.py → verify_final.py다. 입력 특징은 회전→25Hz 평균→변동폭60개·시간변화60개·자기상관8개로 변환한다. 검산이 실패하면 결과 보고를 중단하도록 구성했다.
+근거: 영상 분석†, 최종 검산†, 기존 점수 예측 재집계†, [실험 조건](video-stability/protocol.json). 처리 순서는 prepare_clips.py → infer.py → collect.py → verify_noise.py → analyze_video.py → verify_final.py다. 입력 특징은 회전→25Hz 평균→변동폭60개·시간변화60개·자기상관8개로 변환한다. 검산이 실패하면 결과 보고를 중단하도록 구성했다.
 
 방법·이용조건 근거: [MoVi 원논문](https://pmc.ncbi.nlm.nih.gov/articles/PMC8211257/), [MoVi 제공처](https://www.biomotionlab.ca/movi/), [HMR2 공식 코드](https://github.com/shubham-goel/4D-Humans). 원자료 재배포나 상업적 사용을 승인한 실험은 아니다.
 
@@ -119,7 +121,7 @@ GPU 파일럿33002와 본 추론33003이 정상 종료했다. 본 작업은5분3
 3. 고관절·어깨의 시점 민감도를 먼저 줄이고, 좌표축 성분 의존이 낮은 회전 변화 요약을 후보로 비교한다. 기존58개 단순각도 변형의 MAE0.562604가 악화됐으므로 각도만 남기는 방식을 그대로 채택하지 않는다. 새 특징을 검토할 때는 기존 사람 분리·초기값5개에서 전체 및 높은 점수 오차와 같은 동작의 시점 차이를 함께 확인한다.
 4. 입력 조건을 정리한 뒤 RF 잎 크기·서열형 예측·불확실성 출력 등을 비교한다. 점수가 중앙에서 더 퍼지는 것만으로 개선이라 판단하지 않는다. 전체MAE와 높은 점수 오차가 실제로 줄어드는지 내부 검증에서 확인한다.
 
-[진단 결과](video-stability/diagnosis/summary.json), [정확한 잎 구성](video-stability/diagnosis/leaf-records.json), [검산](video-stability/diagnosis/verification.json), [기준 몸 방향](video-stability/diagnosis/heading.json). diagnose.py는 특징 분포→학습 점수 혼합→실제 나무 경로를 분석하며 verify_diagnosis.py는 원래 예측·거리·방향을 독립 재계산한다. 원래 평가 예측 재현 오차1.33e−15점, 나무 혼합·경로 재구성 오차각각1.78e−15/1.55e−15점 이내이며 기존 허용오차를 유지했다.
+진단 결과†, 정확한 잎 구성†, [검산](video-stability/diagnosis/verification.json), 기준 몸 방향†. diagnose.py는 특징 분포→학습 점수 혼합→실제 나무 경로를 분석하며 verify_diagnosis.py는 원래 예측·거리·방향을 독립 재계산한다. 원래 평가 예측 재현 오차1.33e−15점, 나무 혼합·경로 재구성 오차각각1.78e−15/1.55e−15점 이내이며 기존 허용오차를 유지했다.
 
 방법 근거: [CARE-PD 제공처의 직선 보행 설명](https://huggingface.co/datasets/vida-adl/CARE-PD), [scikit-learn RF 평균화와 잎 크기 설명](https://scikit-learn.org/1.3/modules/generated/sklearn.ensemble.RandomForestRegressor.html), [WHAM 설치·SMPL 파일 조건](https://github.com/yohanshin/WHAM).
 
@@ -167,7 +169,7 @@ GPU 파일럿33026과 본 추론33027은 종료코드0으로 완료됐다. 본 �
 
 서버/로컬68개 회수 파일 지문, 이전 실행과 공통 HMR2 자산42개 지문,128/698특징 고정RF 총60개 재추론을 확인했다. 특징 재계산 및RF 재추론 차이0, 영상 지표 독립 재계산 차이0, CARE-PD 지표 재계산 최대차이4.44e−16점이었다. 길이별 가능 인원도 별도 코드로 다시 세어 일치했다. MoVi에는 보행 점수 정답이 없으므로 이번 결과는 카메라 안정성 검증이며 점수 정확도나 임상 유효성 검증은 아니다. 직선·길이 불일치를 줄이는 것만으로1점 집중과 시점 차이가 해결되지 않았고, HMR2 도구·촬영 환경·집단 차이의 기여율은 아직 분리하지 못했다.
 
-근거: [가용 인원](video-stability/straight-followup/availability.json), [영상 비교](video-stability/straight-followup/movi-analysis.json), [CARE-PD 길이 비교](video-stability/straight-followup/care-analysis.json), [최종 검산](video-stability/straight-followup/verification.json). audit.py/verify_availability.py는 구간 가능 인원을 세고, prepare.py→infer.py→remote_run.py collect→analyze.py→verify.py 순서로 입력 준비·회수·고정RF 비교·독립 검산을 수행한다.
+근거: 가용 인원†, 영상 비교†, CARE-PD 길이 비교†, [최종 검산](video-stability/straight-followup/verification.json). audit.py/verify_availability.py는 구간 가능 인원을 세고, prepare.py→infer.py→remote_run.py collect→analyze.py→verify.py 순서로 입력 준비·회수·고정RF 비교·독립 검산을 수행한다.
 
 ## CARE-PD 2초 입력 재학습 — 2026-10-31 실행 기록
 
@@ -175,7 +177,7 @@ GPU 파일럿33026과 본 추론33027은 종료코드0으로 완료됐다. 본 �
 
 학습 실행은 rf-two-second/experiment.py와 cpu_runner.py, 회수는 remote_run.py collect, 비교는 analyze.py, 검산은 verify.py가 담당한다. 원래RF와 이전 MoVi14명·56구간의 입력·예측을 보존하고 재사용한다. MoVi 결과를 학습 설정 선택에 쓰지 않는다. 앞2초가 주 비교이며 가운데2초는 사전에 정한 보조 비교다. 전체 구간 대조를 새로 학습하는 이유는 입력 길이 효과와39기록 제외 효과를 구분하기 위해서다.
 
-로컬 한 조건의 내부 선택·최종 학습에89.6초가 걸려 그 결과를 local-pilot에 보존하고 로컬 실행을 중지했다. 서버CPU 파일럿33045는48초에 정상 종료했다. 본 작업33046은CPU12개에서6개 작업을 병렬 실행하며 GPU를 요청하지 않았다. 현재 상태와 완료 근거는 [submission.json](rf-two-second/submission.json), [프로토콜](rf-two-second/protocol.json), [분할 점검](rf-two-second/split-audit.json)을 읽는다. 회수·검산 전 일부 모델의 결과를 전체 성능으로 보고하지 않는다.
+로컬 한 조건의 내부 선택·최종 학습에89.6초가 걸려 그 결과를 local-pilot에 보존하고 로컬 실행을 중지했다. 서버CPU 파일럿33045는48초에 정상 종료했다. 본 작업33046은CPU12개에서6개 작업을 병렬 실행하며 GPU를 요청하지 않았다. 현재 상태와 완료 근거는 submission.json†, [프로토콜](rf-two-second/protocol.json), 분할 점검†을 읽는다. 회수·검산 전 일부 모델의 결과를 전체 성능으로 보고하지 않는다.
 
 **완료 결과:** 본 작업33046은11분34초에 종료코드0으로 완료됐다.340개 파일의 서버/로컬 SHA256, 최종90모델 재추론, 내부180학습의 검증 예측·선택 설정, 사람 분할 및 학습 가중치를 검산했다. 저장 모델 재추론 최대차이는8.88e−16점, 독립 지표 재계산 최대차이는1.33e−15점이었다. 원래 허용오차를 유지했다. 아래는 모두 동일110명·2,914기록에서 초기값5개의 사람 동일 비중 결과다.
 
@@ -208,4 +210,4 @@ GPU 파일럿33026과 본 추론33027은 종료코드0으로 완료됐다. 본 �
 
 이 해석은 CARE-PD 원논문의 보행 점수 예측 목표와 기관 간 전이 평가에 대응한다. 원논문도 다른 자료로 옮기면 성능이 감소하므로 사람 분리 평가와 촬영 환경을 바꾼 평가를 별도로 수행한다. 우리에게 필요한 다음 근거는 동일한 영상→3D 복원 경로와 전문가 점수가 연결된, 학습에 쓰지 않은 사람·촬영 환경에서의 평가다. 이는 제안이며 이번 실험에서 수행한 임상 검증이 아니다. [CARE-PD 원논문 §3·§4·§5](https://proceedings.neurips.cc/paper_files/paper/2025/file/bedc73979a95be7727af0c9a99c675ce-Paper-Datasets_and_Benchmarks_Track.pdf)
 
-[재학습 비교 결과](rf-two-second/analysis.json), [최종 검산](rf-two-second/verification.json), [회수 지문 검사](rf-two-second/collection-verification.json), [전체 예측 배열](rf-two-second/predictions.npz).
+재학습 비교 결과†, [최종 검산](rf-two-second/verification.json), 회수 지문 검사†, 전체 예측 배열†.

@@ -1,5 +1,7 @@
 # MAE 점별 손실 결과 — 검산·비교 완료
 
+> † 표시가 있는 자료는 이 [공개 보관본](../../../../README.md)에 포함되지 않았습니다.
+
 2026-11-05 현재 35847·35848·35849는 모두 COMPLETED 0:0이다. 50학습·4,755epoch·10바깥 평가와 최종10모델 CPU float64 재추론을 검산했다. 원래의 계수 일치 허용오차 1e-10도 통과했고 최대 점수 차이는 2.44042374504e-05로 1e-4보다 작았다.
 
 이번 고정 조건에서 MAE 단독·MAE+RankSim을 기존 최선에 추가해도 전체 오차와 사람 평균90 이상 과소예측을 함께 줄이지 못했다. 기준선을 승격하지 않는다. 사용자 지시에 따라 새 학습은 진행하지 않고 이 결과 보고로 마무리한다. 마무리 보고 후 이 채팅의 자동 감시 예약 gdi-2를 삭제했다.
@@ -58,8 +60,8 @@ MAE 단독 추가−기존 RankSim 추가는 전체 +0.046932 [0.002173, 0.09321
 
 회수 자료는 대용량 D의 received/full-35847-35848-35849에 보존했다. 5,992개 파일의 개별SHA와 서버/로컬 압축SHA가 일치한다. 원실패35790·35791·35792는 본학습0개였으며 기존 실패 보고와 원본을 그대로 보존했다.
 
-- [전체 검산](analysis/full-verification.json) · [원 기준 검산](analysis/strict-verification.json) · [회수 지문](checks/full-receipt.json)
-- [고정 앙상블 비교](ensemble/analysis/comparison.json) · [비교 검증](ensemble/analysis/verification.json) · [통합 보고](analysis/combined-comparison.json)
+- 전체 검산† · 원 기준 검산† · 회수 지문†
+- 고정 앙상블 비교† · 비교 검증† · 통합 보고†
 
 통합 보고 SHA256: 1617816847bc7d222a6eef35076772d8aa601721104e962902821ec13abb8146
 
@@ -74,7 +76,7 @@ MAE 단독 추가−기존 RankSim 추가는 전체 +0.046932 [0.002173, 0.09321
 
 CPU원source계약/독립MAE공식/기울기/20실제사람분리/가상50fit10outer/저장재개를재확인한뒤자원조회→GPU1개3작업보류제출→실제ID등록/자기예약갱신→해제한다. 2026-11-04 18:33 실제35847·35848·35849를보류제출/등록하고18:38세개만해제했다. 18:39부터DIS03의서로다른3GPU에서검사중이다. 고정oldMSE/oldRank1/MAEOnly/MAERank1내부5%앙상블선택과기존최선/Rank추가/두seedRank추가비교는계획불변이며보호자료/다른채팅/32844/release는유지한다.
 
-[운영변경검사](checks/retry-operational-change.json) · [고정계획](protocol.json)
+운영변경검사† · [고정계획](protocol.json)
 
 2026-11-04 18:39 로컬 wait_pilot.py PID4484를한번실행했다. checks/pilot-watch-process.json의실제PID/시작/지문을대조하고살아있으면중복파일럿수신/승인하지않는다. 파일럿검산/시간예산통과와실제main확인은아직미완료다. compare_completed.py는고정4후보용으로준비했고전체50fit10CPU64검산부재시비교를거부함을확인했다. 성능계산은실행하지않았다.
 

@@ -1,5 +1,7 @@
 # 질환 집단을 통째로 제외한 보행 점수화 진단
 
+> † 표시가 있는 자료는 이 [공개 보관본](../../../README.md)에 포함되지 않았습니다.
+
 **결론: 회전 정보의 추가 가치는 유지됐지만, 질환이 바뀌면 확률과 경고의 신뢰성이 떨어졌다.** 회전 포함 모델의 확률 오차는 기존 혼합질환 평가 대비 SPPB0.5770→0.6094,TUG0.5353→0.5634로 초기값5개 모두 증가했다. 반면 새 질환 제외 조건 안에서 회전 정보 추가는 확률 오차와 놓침을5개 모두 줄였다. 보행·회전 정보의 신호는 남지만 정확한 확률과 공통 경고 문턱의 일반화에는 한계가 있다.
 
 전체 놓침이 SPPB43.63→40.26%,TUG35.31→34.51%로 줄어든 것만으로 개선이라고 볼 수 없다. 오경고가 각각9.95→11.25%,10.03→10.39%로 늘었고,PFF에서는 놓침이 줄어드는 동시에 오경고가23.64→31.25%,21.77→27.00%로 늘었다. 질환별로 경고가 치우쳐 전체 평균이 실제 문제를 가린다.
@@ -56,4 +58,4 @@ MixedCore/MixedTurn은 기존 사람 분리 평가 예측을 재사용한다. Lo
 작은 결과: C:\Users\jun\Desktop\D_P\gdi-research-harness\studies\20261101-mobilise-cohort-transfer
 모델·대량 예측: D:\gait-research-data\D_P\mobilise-cohort-transfer-20261101
 
-[질환별 초기값 결과](cohort-metrics-by-seed.csv) · [전체 초기값 결과](metrics-by-seed.csv) · [사람 재표집](paired-bootstrap.json) · [속도 짝](matched-by-seed.csv) · [검산](main-verification.json) · [조건과 사람 수](protocol.json)
+질환별 초기값 결과† · 전체 초기값 결과† · 사람 재표집† · 속도 짝† · 검산† · [조건과 사람 수](protocol.json)

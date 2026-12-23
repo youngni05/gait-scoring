@@ -1,5 +1,7 @@
 # 직접 촬영한 정상·비정상 영상의 고정 GDI 모델 비교
 
+> † 표시가 있는 자료는 이 [공개 보관본](../../../README.md)에 포함되지 않았습니다.
+
 1차·Test01·관절 추출기 비교와 발표 방향 결정을 모은 [모사 실험 통합 기록](EXPERIMENT_RECORD.md)을 추가했다. 아래 수치는 기존 실행 결과를 유지한다.
 
 2026-11-01. **이번 두 영상에서는 정상 보행에 더 높은 GDI 예측값을 주는 차이를 확인했다.** 기존 최선 CNN·STT 결합의 정상-비정상 차이는 기존 입력 구간에서 +10.82점, 미리 고정한 직선 구간에서 +9.12점이었다. 두 분석 모두 5개 분할 모델의 차이가 같은 방향이었다. 실제 GDI 정답이 없는 같은 사람의 두 촬영이며, 일반적인 정상·비정상 판별 성능이나 점수 정확도를 검증한 결과는 아니다.
@@ -17,7 +19,7 @@
 | 대상·정답 | 주로 소아 뇌성마비 환자, 같은 방문의 3D 측정 GDI | 같은 사람이 정상·비정상으로 촬영했다는 사용자 확인이 있다. 비정상 동작의 의도·진단·실제 GDI는 제공되지 않았다. |
 | 방향 정렬 | 왕복 방향에 따라 영상·라벨 반전 | 이번에는 기존 고정 모델 처리대로 자동 반전·좌우 교환을 추가하지 않았다. 원 연구 전체 처리의 재현으로 해석하지 않는다. |
 
-원 연구 근거: [Kidziński 등, Methods—Dataset 및 Extracting keypoints with OpenPose](https://pmc.ncbi.nlm.nih.gov/articles/PMC7426855/). 이번 메타데이터는 [inventory.json](inventory.json), 실제 프레임 시각은 [timestamp-verification.json](timestamp-verification.json)과 [timestamp-details.json](timestamp-details.json)에 있다. 공개 학습 좌표의 실제 시간축은 기존에도 미확인 상태여서 30 FPS와 학습 입력이 정확히 정렬됐다고 주장하지 않는다.
+원 연구 근거: [Kidziński 등, Methods—Dataset 및 Extracting keypoints with OpenPose](https://pmc.ncbi.nlm.nih.gov/articles/PMC7426855/). 이번 메타데이터는 inventory.json†, 실제 프레임 시각은 timestamp-verification.json†과 timestamp-details.json†에 있다. 공개 학습 좌표의 실제 시간축은 기존에도 미확인 상태여서 30 FPS와 학습 입력이 정확히 정렬됐다고 주장하지 않는다.
 
 ## 어떤 입력을 어떤 모델에 넣었나
 
@@ -46,13 +48,13 @@
 
 최선 결합의 분할별 정상-비정상 차이는 기존 입력에서 **8.16~13.68점**, 직선 구간에서 **7.24~11.07점**이었다. 직선 구간별 평균도 정상 **75.52·76.04·77.94점**, 비정상 **68.60·68.95·64.60점**으로 이번 표본에서는 겹치지 않았다. 반면 단독 CNN은 직선 구간 비교의 5개 분할 중 하나에서 차이가 −1.03점으로 뒤집혔다. 따라서 모든 모델이 같은 정도로 구분했다고 표현하지 않는다.
 
-![같은 사람의 정상·비정상 GDI 예측 비교](score-comparison.png)
+같은 사람의 정상·비정상 GDI 예측 비교†
 
 **이번 영상 쌍에서는 요청한 점수 차이가 나타났으므로, ‘차이가 없으면’ 수행할 움직임 설명 모델의 추가 결합은 실행하지 않았다.** STT는 관절 시간열을 처리하는 수치 예측 모델이며, 자연어로 움직임을 설명하는 모델을 추가로 실행했다는 뜻은 아니다. 이 영상에 맞춘 재학습·보정·분류 문턱 조정도 하지 않았다.
 
 ## 확인한 문제와 검산
 
-처음 실행한 입력 검사는 비정상 23프레임의 신뢰도 1.010989를 거부했다. 같은 프레임의 공식 CPU OpenPose도 1.010990을 출력했다. 사용자가 별도 어댑터를 승인한 뒤 상한 검사만 예외 처리했다. 좌표·신뢰도를 잘라내거나 바꾸지 않았고, 결측 제한·모델·보정식도 유지했다. [최초 실패](strict-input-failure.json), [공식 재현](official-confidence-proof.json), [승인 범위](confidence-exception.json)를 모두 보존했다. 이 결과는 원래 상한 검사 그대로 통과한 실행이 아니다.
+처음 실행한 입력 검사는 비정상 23프레임의 신뢰도 1.010989를 거부했다. 같은 프레임의 공식 CPU OpenPose도 1.010990을 출력했다. 사용자가 별도 어댑터를 승인한 뒤 상한 검사만 예외 처리했다. 좌표·신뢰도를 잘라내거나 바꾸지 않았고, 결측 제한·모델·보정식도 유지했다. 최초 실패†, 공식 재현†, 승인 범위†를 모두 보존했다. 이 결과는 원래 상한 검사 그대로 통과한 실행이 아니다.
 
 [검산 프로그램](verify.py)을 실제 실행했다. 결과는 [verification.json](verification.json)에 있다.
 
@@ -68,4 +70,4 @@
 
 코드의 핵심은 [predict.py](predict.py)다. 관절에서 계산한 같은 입력을 저장 모델 54개에 넣고 각 모델의 기존 보정식을 적용한 뒤, 원래 정한 비중으로 결합한다. [prepare_features.py](prepare_features.py)는 원본 프레임 순서를 보존해 이 입력을 만든다. Python·NumPy·PyTorch·기존 OpenPose를 재사용했으며 새 패키지는 설치하지 않았다.
 
-코드·작은 결과·그림·검산은 이 C 폴더에 있다. 큰 배열·회수 열지도·관절 JSON은 `D:/gait-research-data/D_P/self-video-gdi-20261101`에 있다. 주요 수치는 [results.json](results.json), 구간 목록은 [windows.json](windows.json), 점수 전 선정·검토는 [protocol.json](protocol.json)과 [prescore-review.json](prescore-review.json)이다. 개인 영상과 모델 원자료를 Git에 커밋하거나 외부 설명 API로 보내지 않았다.
+코드·작은 결과·그림·검산은 이 C 폴더에 있다. 큰 배열·회수 열지도·관절 JSON은 `D:/gait-research-data/D_P/self-video-gdi-20261101`에 있다. 주요 수치는 [results.json](results.json), 구간 목록은 windows.json†, 점수 전 선정·검토는 [protocol.json](protocol.json)과 prescore-review.json†이다. 개인 영상과 모델 원자료를 Git에 커밋하거나 외부 설명 API로 보내지 않았다.

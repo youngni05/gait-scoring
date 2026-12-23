@@ -1,5 +1,7 @@
 # GAVD 정상·이상 보행의 고정 다구간 CNN 실제 비교
 
+> † 표시가 있는 자료는 이 [공개 보관본](../../../README.md)에 포함되지 않았습니다.
+
 2026-10-31 · 정상 후보 품질 검토, BODY25 추출, 기존 CNN 추론과 결과 검산 완료
 
 후속으로 요청한 모델·촬영 조건·관절 오류의 분리 결과는 [원인 진단 기록](cause/README.md)에 있다. 개발 자료의 높은 GDI 과소예측과 같은 영상의 관절 재추출에 따른 점수 불안정성을 함께 확인했다. 아래는 최초 고정 비교 결과를 그대로 보존한 것이다.
@@ -40,9 +42,9 @@
 
 정면·30 FPS의 차이 95% 구간은 **−3.48~+9.21점**, AUROC 구간은 0~1이다(묶음 재추출 5,000회). 다른 행은 한쪽 묶음이 1개라 신뢰구간을 제시하지 않는다. 정상 측면 구간은 품질 검토에서 모두 제외되어 측면 구분을 평가하지 못했다. 29.97 묶음은 디코딩 FPS의 소수 셋째 자리 표시이며 30 FPS와 합치지 않았다.
 
-원자료에서 병적 유형으로 주석된 6종만 남긴 추가 분석도 저장했다. FPS를 합친 탐색 결과의 차이는 후면 +1.44점(95% −0.19~3.64), 정면 +3.97점(−1.60~9.89)으로 모두 0을 포함한다. 이 라벨이 실제 진단을 보증하지는 않는다. 방향·정확한 FPS·유형별 원결과는 [comparison.json](runs/confidence_primary/comparison/comparison.json)에 있다.
+원자료에서 병적 유형으로 주석된 6종만 남긴 추가 분석도 저장했다. FPS를 합친 탐색 결과의 차이는 후면 +1.44점(95% −0.19~3.64), 정면 +3.97점(−1.60~9.89)으로 모두 0을 포함한다. 이 라벨이 실제 진단을 보증하지는 않는다. 방향·정확한 FPS·유형별 원결과는 comparison.json†에 있다.
 
-![방향과 원본 FPS별 고정 CNN 점수](results/official_confidence/score_comparison.png)
+방향과 원본 FPS별 고정 CNN 점수†
 
 ## 표본 선정과 처리
 
@@ -73,7 +75,7 @@
 
 ## 결과 위치와 재현
 
-- 최종 수치·기록별 점수·2쌍 결과·그림: [results/official_confidence](results/official_confidence/actual_results.json). 검산은 같은 폴더의 `actual_verification.json`, `exception_verification.json`에 있다.
+- 최종 수치·기록별 점수·2쌍 결과·그림: results/official_confidence†. 검산은 같은 폴더의 `actual_verification.json`, `exception_verification.json`에 있다.
 - 원래 검사 기준의 결과: `results/actual_results.json`, `runs/primary/comparison/`. 승인 예외 실행: `runs/confidence_primary/comparison/`.
 - 영상·BODY25 JSON·입력/예측 배열·수신 묶음: `D:/gait-research-data/D_P/datasets/GAVD`. 최종 배열은 `runs/confidence_primary`, 이동 분석은 `runs/confidence_shift1` 아래에 있다.
 - 실행은 `run_reviewed.ps1`로 원래 결과를 만든 뒤, 승인한 `run_confidence_exception.ps1 -BaseRun primary` 및 `-BaseRun shift1`을 수행했다. 원 bundle의 `prepare.py`/`infer.py`를 사용하며, 승인 예외 어댑터가 지정한 검사 한 곳만 분리한다.

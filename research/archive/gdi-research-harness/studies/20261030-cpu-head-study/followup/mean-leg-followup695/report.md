@@ -1,5 +1,7 @@
 # 평균 점수 보완·다리 특징 분리·시간 변화 특징 실험
 
+> † 표시가 있는 자료는 이 [공개 보관본](../../../../../README.md)에 포함되지 않았습니다.
+
 2026-10-30 · CPU 학습 및 독립 재학습 검산 완료
 
 **시간에 따라 움직임이 어떻게 바뀌는지를 직접 계산해 넣는 방법에서 개선 신호가 나타났다. MotionBERT·다리 특징·시간 변화 특징을 함께 사용한 후보의 전체 오차는 7.619점이다. 기존 PLS 7.975점, 이전 좌우 보완 7.904점보다 작았다. 다만 10점 구간 정확 일치율은 낮아졌으며, 좌우 차이와 양끝 점수 압축도 남아 있다.**
@@ -86,7 +88,7 @@
 
 이전 좌우 보완 대비 전체 오차는 평가 다섯 분할 모두에서 작았다. 감소량은 0.026·0.485·0.666·0.011·0.239점으로 분할별 차이가 컸다. 학습 사람의 전체 오차는 7.410→6.820점, 평가 사람은 7.904→7.619점이다. 학습과 평가의 차이는 오히려 커졌으므로 과적합 우려가 사라졌다고 볼 수는 없다.
 
-![CPU 후속 실험 결과](comparison.png)
+CPU 후속 실험 결과†
 
 ## 점수화와 양끝 편향은 어떻게 달라졌는가
 
@@ -115,10 +117,10 @@
 
 핵심 구현은 [run.py](run.py)의 `temporal_features`와 `reconstruct`다. 관절의 시간 변화와 좌우 관계를 계산하고, 학습 사람 안에서 고른 두 예측을 다시 좌우 GDI로 합친다. NumPy·scikit-learn의 기존 CPU 환경을 재사용했으며 새 패키지를 설치하지 않았다. 입력 불일치·사람 중복·비정상 수치는 검사 실패로 중단한다.
 
-- 18개 학습 경로와 기준·결합·선택 결과를 포함해 23가지 출력 조건을 저장했다. 설정은 [protocol.json](protocol.json), 분할별 선택은 [selections.csv](selections.csv)에 있다.
+- 18개 학습 경로와 기준·결합·선택 결과를 포함해 23가지 출력 조건을 저장했다. 설정은 [protocol.json](protocol.json), 분할별 선택은 selections.csv†에 있다.
 - [verify.py](verify.py)에서 시간 특징 85,120값을 별도 방식으로 계산하고, 선택된 외부 모델 94개·내부 모델 376개를 독립 재학습했다. 최대 예측 차이는 3.37×10⁻¹²였다.
 - 후보 비교 735행·성능 지표 506행·부트스트랩 비교 42개를 별도 계산으로 대조했다. 데이터·기존 결과·선언 설정 등 원본 131파일이 유지됐음을 확인했다. [검산 결과](verification.json).
-- 추가 설명용 비교는 저장 예측만 사용했다. [descriptive_comparisons.json](descriptive_comparisons.json), [metrics.csv](metrics.csv), [score_bands.csv](score_bands.csv), [train_held.csv](train_held.csv)에 세부 근거가 있다.
+- 추가 설명용 비교는 저장 예측만 사용했다. descriptive_comparisons.json†, metrics.csv†, score_bands.csv†, train_held.csv†에 세부 근거가 있다.
 - 프로젝트 Python 환경에서 `python -B verify.py`로 재검산하고 `python -B present.py`로 그림을 다시 만들 수 있다. `run.py`는 완료된 결과 덮어쓰기를 막는다.
 - GPU 접속·GPU 학습·MotionBERT 재추론은 하지 않았다. 보호된 37/38/223명은 사용하지 않았고 기존 GPU 코드·실험은 변경하지 않았다.
 

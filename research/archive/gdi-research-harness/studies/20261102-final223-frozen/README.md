@@ -1,5 +1,7 @@
 # 예약 223명 고정 모델 최종 평가
 
+> † 표시가 있는 자료는 이 [공개 보관본](../../../README.md)에 포함되지 않았습니다.
+
 2026-11-02. **결합 모델의 평균 오차가 가장 작았지만, CNN만 평균한 모델보다 더 낫다는 근거는 확보하지 못했다.** 설정을 고정한 뒤 예약 자료에서 한 번 평가하고 별도 계산으로 검산했다.
 
 예약 인원은 223명·378기록이다. 기존 필수 관절 결측률 25% 기준을 넘은 1명·1기록을 제외해 **222명·377기록·좌우 754개 정답**을 평가했다. 입력 통과 기록은 좌우 GDI가 모두 유일한 유한 수치로 연결돼 정답에 따른 추가 제외는 없었다. 세 모델은 동일한 입력·정답에서 비교했다.
@@ -38,6 +40,6 @@
 
 모델·보정식·결합 비율과 제외 기준은 결과 확인 전에 고정했다. 예측 파일을 잠근 뒤 실제 GDI 정답을 열었다. 결과를 이용한 재학습·설정 변경은 하지 않았다. 고령자·외부 촬영 환경의 검증과는 구분한다.
 
-상세 조건은 [protocol.json](protocol.json), 고정 모델은 [models.json](models.json), 입력 제외는 [input-audit.json](input-audit.json), 수치 결과는 [results.json](results.json), 독립 검산은 [verification.json](verification.json)에 남긴다. 작은 코드·기록·CSV는 이 C 폴더, 입력 배열과 모델별 예측은 `D:/gait-research-data/D_P/final223-frozen-20261102`에 저장했다.
+상세 조건은 [protocol.json](protocol.json), 고정 모델은 models.json†과 [공개용 모델 목록](../../../../selected/frozen-gdi/models.json), 입력 제외는 input-audit.json†, 수치 결과는 [results.json](results.json), 독립 검산은 [verification.json](verification.json)에 남긴다. 작은 코드·기록·CSV는 이 C 폴더, 입력 배열과 모델별 예측은 `D:/gait-research-data/D_P/final223-frozen-20261102`에 저장했다.
 
 **이 예약 집단은 이제 이번 세 구성의 최종 평가에 사용됐다. 이후 설정 변경의 성능을 확인할 때 미사용 독립 평가자료로 다시 부르지 않는다.** 이 결과가 고령자·일반 RGB 영상·실제 서비스의 정확도를 입증하는 것은 아니다.

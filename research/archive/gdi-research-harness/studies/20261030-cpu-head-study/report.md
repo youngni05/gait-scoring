@@ -1,5 +1,7 @@
 # CPU 예측부 실험 — 단일 조건 실행 결과
 
+> † 표시가 있는 자료는 이 [공개 보관본](../../../README.md)에 포함되지 않았습니다.
+
 기준: 2026-10-30 13:25 KST
 
 **고정 MotionBERT 특징에서 선형 출력부만 추가 학습해 보았지만, 현재 조건에서는 기존 Ridge를 교체할 만큼의 점수 정확도 개선은 확인하지 못했다.** 앞 구간 오차는 조금 커졌고 뒤 구간 오차는 아주 조금 줄었다. 같은 영상의 앞뒤 점수 차이는 약 0.038점 작아졌으나, 이 변화만으로 실제 반복 촬영이 더 안정적이라고 볼 수는 없다.
@@ -71,7 +73,7 @@ Python3.12.14, PyTorch2.14.1+cpu, NumPy2.3.5를 재사용했다. 처음 준비 �
 
 반복 탐색한 개발자료의 한 조건·한 시드 결과다. 보호37/38/223명 및 새520명, 고령자 실사용, 다른 촬영 방향·재촬영·임상 유효성의 검증은 포함하지 않았다. 초기243프레임·별도38명 결과와 수치를 직접 이어서 개선율로 계산하지 않는다.
 
-[실행 조건](protocol.ready.json) · [집계 결과](runs/main/summary.json) · [독립 검증](runs/main/verification.json) · [전체 예측](runs/main/all_predictions.npz) · [실행 코드](cpu_head.py)
+실행 조건† · 집계 결과† · 독립 검증† · 전체 예측† · [실행 코드](cpu_head.py)
 
 ## 학습 전 준비 기록
 
@@ -163,7 +165,7 @@ Python 3.12.14, PyTorch 2.14.1+cpu, NumPy 2.3.5, CPU 스레드 2개를 사용했
 
 원본 run.py의 protocol()과 batch.py 집계는 세 학습 방식을 모두 요구한다. 이를 완화하지 않고, 담당 폴더에 head-only 전용 실행기를 분리했다. 입력 소스 SHA-256 지문을 대조했고 본체·원본 코드·공통 현황을 수정하지 않았다. 보호 37/38/223명 및 새 520명 자료를 사용하지 않았다.
 
-[설정 제안](protocol.proposed.json) · [캐시 기준 재현](technical_v2/baseline_replay.json) · [가상 기술검사](technical_v2/synthetic_checks.json) · [CPU 실행 코드](cpu_head.py)
+설정 제안† · 캐시 기준 재현† · 가상 기술검사† · [CPU 실행 코드](cpu_head.py)
 
 
 </details>

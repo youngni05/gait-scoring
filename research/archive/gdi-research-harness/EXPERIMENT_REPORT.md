@@ -1,5 +1,7 @@
 # 실제 비교 결과 — 첫 두 후보
 
+> † 표시가 있는 자료는 이 [공개 보관본](../README.md)에 포함되지 않았습니다.
+
 **두 후보를 실행했으나 이번 조건에서는 개선을 확인하지 못했다.** 사람별 학습 비중을 같게 한 Ridge는 검증 오차가 조금 늘었고, Huber는 정해 둔 반복 횟수 안에 계산이 수렴하지 않았다.
 
 | 조건 | 상태 | 검증 사람별 평균 절대 오차 |
@@ -36,9 +38,9 @@ Huber는 학습 계산이 완료되지 않아 성능 우열을 판단할 수 없
 Huber 미수렴 시 실패로 중단하는 동작도 가상 경고로 검사했고, 실제 시도에서도 같은 실패가 기록됐다. 도구 검사가 통과한 것과 후보가 개선된 것은 구분한다.
 
 - [가중 Ridge 상세 보고](jobs/weighted-ridge/REPORT.md)
-- [가중 Ridge 실행 증거](jobs/weighted-ridge/runs/20261025T060216615670Z-043ae7/verification.json)
-- [Huber 실제 수렴 기록](jobs/huber/runs/20261025T055908362459Z-aecbd2/fit_details.json)
-- [Huber 실패 기록](jobs/huber/runs/20261025T055908362459Z-aecbd2/receipt.json)
-- [전체 검사 기록](verification.json)
+- 가중 Ridge 실행 증거†
+- Huber 실제 수렴 기록†
+- Huber 실패 기록†
+- 전체 검사 기록†
 
 기존 앱과 원본 자료는 변경하지 않았다. 모든 산출물은 하네스 전용 폴더에 보관했다. 예약 실행은 아직 켜지 않았다.

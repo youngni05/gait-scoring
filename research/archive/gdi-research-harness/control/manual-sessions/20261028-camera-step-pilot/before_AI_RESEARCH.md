@@ -10,4 +10,4 @@
 
 결정 필요: 사건 주석 방식·분석 구간·평가 기준·허용 오차. 기존38명·최종223명 보호와 GDI 정답·분할·지표를 유지한다. 원본 접근에 막힌 Toronto 후보는 같은 요청을 반복하지 않는다.
 
-[이번 근거·자료 한계·다음 작업](control/manual-sessions/20261028-two-track-audit/ai_report.md)
+[이번 근거·자료 한계·다음 작업](../20261028-two-track-audit/ai_report.md)

@@ -1,5 +1,7 @@
 # 소량 정상 보행 추가의 외부 시험
 
+> † 표시가 있는 자료는 이 [공개 보관본](../../../README.md)에 포함되지 않았습니다.
+
 2026-11-05. `matched-normal100`의 성인 9명·아동 9명 추가 모델에 외부 정상 보행 시험을 적용한다. 추가 비중은 학습의 약 1%이고, 점수 보정은 스탠퍼드 학습자료만 사용한다. 판단 기준은 [protocol.json](protocol.json)에 결과를 보기 전 고정했다.
 
 ## 현재 상태: 중간 결과
@@ -56,4 +58,4 @@
 3. `infer.py <arm> <STT|bilateral>`을 baseline·adult·child에 실행한다.
 4. `analyze.py final`로 판정한다.
 
-수치는 [results-interim.json](results-interim.json)에 있다.
+수치는 results-interim.json†에 있다.

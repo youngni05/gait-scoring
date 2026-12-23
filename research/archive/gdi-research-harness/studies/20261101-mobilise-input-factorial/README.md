@@ -1,5 +1,7 @@
 # Mobilise-D RF 입력 4조합 비교
 
+> † 표시가 있는 자료는 이 [공개 보관본](../../../README.md)에 포함되지 않았습니다.
+
 **결론: 특징 추가와 구간별 정보 보존이 모두 개선에 기여했고, 두 변경을 함께 적용한6개·구간별 RF가 대표 조건의 전체 확률 오차와 저기능 놓침이 가장 작았다.**
 
 SPPB 저기능 놓침은 특징 추가만으로2.68%p, 정보 보존만으로2.40%p, 둘을 함께 적용하면10.26%p 감소했다. 단독 변경의 놓침 차이는 사람 재표집95%구간이0을 포함했다. 두 변경을 결합한 추가 효과(상호작용)는−5.18%p,95%구간−9.60~−1.08%p였다. 초기값5개에서의 방향 일치와 사람 표본 불확실성을 구분한다.
@@ -60,4 +62,4 @@ Brier는 낮을수록 확률이 정답에 가깝다. 놓침·오경고는 내부
 작은 결과: C:\Users\jun\Desktop\D_P\gdi-research-harness\studies\20261101-mobilise-input-factorial
 모델·대량 예측: D:\gait-research-data\D_P\mobilise-input-factorial-20261101
 
-[여섯 조건 효과](factorial-effects.csv) · [사람 재표집 비교](paired-bootstrap.json) · [상호작용 구간](interaction-bootstrap.json) · [검산](main-verification.json) · [사전 조건](protocol.json)
+여섯 조건 효과† · 사람 재표집 비교† · 상호작용 구간† · 검산† · [사전 조건](protocol.json)

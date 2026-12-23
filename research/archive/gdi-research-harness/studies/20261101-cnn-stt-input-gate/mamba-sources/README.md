@@ -1,11 +1,13 @@
 # Mamba
 
-![Mamba](assets/selection.png "Selective State Space")
+> † 표시가 있는 자료는 이 [공개 보관본](../../../../README.md)에 포함되지 않았습니다.
+
+Mamba†
 > **Mamba: Linear-Time Sequence Modeling with Selective State Spaces**\
 > Albert Gu*, Tri Dao*\
 > Paper: https://arxiv.org/abs/2312.00752
 
-![Mamba-2](assets/ssd_algorithm.png "State Space Dual Model")
+Mamba-2†
 > **Transformers are SSMs: Generalized Models and Efficient Algorithms**\
 >     **Through Structured State Space Duality**\
 > Tri Dao*, Albert Gu*\
@@ -44,13 +46,13 @@ We expose several levels of interface with the Mamba model.
 
 Mamba is based on a selective SSM layer, which is the focus of the paper (Section 3; Algorithm 2).
 
-Source: [ops/selective_scan_interface.py](mamba_ssm/ops/selective_scan_interface.py).
+Source: [ops/selective_scan_interface.py](selective_scan_interface.py).
 
 ### Mamba Block
 
 The main module of this repository is the Mamba architecture block wrapping the selective SSM.
 
-Source: [modules/mamba_simple.py](mamba_ssm/modules/mamba_simple.py).
+Source: [modules/mamba_simple.py](mamba_simple.py).
 
 Usage:
 ``` python
@@ -72,9 +74,9 @@ assert y.shape == x.shape
 
 ### Mamba-2
 
-The Mamba-2 block is implemented at [modules/mamba2.py](mamba_ssm/modules/mamba2.py).
+The Mamba-2 block is implemented at modules/mamba2.py†.
 
-A simpler version is at [modules/mamba2_simple.py](mamba_ssm/modules/mamba2_simple.py)
+A simpler version is at modules/mamba2_simple.py†
 
 The usage is similar to Mamba(-1):
 ``` python
@@ -93,13 +95,13 @@ assert y.shape == x.shape
 #### SSD
 
 A minimal version of the inner SSD module (Listing 1 from the Mamba-2 paper) with conversion between "discrete" and "continuous" SSM versions
-is at [modules/ssd_minimal.py](mamba_ssm/modules/ssd_minimal.py).
+is at modules/ssd_minimal.py†.
 
 ### Mamba Language Model
 
 Finally, we provide an example of a complete language model: a deep sequence model backbone (with repeating Mamba blocks) + language model head.
 
-Source: [models/mixer_seq_simple.py](mamba_ssm/models/mixer_seq_simple.py).
+Source: models/mixer_seq_simple.py†.
 
 This is an example of how to integrate Mamba into an end-to-end neural network.
 This example is used in the generation scripts below.
@@ -163,7 +165,7 @@ Note that the result of each task might differ from reported values by 0.1-0.3 d
 
 ## Inference
 
-The script [benchmarks/benchmark_generation_mamba_simple.py](benchmarks/benchmark_generation_mamba_simple.py)
+The script benchmarks/benchmark_generation_mamba_simple.py†
 1. autoloads a model from the Hugging Face Hub,
 2. generates completions of a user-specified prompt,
 3. benchmarks the inference speed of this generation.

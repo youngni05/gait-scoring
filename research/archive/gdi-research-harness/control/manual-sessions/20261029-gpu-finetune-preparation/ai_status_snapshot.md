@@ -1,12 +1,14 @@
 # 최신 준비 — GPU에서 비교할 부분학습 묶음
 
+> † 표시가 있는 자료는 이 [공개 보관본](../../../../README.md)에 포함되지 않았습니다.
+
 2026-10-29 사용자 직접 요청으로 로컬 사전 준비와 CPU 기술검사를 마쳤다. **실제 GDI 학습과 GPU 검사는 아직 하지 않았다.** 기존175명/203기록/5fold와 앞뒤124프레임만 묶었고 보호평가자료는 포함하지 않았다. 기존 기준에 출력부만 추가학습하는 대조, 마지막 특징변환 학습, 마지막Transformer단계까지의 학습을 비교할 코드다. 출력부는 기존Ridge로초기화하는선형층이며 학습후Ridge해를다시계산한것은아니다.
 
 원입력 기준점수10개 재현차이0, 가상입력3방식의 지정범위갱신/연속실행과저장재개동일성/전체루프검사 통과. 체크포인트 버전문자열 문제를수정했고안전한읽기를유지했다. 성능개선이나재촬영안정성을입증한것은아니다.
 
 학습률·반복·배치·weight decay는미정이다. GPU모델/VRAM/접속방식확인→가상입력자원검사→예산사전확정→실제비교 순서다. 자동실행은 GPU연결이나실제학습을임의시작하지않는다. 앱개발범위·TNT15/공개자료검토대기는유지한다. 수동준비시간이30분목표를넘어추가실험없이정리했다. 자동배정기록과혼동하지않는다.
 
-[실험 구성과 실행 안내](control/manual-sessions/20261029-gpu-finetune-preparation/bundle/README.md) · [검사·한계·종료 기록](control/manual-sessions/20261029-gpu-finetune-preparation/report.md)
+[실험 구성과 실행 안내](bundle/README.md) · [검사·한계·종료 기록](report.md)
 
 ---
 
@@ -16,7 +18,7 @@
 
 다음 권고는 마지막 특징 변환132096개 매개변수의 제한된 부분학습과 본체고정 대조다. 이번에는 실행하지 않았다. 모든 kernel방법이 무효이거나 MotionBERT가 병목이라고 확정하지 않는다. protected37/38/223·새520명 미사용, MotionBERT 재추론/학습0회. 독립 계산과 저장모델 재생·사람분리 검산 완료. 재촬영/시점 안정성이나 독립 최종 성능 주장은 하지 않는다.
 
-기존TNT15 주석/사건 대응과 공개자료 이용조건/모델 선택 대기는 유지한다. [실험 보고](control/desktop-sessions/20261029T091602Z-e46435/ai_report.md)
+기존TNT15 주석/사건 대응과 공개자료 이용조건/모델 선택 대기는 유지한다. 실험 보고†
 
 ---
 
@@ -28,7 +30,7 @@ ProbPose(CVPR2025)를 논문·공식 코드로 확인했다. 잘린 이미지의
 
 다음 실험 후보: 같은 추정기에서 불확실한 구간 제외 전후의 오차와 결과 제공 비율을 함께 비교. 사용자와 기준을 정하기 전 도입하지 않는다. 기존TNT15 주석/사건 대응 대기는 유지한다. 다음 독립 읽기는 후속 BBoxMaskPose v2의 여러 사람 혼동 처리다. 원본 영상·가중치 확보 없음; 코드GPL-3.0과 개별 조건은 구분한다.
 
-[이번 앱 보고](control/desktop-sessions/20261029T002033Z-588c81/app_report.md) · [이번 연구 근거](control/desktop-sessions/20261029T002033Z-588c81/ai_report.md)
+이번 앱 보고† · 이번 연구 근거†
 
 ---
 
@@ -40,7 +42,7 @@ ProbPose(CVPR2025)를 논문·공식 코드로 확인했다. 잘린 이미지의
 
 기존TNT15 두 시점1차 검토·기술 대조는 유지한다.06번 후속 확인과 사건 대응 기준이 남아 있다. 모델 설치·추론·새 정확도 계산·보호 평가자료 접근은 없다. 다음 독립 독서는 추정의 불확실성과 결과를 제공하지 못하는 조건을 다루는 방법1개다.
 
-[방법·조건·근거·최소 실험 제안](control/desktop-sessions/20261028T145115Z-efd537/ai_report.md)
+방법·조건·근거·최소 실험 제안†
 
 ---
 
@@ -54,7 +56,7 @@ ProbPose(CVPR2025)를 논문·공식 코드로 확인했다. 잘린 이미지의
 
 다음 독립 조사는 시간 지표와 거리 보정이 필요한 지표의 실제 측정 방법 비교다. GPJATK 사용을 선택하면 허용 범위와 원자료→변환파일 대응부터 확인한다. 기존TNT15의 두 시점 사람1차 검토·기술 대조는 유지하며06번 후속 검토와 사건 대조 기준은 여전히 남아 있다. GDI 보호 평가자료는 사용하지 않는다.
 
-[실험 방법·활용 위치·보류 이유](control/desktop-sessions/20261028T134612Z-ee0a95/ai_report.md)
+실험 방법·활용 위치·보류 이유†
 
 ---
 
@@ -70,7 +72,7 @@ ProbPose(CVPR2025)를 논문·공식 코드로 확인했다. 잘린 이미지의
 
 다음은 실제 RGB–MoCap 후보에서 사람·시점·시간 정답 연결을 확인하는 읽기 조사다. 후보 선택 후에는 이용 범위와 분리/시간 대응을 확인한 뒤 소량 실험을 정한다. GDI 기준 모델과 보호 평가자료는 유지한다.
 
-[이번 연구의 실험 방법·판단·한계](control/desktop-sessions/20261028T124021Z-f8b18c/ai_report.md)
+이번 연구의 실험 방법·판단·한계†
 
 ---
 
@@ -90,7 +92,7 @@ GVHMR의 중력/카메라 분리는 촬영 구도 문제의 후속 후보다. �
 
 
 
-[구체적인 비교 실험·코드 조건·적용안](control/desktop-sessions/20261028T113925Z-54f17c/ai_report.md)
+구체적인 비교 실험·코드 조건·적용안†
 
 
 
@@ -122,7 +124,7 @@ GVHMR의 중력/카메라 분리는 촬영 구도 문제의 후속 후보다. �
 
 
 
-[계산 결과·입력 해시·미해결 항목](control/manual-sessions/20261028-contact-evaluation/comparison-diagnostic.json)
+계산 결과·입력 해시·미해결 항목†
 
 
 
@@ -142,7 +144,7 @@ GVHMR의 중력/카메라 분리는 촬영 구도 문제의 후속 후보다. �
 
 
 
-[03번 파생 검토본](control/manual-sessions/20261028-contact-evaluation/reviewed/contact-03-review-from-chat.json) · [06번 파생 검토본](control/manual-sessions/20261028-contact-evaluation/reviewed/contact-06-review-from-chat.json)
+03번 파생 검토본† · 06번 파생 검토본†
 
 
 
@@ -166,7 +168,7 @@ GVHMR의 중력/카메라 분리는 촬영 구도 문제의 후속 후보다. �
 
 
 
-[06번 원본 초안](control/manual-sessions/20261028-contact-evaluation/received/contact-06-draft-1793187887690.json) · [06번 사용자 회전 메모](control/manual-sessions/20261028-contact-evaluation/received/contact-06-user-turn-notes.json)
+06번 원본 초안† · 06번 사용자 회전 메모†
 
 
 
@@ -190,7 +192,7 @@ GVHMR의 중력/카메라 분리는 촬영 구도 문제의 후속 후보다. �
 
 
 
-[수령한 원본 초안](control/manual-sessions/20261028-contact-evaluation/received/contact-03-draft-1793187268574.json) · [사용자 회전 메모](control/manual-sessions/20261028-contact-evaluation/received/contact-03-user-turn-notes.json)
+수령한 원본 초안† · 사용자 회전 메모†
 
 
 
@@ -214,7 +216,7 @@ GVHMR의 중력/카메라 분리는 촬영 구도 문제의 후속 후보다. �
 
 
 
-[검토 화면 원본](control/manual-sessions/20261028-contact-evaluation/index.html) · [실행 상태와 검증 범위](control/manual-sessions/20261028-contact-evaluation/run-status.json) · [자동 검사 결과](control/manual-sessions/20261028-contact-evaluation/checks.json)
+검토 화면 원본† · 실행 상태와 검증 범위† · 자동 검사 결과†
 
 
 
@@ -238,7 +240,7 @@ CoTracker3는 비상업 조건, Sapiens2는 생체정보 처리 등 이용 제�
 
 
 
-[두 후보의 실제 실험·적용 위치·보류 이유](control/desktop-sessions/20261028T103918Z-b0f710/ai_report.md)
+두 후보의 실제 실험·적용 위치·보류 이유†
 
 
 
@@ -266,7 +268,7 @@ Stenum 2024의 논문과 공식 사건 검출 코드를 확인했다. 시간·�
 
 
 
-[실제 확보 범위·구체적인 선행연구 방법](control/desktop-sessions/20261028T084733Z-98a862/ai_report.md)
+실제 확보 범위·구체적인 선행연구 방법†
 
 
 
@@ -290,7 +292,7 @@ Stenum 2024의 논문과 공식 사건 검출 코드를 확인했다. 시간·�
 
 
 
-[자료 접근·검출 코드 근거](control/desktop-sessions/20261028T074011Z-77d775/ai_report.md)
+자료 접근·검출 코드 근거†
 
 
 
@@ -318,7 +320,7 @@ Stenum 2024의 논문과 공식 사건 검출 코드를 확인했다. 시간·�
 
 
 
-[실험 방법·실제 수치·한계](control/manual-sessions/20261028-camera-step-pilot/ai_report.md)
+[실험 방법·실제 수치·한계](../20261028-camera-step-pilot/ai_report.md)
 
 
 

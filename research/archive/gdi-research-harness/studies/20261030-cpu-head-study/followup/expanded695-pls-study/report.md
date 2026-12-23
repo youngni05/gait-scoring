@@ -1,5 +1,7 @@
 # 695명 자료 확대와 Ridge·PCA·PLS 비교
 
+> † 표시가 있는 자료는 이 [공개 보관본](../../../../../README.md)에 포함되지 않았습니다.
+
 2026-10-30 · CPU 실험 및 독립 재계산 완료 · 수행: AI가 로컬 CPU에서 실행
 
 자료를 늘리는 것이 도움이 되는지, GDI와 관련된 방향으로 특징을 압축하는 PLS가 기존 예측부를 개선할 수 있는지 확인했다. **저장된 결과에 따르면 자료 확대는 전체 오차를 줄였고, PLS는 그 위에서 약 0.10점의 작은 추가 개선을 보였다. 그러나 양끝 점수 압축을 해결하거나 점수화 성능이 확실히 개선됐다고 보기는 어렵다.**
@@ -56,11 +58,11 @@
 
 10점 구간 정확 일치는 확대 Ridge 35.81%→PLS 35.51%로 오히려 조금 낮아졌다. 한 구간 이내 비율은 82.26%→83.65%로 높아졌고, 두 구간 이상 차이는 17.74%→16.35%로 줄었다. **큰 구간 오차를 일부 줄인 신호는 있으나, 10점 단위 점수화가 충분히 잘 된다는 근거는 아직 약하다.** 이 구간은 탐색용 구분이며 임상 등급·건강 점수로 검증한 기준이 아니다. GDI는 0–100점 능력 점수가 아니며 100점 초과 자료도 그대로 사용했다.
 
-![실제와 예측 비교](01_actual_predicted.png)
+실제와 예측 비교†
 
-![점수대별 편향과 사람 수](02_band_bias.png)
+점수대별 편향과 사람 수†
 
-![점수 분포와 퍼짐 비교](03_score_distribution.png)
+점수 분포와 퍼짐 비교†
 
 ## 무엇을 어떻게 학습했는가
 
@@ -107,9 +109,9 @@ GPU 본체를 GDI 정답으로 학습했다면, 압축 크기 선택 때 그 본
 
 핵심 계산은 [run.py](run.py)의 `choose()`다. 이 함수는 바깥 학습 사람만 입력받아 내부 예측으로 크기를 고른다. 평가 사람의 데이터는 이 함수의 인자에 없다. 수렴 경고·입력 지문 불일치·사람 중복이 발생하면 결과를 성공 처리하지 않고 중단하도록 했다.
 
-실험 설정은 [protocol.json](protocol.json), 요약은 [summary.json](summary.json), 검증은 [verification.json](verification.json)에 있다. 비교표는 [metrics.csv](metrics.csv), 점수대는 [score_bands.csv](score_bands.csv), 크기 선택은 [selected_dimensions.csv](selected_dimensions.csv)와 [inner_candidate_scores.csv](inner_candidate_scores.csv)에 저장했다. 원본 경로·지문은 [data_provenance.json](data_provenance.json)을 따른다.
+실험 설정은 [protocol.json](protocol.json), 요약은 summary.json†, 검증은 [verification.json](verification.json)에 있다. 비교표는 metrics.csv†, 점수대는 score_bands.csv†, 크기 선택은 selected_dimensions.csv†와 inner_candidate_scores.csv†에 저장했다. 원본 경로·지문은 data_provenance.json†을 따른다.
 
-`development695.npz`의 사람·기록 순서를 유지하며, `oof_predictions.npz`의 축은 **방법 4개×기록 1064개×좌우 2개**다. [oof.metadata.json](oof.metadata.json)에 새 앞 구간 전용 계약을 기록했다. 기존 175명 앞/뒤 계약과 모양이 다르므로 같은 형식으로 잘못 연결하면 안 된다. 모든 신규 산출물은 현재 CPU 담당 폴더 안에 저장했으며 공통·GPU·A 담당 파일은 수정하지 않았다.
+`development695.npz`의 사람·기록 순서를 유지하며, `oof_predictions.npz`의 축은 **방법 4개×기록 1064개×좌우 2개**다. oof.metadata.json†에 새 앞 구간 전용 계약을 기록했다. 기존 175명 앞/뒤 계약과 모양이 다르므로 같은 형식으로 잘못 연결하면 안 된다. 모든 신규 산출물은 현재 CPU 담당 폴더 안에 저장했으며 공통·GPU·A 담당 파일은 수정하지 않았다.
 
 검증 재실행 명령(PowerShell):
 

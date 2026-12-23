@@ -10,4 +10,4 @@
 
 결정 필요: 새 보행 기록·원본 영상의 저장 정책, 분석 결과 연결 형식. 선택과 무관한 의존성·연결 위치 확인은 계속할 수 있다.
 
-[이번 근거·검사·다음 작업](control/manual-sessions/20261028-two-track-audit/app_report.md)
+[이번 근거·검사·다음 작업](../20261028-two-track-audit/app_report.md)

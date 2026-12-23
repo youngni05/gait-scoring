@@ -1,5 +1,7 @@
 # 병렬 연구 진행 현황
 
+> † 표시가 있는 자료는 이 [공개 보관본](../../../../README.md)에 포함되지 않았습니다.
+
 기준일: 2026-10-30 KST
 
 <a id="cnn-owned-baseline-20261030"></a>
@@ -88,7 +90,7 @@ CPU 인계 예측에는 방법·설정·seed·fold·학습/평가 구분·사람
 
 CPU PLS32의 이전PLS 대비 MAE 감소는0.4529점, 탐색적 사람 재표집95% 구간은0.2526~0.6532점이다. 10점 구간 일치율은35.51→38.71%, 예측 퍼짐은6.64→7.56점(실제11.13점)이다. 40–49점 과대예측은17.42→15.17점,90–99점 과소예측은13.99→12.94점으로 줄었지만110점대2명에서는 악화했다. 반복 탐색한 개발자료 결과이며 독립 최종 성능이 아니다.
 
-근거: [CPU 전체 현황](../../../studies/20261030-cpu-head-study/STATUS.md), [695명 확대·PCA·PLS](../../../studies/20261030-cpu-head-study/followup/expanded695-pls-study/report.md), [PLS 후보 확대 결과](../../../studies/20261030-cpu-head-study/followup/expanded695-pls64-study/report.md), [GPU 175명 결과](../../../studies/20261030-gpu-motionbert-study/report.md), [GPU 회수 검산](../../../studies/20261030-gpu-motionbert-study/analysis/dis01-first-run/verification.json), [GPU 695명 준비와 Ridge 결과](../../../studies/20261030-gpu-motionbert-study/expansion695/report.md), [GPU 현재 상태](../../../studies/20261030-gpu-motionbert-study/STATUS.md).
+근거: [CPU 전체 현황](../../../studies/20261030-cpu-head-study/STATUS.md), [695명 확대·PCA·PLS](../../../studies/20261030-cpu-head-study/followup/expanded695-pls-study/report.md), [PLS 후보 확대 결과](../../../studies/20261030-cpu-head-study/followup/expanded695-pls64-study/report.md), [GPU 175명 결과](../../../studies/20261030-gpu-motionbert-study/report.md), GPU 회수 검산†, [GPU 695명 준비와 Ridge 결과](../../../studies/20261030-gpu-motionbert-study/expansion695/report.md), [GPU 현재 상태](../../../studies/20261030-gpu-motionbert-study/STATUS.md).
 
 ### 현재 생각하는 진행 순서와 역할
 
@@ -153,7 +155,7 @@ CPU PLS32의 이전PLS 대비 MAE 감소는0.4529점, 탐색적 사람 재표집
 - 기존 37/38명과 최종 평가 예약 223명의 용도를 자동으로 바꾸지 않는다. 동일인의 여러 영상·시간 구간·증강본은 항상 같은 분할에 둔다. 표준화·특징 학습·Ridge 학습은 해당 학습분만 사용한다.
 - “약 1,000명을 학습에 쓰면 어떤가”는 검토 질문이다. 후보 1,363명 전원의 입력 사용 가능성이 확인된 것은 아니며, 1,000명 학습이나 새 검증 인원은 아직 확정하지 않았다.
 
-근거: [초기 선별 집계](../../../../outputs/gdi-exclusion-audit-20261023/summary.json), [추가 자료 연결·고정 모델 결과](../../../studies/20261027-gdi-linkage/report.md), [GPU 현재 상태](../../../studies/20261030-gpu-motionbert-study/STATUS.md). 기록을 공유 폴더에 반영한 것이며 다른 채팅이 이미 읽었다는 뜻은 아니다.
+근거: 초기 선별 집계†, [추가 자료 연결·고정 모델 결과](../../../studies/20261027-gdi-linkage/report.md), [GPU 현재 상태](../../../studies/20261030-gpu-motionbert-study/STATUS.md). 기록을 공유 폴더에 반영한 것이며 다른 채팅이 이미 읽었다는 뜻은 아니다.
 
 ## GPU·CPU 후속 역할
 
@@ -201,8 +203,8 @@ CPU PLS32의 이전PLS 대비 MAE 감소는0.4529점, 탐색적 사람 재표집
 - [A 분석 보고서](../../../studies/20261030-score-analysis/report.md): 분포·오차·구간화 그림과 해석.
 - [A 상태](../../../studies/20261030-score-analysis/STATUS.md), [A 검증](../../../studies/20261030-score-analysis/verification.json).
 - [B 실험 보고서](../../../studies/20261030-cpu-head-study/report.md): 조건·실행·결과·한계.
-- [B 상태](../../../studies/20261030-cpu-head-study/STATUS.md), [B 실제 학습 검증](../../../studies/20261030-cpu-head-study/runs/main/verification.json).
-- [조율의 통합 검산](integration-check.json): A/B 입력 지문 일치, 기록·사람·묶음·좌우·앞뒤 순서, MAE와 동일10점 구간 계산의 독립 대조를 통과했다.
+- [B 상태](../../../studies/20261030-cpu-head-study/STATUS.md), B 실제 학습 검증†.
+- 조율의 통합 검산†: A/B 입력 지문 일치, 기록·사람·묶음·좌우·앞뒤 순서, MAE와 동일10점 구간 계산의 독립 대조를 통과했다.
 
 GPU 접속이 복구되면 부분학습과 이 CPU 대조를 비교한다. GPU 자원 점검 후 학습 조건이 바뀐다면 CPU 대조도 조건을 맞출 필요가 있는지 먼저 정한다. 현재 예측의 양 끝 점수대 편향을 함께 볼 필요가 있으며, 이번 결과만으로 새 평가자료를 열거나 임상 점수 경계를 정하지 않는다.
 

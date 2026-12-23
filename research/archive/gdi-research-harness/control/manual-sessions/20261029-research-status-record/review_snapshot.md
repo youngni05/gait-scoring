@@ -1,5 +1,7 @@
 # 현재 연구 요약 — 무엇을 했고 어디에서 이어갈 것인가
 
+> † 표시가 있는 자료는 이 [공개 보관본](../../../../README.md)에 포함되지 않았습니다.
+
 기록일: 2026-10-29. 사용자 요청에 따른 현황 기록이다. 이번에는 실험을 새로 실행하지 않고, 저장된 결과와 준비 기록을 확인했다.
 
 **현재 위치: GDI 예측의 기초 모델과 원인 비교 실험을 마쳤다. MotionBERT 일부를 학습하는 다음 실험은 코드·자료·CPU 기술검사까지 준비했으며, 실제 부분학습과 GPU 검사는 시작하지 않았다.** 기존 Ridge 학습은 이미 수행했다. 최근 준비 기록의 ‘실제 학습0회’는 이번 GPU 부분학습 준비에 한정한다.
@@ -26,7 +28,7 @@
 
 이어가기 조건은 **GPU 모델·VRAM·운영체제·접속 방식 확인 → 가상 입력의 메모리·속도 및 기준 점수 재현 검사 → 평가 결과를 보기 전에 학습률·반복 수·배치·weight decay 확정 → 실제 부분학습 비교**다. 현재 초안의 값은 미정이고 자동실행이 임의로 GPU 연결·학습을 시작하도록 정하지 않았다. CPU 가상 검사는 CUDA 환경이나 임상 성능을 검증한 결과가 아니다.
 
-핵심 근거: [초기 평가 검산](../outputs/gdi-ridge-experiment-20261016/verification.json), [누락 학습](studies/20261028-missing-augmentation-learning/report.md), [구간 차이 원인](studies/20261028-window-cause-controls/report.md), [주기 맞춤](studies/20261028-cycle-alignment/report.md), [Kernel Ridge 비교](control/desktop-sessions/20261029T091602Z-e46435/report.md), [GPU 실험 안내](control/manual-sessions/20261029-gpu-finetune-preparation/bundle/README.md), [GPU 준비 완료 기록](control/manual-sessions/20261029-gpu-finetune-preparation/receipt.json).
+핵심 근거: [초기 평가 검산](../../../../outputs/gdi-ridge-experiment-20261016/verification.json), [누락 학습](../../../studies/20261028-missing-augmentation-learning/report.md), [구간 차이 원인](../../../studies/20261028-window-cause-controls/report.md), [주기 맞춤](../../../studies/20261028-cycle-alignment/report.md), Kernel Ridge 비교†, [GPU 실험 안내](../20261029-gpu-finetune-preparation/bundle/README.md), GPU 준비 완료 기록†.
 
 ---
 
@@ -38,7 +40,7 @@
 
 학습률·반복·배치·weight decay는미정이다. GPU모델/VRAM/접속방식확인→가상입력자원검사→예산사전확정→실제비교 순서다. 자동실행은 GPU연결이나실제학습을임의시작하지않는다. 앱개발범위·TNT15/공개자료검토대기는유지한다. 수동준비시간이30분목표를넘어추가실험없이정리했다. 자동배정기록과혼동하지않는다.
 
-[실험 구성과 실행 안내](control/manual-sessions/20261029-gpu-finetune-preparation/bundle/README.md) · [검사·한계·종료 기록](control/manual-sessions/20261029-gpu-finetune-preparation/report.md)
+[실험 구성과 실행 안내](../20261029-gpu-finetune-preparation/bundle/README.md) · [검사·한계·종료 기록](../20261029-gpu-finetune-preparation/report.md)
 
 ---
 
@@ -65,7 +67,7 @@
 
 종료 이유: 요청한 비교·검산·판단 완료. 사용률47%. 탐색범위를 늘리거나 다른 학습을 임의 실행하지 않는다.
 
-[실험 조건·검증·결과·한계](control/desktop-sessions/20261029T091602Z-e46435/report.md)
+실험 조건·검증·결과·한계†
 
 ---
 
@@ -89,7 +91,7 @@
 
 종료 이유: 이번 단일 후보의 논문·원인 대조·공식 코드·적용 제안까지 마쳤다. 앱/새 실험은 선택 대기이며 시간을 채우는 설치나 반복 검사는 하지 않는다. 마지막 사용률34%이며 사용량 소진·30분 제한 때문은 아니다.
 
-[이번 앱 보고](control/desktop-sessions/20261029T002033Z-588c81/app_report.md) · [이번 연구 근거](control/desktop-sessions/20261029T002033Z-588c81/ai_report.md)
+이번 앱 보고† · 이번 연구 근거†
 
 ---
 
@@ -115,7 +117,7 @@
 
 종료 이유: 논문→소스·기본값 점검→현재 후보/앱 입력 조건 비교까지 완료했다. 앱은 결정 대기이며 새 모델 도입이나 실험 기준을 임의로 적용하지 않는다. 마지막 확인 사용률31%로 한도 소진·30분 도달이 종료 이유는 아니다. 다음 독립 조사에서는 불확실성/결과 제공 가능 조건을 다룬다.
 
-[앱 상태](control/desktop-sessions/20261028T145115Z-efd537/app_report.md) · [연구 상세](control/desktop-sessions/20261028T145115Z-efd537/ai_report.md)
+앱 상태† · 연구 상세†
 
 ---
 
@@ -144,7 +146,7 @@
 
 종료 이유: 앱의 시각 생성→소비→기록 경로, 연구의 자료 설명→계약→공개 후속 로더까지 연결해 확인했다. 앱 구현과 이 후보의 실험은 각각 주요 설계 결정과 자료 사용/입력 확인이 남아 있어 임의로 시작하지 않는다. 마지막 사용률25%로 한도 소진이나30분 도달에 따른 중단은 아니다. 독립 조사 전체가 소진된 것은 아니며 다음 배정에서는 다른 측정 축을 살핀다.
 
-[앱 보고](control/desktop-sessions/20261028T134612Z-ee0a95/app_report.md) · [연구 보고](control/desktop-sessions/20261028T134612Z-ee0a95/ai_report.md)
+앱 보고† · 연구 보고†
 
 ---
 
@@ -172,7 +174,7 @@
 
 종료 이유: 앱 호출 점검→구체적 연결안 비교, 연구 논문→배포 접근·사용 조건→입력 처리 소스 대조까지 연결된 단위를 마쳤다. 앱의 다음 구현은 주요 설계 선택이 필요하고 이 연구 후보의 실행은 이용 조건·분리 확인이 남아 있다. 이번은 사용량 소진이나30분 도달로 중단한 것이 아니며 마지막 확인 사용률은23%다. 같은 검사·학습을 반복하거나 새 후보를 얕게 더하지 않고 결과를 보존한다. 독립 조사가 모두 소진됐다는 뜻은 아니다.
 
-[앱 보고](control/desktop-sessions/20261028T124021Z-f8b18c/app_report.md) · [AI 연구 보고](control/desktop-sessions/20261028T124021Z-f8b18c/ai_report.md)
+앱 보고† · AI 연구 보고†
 
 ---
 
@@ -218,7 +220,7 @@
 
 
 
-[앱 보고](control/desktop-sessions/20261028T113925Z-54f17c/app_report.md) · [연구 보고](control/desktop-sessions/20261028T113925Z-54f17c/ai_report.md)
+앱 보고† · 연구 보고†
 
 
 
@@ -264,7 +266,7 @@
 
 
 
-[앱 결과](control/desktop-sessions/20261028T103918Z-b0f710/app_report.md) · [AI 조사와 다음 비교안](control/desktop-sessions/20261028T103918Z-b0f710/ai_report.md)
+앱 결과† · AI 조사와 다음 비교안†
 
 
 
@@ -312,7 +314,7 @@
 
 
 
-[앱 보고](control/desktop-sessions/20261028T084733Z-98a862/app_report.md) · [연구 보고](control/desktop-sessions/20261028T084733Z-98a862/ai_report.md)
+앱 보고† · 연구 보고†
 
 
 
@@ -336,7 +338,7 @@
 
 
 
-[앱 결과](control/desktop-sessions/20261028T074011Z-77d775/app_report.md) · [정답 자료와 검출법 점검](control/desktop-sessions/20261028T074011Z-77d775/ai_report.md)
+앱 결과† · 정답 자료와 검출법 점검†
 
 
 
@@ -374,7 +376,7 @@ AI가 원본 화면에서 임시로 표시한 두 접촉과 비교는 했지만,
 
 
 
-[앱 상세](control/manual-sessions/20261028-camera-step-pilot/app_report.md) · [연구 상세](control/manual-sessions/20261028-camera-step-pilot/ai_report.md)
+[앱 상세](../20261028-camera-step-pilot/app_report.md) · [연구 상세](../20261028-camera-step-pilot/ai_report.md)
 
 
 
@@ -412,7 +414,7 @@ AI가 원본 화면에서 임시로 표시한 두 접촉과 비교는 했지만,
 
 
 
-[앱의 상세 근거](control/manual-sessions/20261028-two-track-audit/app_report.md) · [연구 후보와 근거](control/manual-sessions/20261028-two-track-audit/ai_report.md)
+[앱의 상세 근거](../20261028-two-track-audit/app_report.md) · [연구 후보와 근거](../20261028-two-track-audit/ai_report.md)
 
 
 
@@ -440,9 +442,9 @@ AI가 원본 화면에서 임시로 표시한 두 접촉과 비교는 했지만,
 
 |---|---|---|
 
-| 앱 개발 | 기존 코드의 재사용 범위와 별도 작업본 준비 조건 확인 | [앱 개발 상태](APP_DEVELOPMENT.md) |
+| 앱 개발 | 기존 코드의 재사용 범위와 별도 작업본 준비 조건 확인 | 앱 개발 상태† |
 
-| AI 연구 | 짧은 영상의 측정 후보와 검증 가능한 자료 비교 | [AI 연구 상태](AI_RESEARCH.md) |
+| AI 연구 | 짧은 영상의 측정 후보와 검증 가능한 자료 비교 | AI 연구 상태† |
 
 
 
@@ -574,7 +576,7 @@ AI가 원본 화면에서 임시로 표시한 두 접촉과 비교는 했지만,
 
 
 
-[이번 결과·실패·한계](control/desktop-sessions/20261028T042859Z-a7273a/report.md)
+이번 결과·실패·한계†
 
 
 
@@ -638,7 +640,7 @@ AI가 원본 화면에서 임시로 표시한 두 접촉과 비교는 했지만,
 
 
 
-[이번 실행의 목적·방법·결과·한계](control/desktop-sessions/20261028T032332Z-a8c947/report.md) · [동시 촬영 자료와 첫 검사 제안](control/desktop-sessions/20261028T032332Z-a8c947/multiview_report.md)
+이번 실행의 목적·방법·결과·한계† · 동시 촬영 자료와 첫 검사 제안†
 
 
 
@@ -734,7 +736,7 @@ AI가 원본 화면에서 임시로 표시한 두 접촉과 비교는 했지만,
 
 
 
-[시간 변환 대조·실패 해석·부분 학습 비용 보고](control/desktop-sessions/20261028T022234Z-9e8e80/report.md)
+시간 변환 대조·실패 해석·부분 학습 비용 보고†
 
 
 
@@ -814,7 +816,7 @@ AI가 원본 화면에서 임시로 표시한 두 접촉과 비교는 했지만,
 
 
 
-[주기 포함 수·비교 설계·실제 결과·다음 방향](studies/20261028-cycle-alignment/report.md)
+[주기 포함 수·비교 설계·실제 결과·다음 방향](../../../studies/20261028-cycle-alignment/report.md)
 
 
 
@@ -974,7 +976,7 @@ AI가 원본 화면에서 임시로 표시한 두 접촉과 비교는 했지만,
 
 
 
-[원인별 판정·대조 방법·개선 우선순위](studies/20261028-window-cause-controls/report.md)
+[원인별 판정·대조 방법·개선 우선순위](../../../studies/20261028-window-cause-controls/report.md)
 
 
 
@@ -1070,7 +1072,7 @@ AI가 원본 화면에서 임시로 표시한 두 접촉과 비교는 했지만,
 
 
 
-[후속 진단 결과와 다음 학습 제안의 적용 위치](control/desktop-sessions/20261028T010120Z-74da10/report.md)
+후속 진단 결과와 다음 학습 제안의 적용 위치†
 
 
 
@@ -1220,7 +1222,7 @@ AI가 원본 화면에서 임시로 표시한 두 접촉과 비교는 했지만,
 
 
 
-[이번 실험의 목적·방법·전체 결과·한계](studies/20261028-missing-augmentation-learning/report.md)
+[이번 실험의 목적·방법·전체 결과·한계](../../../studies/20261028-missing-augmentation-learning/report.md)
 
 
 
@@ -1382,7 +1384,7 @@ AI가 원본 화면에서 임시로 표시한 두 접촉과 비교는 했지만,
 
 
 
-[두 방향의 비교·실험 방법·전체 결과·다음 선택지](studies/20261028-rhythm-versus-missing-pooling/report.md)
+[두 방향의 비교·실험 방법·전체 결과·다음 선택지](../../../studies/20261028-rhythm-versus-missing-pooling/report.md)
 
 
 
@@ -1490,7 +1492,7 @@ AI가 원본 화면에서 임시로 표시한 두 접촉과 비교는 했지만,
 
 
 
-[이번 실험의 방법·전체 결과·한계·다음 선택지](control/desktop-sessions/20261028T000001Z-753881/report.md)
+이번 실험의 방법·전체 결과·한계·다음 선택지†
 
 
 
@@ -1598,7 +1600,7 @@ GDI 외 대안으로 같은 공개 파일의 머리글에서 보행 리듬(caden
 
 
 
-[실험 방법·수치·원인 후보·GDI 대안·권장 순서](studies/20261028-position-quality/report.md)에 전체 분석을 남겼다. 이번에 실제 한 것은 원인 진단과 제한된 개선 실험이며, 새로운 점수 체계나 임상 개선 효과를 입증한 것은 아니다. 종료 이유는 요청한 입력 점검·학습 조건 비교·대안 검토·검산을 마쳤기 때문이다. 다음은 누락 처리 대조 검사이며, 다른 점수 목표 채택은 사용자 선택으로 남긴다.
+[실험 방법·수치·원인 후보·GDI 대안·권장 순서](../../../studies/20261028-position-quality/report.md)에 전체 분석을 남겼다. 이번에 실제 한 것은 원인 진단과 제한된 개선 실험이며, 새로운 점수 체계나 임상 개선 효과를 입증한 것은 아니다. 종료 이유는 요청한 입력 점검·학습 조건 비교·대안 검토·검산을 마쳤기 때문이다. 다음은 누락 처리 대조 검사이며, 다른 점수 목표 채택은 사용자 선택으로 남긴다.
 
 
 
@@ -1682,7 +1684,7 @@ GDI 외 대안으로 같은 공개 파일의 머리글에서 보행 리듬(caden
 
 
 
-[실험 목적·방법·결과·보류 이유·한계](control/desktop-sessions/20261027T153603Z-79100a/report.md)에 상세 기록을 남겼다. 종료 이유는 계획한 두 진단과 독립 검산의 완료이며, 같은 검증 자료에 가중치·구간을 더 맞추지 않고 원인 점검으로 넘긴다.
+실험 목적·방법·결과·보류 이유·한계†에 상세 기록을 남겼다. 종료 이유는 계획한 두 진단과 독립 검산의 완료이며, 같은 검증 자료에 가중치·구간을 더 맞추지 않고 원인 점검으로 넘긴다.
 
 
 
@@ -1970,7 +1972,7 @@ TUG는 일어서기→3m 걷기→회전→돌아오기→착석의 전체 이�
 
 
 
-[파일에서 확인한 인원·정답 분포, 세 방향의 최소 실험과 앱 제안](studies/20261027-direction-feasibility/report.md)에 상세 근거를 기록했다. 이번에 완료한 것은 자료 적합성 점검이며 새 학습·새 임상 성능 검증은 아니다. 기존 평가38명·최종223명은 사용하지 않았다.
+[파일에서 확인한 인원·정답 분포, 세 방향의 최소 실험과 앱 제안](../../../studies/20261027-direction-feasibility/report.md)에 상세 근거를 기록했다. 이번에 완료한 것은 자료 적합성 점검이며 새 학습·새 임상 성능 검증은 아니다. 기존 평가38명·최종223명은 사용하지 않았다.
 
 
 
@@ -2192,7 +2194,7 @@ GPU 활용 제안: 먼저 현재 고정 모델의 특징 추출을 옮겨 출력
 
 
 
-숫자 근거: [520명 고정 모델 결과](studies/20261027-gdi-linkage/transfer_result.json), [프레임 원인 비교 보고](studies/20261027-window-ablation/report.md), [기존 실험의 팀 공유 설명](reports/20261027-team-meeting/GDI_실험정리_팀미팅_20261027.md).
+숫자 근거: 520명 고정 모델 결과†, [프레임 원인 비교 보고](../../../studies/20261027-window-ablation/report.md), 기존 실험의 팀 공유 설명†.
 
 
 

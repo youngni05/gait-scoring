@@ -1,5 +1,7 @@
 # GDI CNN 초기값 2회 추가·동일 비중 평균 결과
 
+> † 표시가 있는 자료는 이 [공개 보관본](../../../README.md)에 포함되지 않았습니다.
+
 2026-11-01 · 사용자 승인 실험의 학습·회수·검산·비교 완료. **MAE 6.504342점이며 목표6.1~6.3점은 달성하지 못했다.** 같은692명·1,061기록의 반복 탐색한 개발자료 결과이며 독립 최종평가 성능은 아니다.
 
 | 조건 | 기존 | 초기값 2회 추가 후 |
@@ -33,10 +35,10 @@
 ## 산출물과 재확인
 
 - 최종 수치·fold/고득점·재표집 범위·모델 지문: [comparison.json](comparison.json)
-- 별도 지표/결합 검산: [checks/comparison-verification.json](checks/comparison-verification.json)
-- 두 반복 회수와 검산 근거: [checks/full-receipt.json](checks/full-receipt.json), [첫 반복 검사](checks/full-review-seed20261101.json), [두 번째 반복의 원환경/로컬 검사 연결](checks/full-review-seed20261102.json)
-- 보존한 로컬 실패와 진단: [실패](checks/local-strict-failure-seed20261102.json), [전체 계수 진단](checks/local-coefficient-diagnostic-seed20261102.json)
-- 승인 조건·원본 파일 연결: [protocol.json](protocol.json), 각seed 폴더의provenance.json·manifest.json, [제출 영수증](submission.json)
+- 별도 지표/결합 검산: checks/comparison-verification.json†
+- 두 반복 회수와 검산 근거: checks/full-receipt.json†, 첫 반복 검사†, 두 번째 반복의 원환경/로컬 검사 연결†
+- 보존한 로컬 실패와 진단: 실패†, 전체 계수 진단†
+- 승인 조건·원본 파일 연결: [protocol.json](protocol.json), 각seed 폴더의provenance.json·manifest.json, 제출 영수증†
 
 코드·요약·검산은C의 이 폴더에 있고, 모델·압축·대량 예측·가상검사 자료는 `D:/gait-research-data/D_P/gdi-research-harness/studies/20261101-gdi-cnn-multiseed`에 있다. 두 회수 압축은41,416,733bytes와40,476,465bytes다. 입력은 기존40MB 파일을 읽기 전용으로 재사용했다. 기존 연결은 바꾸지 않았다.
 

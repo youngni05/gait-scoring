@@ -1,9 +1,11 @@
 # Learning to Estimate Critical Gait Parameters from Single-View RGB Videos with Transformer-Based Attention Network
 
+> † 표시가 있는 자료는 이 [공개 보관본](../../../../../README.md)에 포함되지 않았습니다.
+
 This repository is the official implementation for [Learning to Estimate Critical Gait Parameters from Single-View RGB Videos with Transformer-Based Attention Network](https://arxiv.org/pdf/2312.00398.pdf). In this paper, we propose a novel spatio-temporal Transformer network to estimate critical gait parameters (walking speed, cadence, Gait Deviation Index, knee flexion angle at maximum extension) from RGB videos captured by a single-view camera.
 
 ## Architecture Overview
-<p align="center"> <img src="./figures/overview_fig.png" width="95%"> </p>
+구조도†
 
 This figure demonstrates the overall architecture of our proposed method for $T=4$. We first project the 2D coordinates of each joint to a $D$-dimensional space. Our architecture has two attention blocks: spatial and temporal attention block. The spatial attention block extracts spatial information by attending to every other joint in the same frame. The temporal attention block captures temporal dependencies among the frames given a motion sequence. Lastly, we use a Fully Connected Neural Network to output the final parameters.
 

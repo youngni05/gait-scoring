@@ -1,5 +1,7 @@
 # E1 보완 결과 — 속도 외 지표의 추가 정보
 
+> † 표시가 있는 자료는 이 [공개 보관본](../../../../README.md)에 포함되지 않았습니다.
+
 기존 대상·입력·사람 분할·RF 설정을 유지하고, 속도 대비 지표 묶음 추가·전체에서 묶음 제거·사람 대응 뒤섞기 대조를 비교했다. 원래 결과를 본 뒤 진행한 후속 탐색이며, 독립 검증으로 해석하지 않는다.
 
 ## 발표에 사용할 결과
@@ -110,4 +112,4 @@ MAE는 사람별 실제 점수·시간과 예측의 차이를 절댓값으로 �
 
 모든 대조 예측의 사람·정답·분할·누락·중복과 저장 지문, 지표 묶음의 분할 내 순열을 확인했다. 자료마다 기존 속도·전체·추가 후보 3개 모델과 뒤섞기 1개 모델을 독립 경로로 재학습하고, 저장한 대표 모델을 다시 불러 예측을 대조했다. 모든 대조 모델을 다시 학습한 것은 아니다. 모든 표의 MAE·반복 방향·10,000회 구간·판정은 저장 예측에서 별도로 재계산했다. 구체적인 수와 최대 예측 차이는 자료별 `*-verification.json`에 있다.
 
-작은 코드·표·그림·검산 JSON은 이 C 폴더에, 대조 예측·순열 기록·대표 모델은 `D:/gait-research-data/D_P/gdi-research-harness/studies/20261031-gait-measurement-discovery/e1-supplement`에 저장했다. 기존 원자료·예측·프로토콜은 변경하지 않았다. 실행 조건은 [protocol.json](protocol.json), 모든 묶음의 숫자와 난수별 대조는 [all-groups.csv](all-groups.csv), 발표 문안은 [slide8.md](slide8.md)에서 확인할 수 있다.
+작은 코드·표·그림·검산 JSON은 이 C 폴더에, 대조 예측·순열 기록·대표 모델은 `D:/gait-research-data/D_P/gdi-research-harness/studies/20261031-gait-measurement-discovery/e1-supplement`에 저장했다. 기존 원자료·예측·프로토콜은 변경하지 않았다. 실행 조건은 [protocol.json](protocol.json), 모든 묶음의 숫자와 난수별 대조는 all-groups.csv†, 발표 문안은 [slide8.md](slide8.md)에서 확인할 수 있다.

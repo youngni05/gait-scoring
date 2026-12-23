@@ -1,8 +1,10 @@
 # MoVi: A large multi-purpose human motion and video dataset
 
+> † 표시가 있는 자료는 이 [공개 보관본](../../../../../../README.md)에 포함되지 않았습니다.
+
 <div align="center"> 
 
-![demo](demo.gif)
+demo†
 
 </div>
 
@@ -37,14 +39,14 @@ Here we provide tools and tutorials to use MoVi in your research projects. More 
 In case you are interested in using body shape data (or also AMASS/MoVi original data) follow the instructions on [AMASS Github page](https://github.com/nghorbani/amass).
 
 ## Tutorials
-- We have provided very brief tutorials on how to use the dataset in [MoCap](/MoCap). Some of the functions are only provided in **MATLAB** or **Python** so please take a look at both tutorial files [`tutorial_MATLAB.m`](MoCap/tutorial_MATLAB.m) and [`tutorial_python.ipynb`](MoCap/tutorial_python.ipynb).
+- We have provided very brief tutorials on how to use the dataset in [MoCap](/MoCap). Some of the functions are only provided in **MATLAB** or **Python** so please take a look at both tutorial files `tutorial_MATLAB.m`† and `tutorial_python.ipynb`†.
 
 - The tutorial on how to have access to the dataset is given [here](https://www.biomotionlab.ca/Data/Tutorials/DataverseTutorialBMLmovi.pdf).
 
 ## Important Notes
-- The video data for each round are provided as a single sequence (and not individual motions). In case you are interested in having synchronized video and AMASS (joint and body) data, you should trim F_PGx_Subject_x_L.avi files into single motion video files using [`single_videos.m`](MoCap/single_videos.m) function.
+- The video data for each round are provided as a single sequence (and not individual motions). In case you are interested in having synchronized video and AMASS (joint and body) data, you should trim F_PGx_Subject_x_L.avi files into single motion video files using `single_videos.m`† function.
 - The timestamps (which separate motions) are provided by the name of “flags” in V3D files (only for f and s rounds). Please notice that “flags30” can be used for video data and “flags120” can be used for mocap data. The reason for having two types of flags is that video data were recorded in 30 fps and mocap data were recorded in 120 fps.
-- The body mesh is not provided in AMASS files by default. Please use [`amass_fk`](/MoCap/utils.py) function to augment AMASS data with the corresponding body mesh (vertices). (the details are explained in the [`tutorial_python.ipynb`](MoCap/tutorial_python.ipynb))
+- The body mesh is not provided in AMASS files by default. Please use [`amass_fk`](/MoCap/utils.py) function to augment AMASS data with the corresponding body mesh (vertices). (the details are explained in the `tutorial_python.ipynb`†)
 
 ## Citation
 Please cite the following paper if you use this code directly or indirectly in your research/projects:

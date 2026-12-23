@@ -1,5 +1,7 @@
 # SynthGait-19K 실제 배포 확인과 GDI 사전학습 검토
 
+> † 표시가 있는 자료는 이 [공개 보관본](../../../README.md)에 포함되지 않았습니다.
+
 후속 확인 — 2026-11-01: [측면20개 실제 변환·검산 결과](sagittal20/README.md)를 추가했다.20개·1231프레임의기존12특징은생성했지만길이·시간대응·품질조건이남아기존124프레임CNN용사전학습파일럿은보류했다. 아래는최초배포조사시점의기록이다.
 
 
@@ -25,7 +27,7 @@
 
 자료의 같은 `vid_XXXXX`는 동일 움직임의 여러 시점이다. 공식 분리는 이 시점들을 같은 쪽에 둔다. 이는 움직임 단위 분리이며 사람 단위 독립 검증을 확인한 것은 아니다. 파일명은 `saggital`, JSON의 시점 이름은 `sagittal`이므로 변환 시 둘을 연결해야 한다.
 
-근거: [공식 데이터 카드](https://huggingface.co/datasets/SoroushMehraban/SynthGait-19K), [공식 코드](https://github.com/TaatiTeam/SynthGait-19k), [공개 가중치](https://huggingface.co/SoroushMehraban/GaitXFormer). 실제 회수 범위와 파일 지문은 [file-probe.json](file-probe.json), 소스 고정 내역은 [source-receipt.json](source-receipt.json)에 있다.
+근거: [공식 데이터 카드](https://huggingface.co/datasets/SoroushMehraban/SynthGait-19K), [공식 코드](https://github.com/TaatiTeam/SynthGait-19k), [공개 가중치](https://huggingface.co/SoroushMehraban/GaitXFormer). 실제 회수 범위와 파일 지문은 file-probe.json†, 소스 고정 내역은 source-receipt.json†에 있다.
 
 ## 지금 입력과 무엇이 다른가
 

@@ -1,5 +1,7 @@
 # 질환 변화 상황을 재현한 확률 보정과 경고 문턱
 
+> † 표시가 있는 자료는 이 [공개 보관본](../../../README.md)에 포함되지 않았습니다.
+
 **결론: 보정 방식만 바꿔 놓침과 오경고를 함께 줄이지 못했다.** 질환 단위 보정은 SPPB 놓침40.26→35.52%,TUG34.51→32.51%로 줄었지만 오경고는11.25→11.94%,10.39→11.09%로 늘었다. 확률 오차도 SPPB에서는 조금 감소했으나 TUG에서는 증가했다. 사전에 정한 두 목표의 공동 성공 기준을 만족하지 못했다.
 
 보수적 문턱은 오경고를8.98%/9.12%로 낮췄지만 놓침이44.13%/37.17%로 늘었다. 이는 경고를 적게 내보내는 대가이지 보행 정보가 더 좋아진 결과가 아니다. 다음 진단은 같은 사람의 서로 다른 방문에서도 보행이 점수 차이를 구분하는지 확인해 사람 간 고정 차이에 의존한 신호인지 살펴본다.
@@ -58,4 +60,4 @@ SPPB2,174명/TUG1,939명,같은 방문·30–60초5구간·회전25열·질환�
 작은 산출물:C:\Users\jun\Desktop\D_P\gdi-research-harness\studies\20261101-mobilise-cohort-calibration
 모델·대량 예측:D:\gait-research-data\D_P\mobilise-cohort-calibration-20261101
 
-[조건](protocol.json) · [초기값별 지표](metrics-by-seed.csv) · [질환별 지표](cohort-metrics-by-seed.csv) · [사람 재표집](paired-bootstrap.json) · [검산](main-verification.json)
+[조건](protocol.json) · 초기값별 지표† · 질환별 지표† · 사람 재표집† · 검산†
