@@ -79,22 +79,44 @@ with SessionLocal() as db:
             result = json.loads(body)
             assert (result["model"], result["model_sha256"]) == (model, expected_hash)
             variants[query] = (model, expected_hash)
-        clip = docker("exec", "-i", name, "/opt/video-pose/bin/python", "-", stdin=b"""
+        clip_script = b"""
 import av, io, numpy as np, sys
+codec, display = sys.argv[1:]
 b = io.BytesIO()
 with av.open(b, mode='w', format='mp4') as out:
-    s = out.add_stream('mpeg4', rate=30); s.width=160; s.height=120; s.pix_fmt='yuv420p'
+    s = out.add_stream(codec, rate=30); s.width=160; s.height=120; s.pix_fmt='yuv420p'
+    if display == 'rotated':
+        s.set_display_rotation(90)
+    elif display == 'mirrored':
+        s.set_display_rotation(0, hflip=True)
     for i in range(90):
         f = av.VideoFrame.from_ndarray(np.full((120,160,3),i,dtype=np.uint8), format='rgb24')
         for packet in s.encode(f): out.mux(packet)
     for packet in s.encode(): out.mux(packet)
+if codec == 'libx264':
+    b.seek(0)
+    with av.open(b) as clip:
+        side_types = {side.type.name for frame in clip.decode(video=0) for side in frame.side_data[:]}
+        assert side_types, "H.264 fixture lacks frame side data"
+        if display != 'plain':
+            assert 'DISPLAYMATRIX' in side_types, "Fixture lacks display matrix"
 sys.stdout.buffer.write(b.getvalue())
-""")
+"""
+        def make_clip(codec, display="plain"):
+            return docker("exec", "-i", name, "/opt/video-pose/bin/python", "-", codec, display,
+                          stdin=clip_script)
+
+        clip = make_clip("mpeg4")
+        h264_clip = make_clip("libx264")
+        rotated_clip = make_clip("libx264", "rotated")
+        mirrored_clip = make_clip("libx264", "mirrored")
         def handles():
             return int(docker("exec", name, "sh", "-c",
                               "ls -l /proc/[0-9]*/fd/ 2>/dev/null | grep -c '/memfd:happywalk-video' || :").strip())
 
-        for data, expected, query in [(clip, 200, ""), (clip, 200, "?model=heavy"), (b"not-a-video", 422, "")]:
+        for data, expected, query in [(clip, 200, ""), (clip, 200, "?model=heavy"),
+                                      (h264_clip, 200, ""), (rotated_clip, 200, ""),
+                                      (mirrored_clip, 422, ""), (b"not-a-video", 422, "")]:
             with ThreadPoolExecutor(1) as pool:
                 job = pool.submit(request, "POST", data, query=query)
                 eventually(lambda: handles() > 0)
@@ -105,6 +127,8 @@ sys.stdout.buffer.write(b.getvalue())
                 result = json.loads(body)
                 assert len(result["frames"]) == 90 and result["source_sha256"] == hashlib.sha256(data).hexdigest()
                 assert (result["model"], result["model_sha256"]) == variants[query]
+                if data == rotated_clip:
+                    assert (result["width"], result["height"], result["rotation"]) == (120, 160, 90)
             print(f"HTTP {status}: observed live video, zero handles at response", flush=True)
 
         for stage in ("upload", "analysis"):

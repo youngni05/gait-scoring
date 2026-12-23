@@ -45,7 +45,7 @@ def extract(video, model_path, model, expected_hash):
                 rotation = frame.rotation
                 if rotation % 90:
                     raise ValueError("unsupported display matrix")
-                for side in frame.side_data:
+                for side in frame.side_data[:]:
                     if side.type.name == "DISPLAYMATRIX":
                         matrix = np.frombuffer(side, dtype=np.int32).reshape(3, 3)
                         if np.linalg.det(matrix[:2, :2].astype(float)) <= 0:
